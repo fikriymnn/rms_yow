@@ -5,7 +5,8 @@ enum StockMoveType {
   sale('Terjual'),
   waste('Waste'),
   opname('Opname'),
-  adjust('Koreksi');
+  adjust('Koreksi'),
+  initial('Stok awal'); // diisi saat menambah bahan baru
 
   const StockMoveType(this.label);
   final String label;
@@ -86,7 +87,8 @@ enum StockMoveKind {
   sale('Terjual'),
   waste('Waste'),
   opname('Opname'),
-  adjust('Koreksi');
+  adjust('Koreksi'),
+  initial('Stok awal');
 
   const StockMoveKind(this.label);
   final String label;
@@ -124,11 +126,14 @@ class StockMove {
     StockMoveType.waste => StockMoveKind.waste,
     StockMoveType.opname => StockMoveKind.opname,
     StockMoveType.adjust => StockMoveKind.adjust,
+    StockMoveType.initial => StockMoveKind.initial,
   };
 
   /// Total harga untuk barang masuk (jumlah × harga per satuan dasar); null bila tidak ada harga.
   double? get totalCost =>
-      type == StockMoveType.purchase && unitCost != null ? unitCost! * qty : null;
+      (type == StockMoveType.purchase || type == StockMoveType.initial) && unitCost != null
+      ? unitCost! * qty
+      : null;
 
   factory StockMove.fromMap(Map<String, dynamic> m) => StockMove(
     id: m['id'] as String,

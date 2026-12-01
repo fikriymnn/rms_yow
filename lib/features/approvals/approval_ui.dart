@@ -21,6 +21,7 @@ extension ApprovalUi on ApprovalRequest {
     'purchase_order' => Icons.shopping_cart_outlined,
     'ingredient' => Icons.egg_alt_outlined,
     'charge' => Icons.percent,
+    'roster_change' => Icons.swap_horiz_rounded,
     _ => Icons.local_shipping_outlined,
   };
 }

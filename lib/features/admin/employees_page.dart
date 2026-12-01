@@ -43,10 +43,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     final api = ref.read(apiClientProvider);
     final session = ref.read(sessionProvider).value!;
     final items = [
-      for (final m in await api.get(
-            '/employees',
-            query: {if (_filterOutlet != null) 'outlet_id': _filterOutlet},
-          ) as List<dynamic>)
+      // semua karyawan yang boleh dilihat; filter outlet dilakukan di layar (instan, tanpa muat ulang)
+      for (final m in await api.get('/employees') as List<dynamic>)
         EmployeeInfo.fromJson(m as Map<String, dynamic>),
     ];
     final outlets = session.user.isOwner
@@ -58,7 +56,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     return _Data(items, outlets);
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() { _future = _load(); });
 
   void _toast(String m) {
     if (!mounted) return;
@@ -408,14 +406,17 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
           final d = snap.data!;
           String outletName(String? id) =>
               d.outlets.where((o) => o.id == id).firstOrNull?.name ?? '-';
-          final shown = d.items
+          // outlet filter yang sudah dihapus/tidak ada lagi -> kembali ke semua outlet
+          final filter = d.outlets.any((o) => o.id == _filterOutlet) ? _filterOutlet : null;
+          final inOutlet = [for (final e in d.items) if (filter == null || e.outletId == filter) e];
+          final shown = inOutlet
               .where((e) =>
                   _query.isEmpty ||
                   e.name.toLowerCase().contains(_query) ||
                   e.position.toLowerCase().contains(_query))
               .toList();
-          final noPin = attendanceOn ? d.items.where((e) => e.active && !e.pinSet).length : 0;
-          final noAccount = d.items.where((e) => !e.hasAccount).length;
+          final noPin = attendanceOn ? inOutlet.where((e) => e.active && !e.pinSet).length : 0;
+          final noAccount = inOutlet.where((e) => !e.hasAccount).length;
 
           return Scaffold(
             backgroundColor: Colors.transparent,
@@ -441,7 +442,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    StatusPill('${d.items.length} karyawan', tone: Tone.info),
+                    StatusPill('${inOutlet.length} karyawan', tone: Tone.info),
                     if (noAccount > 0) StatusPill('$noAccount tanpa akun'),
                     if (noPin > 0) StatusPill('$noPin belum ada PIN', tone: Tone.warning),
                   ],
@@ -458,7 +459,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                 if (me.isOwner) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String?>(
-                    initialValue: _filterOutlet,
+                    initialValue: filter,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Filter outlet'),
                     items: [
@@ -466,18 +467,17 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                       for (final o in d.outlets)
                         DropdownMenuItem<String?>(value: o.id, child: Text(o.name)),
                     ],
-                    onChanged: (v) {
-                      _filterOutlet = v;
-                      _reload();
-                    },
+                    onChanged: (v) => setState(() => _filterOutlet = v),
                   ),
                 ],
                 const SizedBox(height: 12),
                 if (shown.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.badge_outlined,
-                    title: 'Belum ada karyawan',
-                    message: 'Tambahkan karyawan dengan tombol di kanan bawah.',
+                    title: d.items.isEmpty ? 'Belum ada karyawan' : 'Tidak ada karyawan yang cocok',
+                    message: d.items.isEmpty
+                        ? 'Tambahkan karyawan dengan tombol di kanan bawah.'
+                        : 'Ganti filter outlet atau kata pencarian.',
                   )
                 else
                   AdaptiveGrid(

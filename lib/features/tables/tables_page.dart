@@ -174,10 +174,8 @@ class _TablesPageState extends ConsumerState<TablesPage> {
             icon: Icons.table_restaurant_outlined,
             title: 'Belum ada meja',
             message: canManage
-                ? 'Tambahkan meja agar pesanan makan di tempat bisa dicatat per meja.'
+                ? 'Tambahkan meja dengan tombol Tambah meja, agar pesanan makan di tempat bisa dicatat per meja.'
                 : 'Minta owner/manager menambahkan meja. Pesanan bawa pulang tetap bisa lewat tombol Takeaway.',
-            actionLabel: canManage ? 'Tambah meja' : null,
-            onAction: canManage ? () => _edit(context, repo, null, false) : null,
           )
         : visible.isEmpty
         ? EmptyState(

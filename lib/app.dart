@@ -47,6 +47,8 @@ import 'features/attendance/kiosk_page.dart';
 import 'features/pos/pos_page.dart';
 import 'features/opname/opname_list_page.dart';
 import 'features/opname/opname_providers.dart';
+import 'features/roster/roster_page.dart';
+import 'features/accounting/accounting_page.dart';
 import 'features/voice/order_announcer.dart';
 import 'features/update/update_service.dart';
 import 'features/update/update_ui.dart';
@@ -330,6 +332,15 @@ class _HomeShellState extends ConsumerState<HomeShell>
         group: 'Manajemen',
         rank: 17,
       ),
+      // pembukuan (modul accounting): izin dicabut otomatis bila modul dimatikan
+      _Dest(
+        'Akuntansi',
+        Icons.account_balance_outlined,
+        const AccountingPage(),
+        'accounting.read',
+        group: 'Manajemen',
+        rank: 18,
+      ),
       _Dest(
         'Stok',
         Icons.inventory_2_outlined,
@@ -378,6 +389,16 @@ class _HomeShellState extends ConsumerState<HomeShell>
           MasterDataPage(),
           null,
           group: 'Manajemen',
+          rank: 19,
+        ),
+      // jadwal kerja (modul roster): izin dicabut otomatis bila modul dimatikan
+      if (user.canAny(const ['roster.read', 'roster.manage', 'roster.request', 'roster.request_others']))
+        const _Dest(
+          'Jadwal',
+          Icons.calendar_month_outlined,
+          RosterPage(),
+          null,
+          group: 'Tim',
           rank: 19,
         ),
       if (!kIsWeb)

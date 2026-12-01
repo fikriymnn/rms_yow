@@ -203,12 +203,26 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
     WidgetRef ref,
     Ingredient? ing,
   ) async {
+    // bahan baru: stok awal outlet aktif (opsional) dicatat sebagai mutasi "Stok awal"
+    final outlet = ref.read(activeOutletProvider);
+    final withStock = ing == null &&
+        outlet != null &&
+        (ref.read(appUserProvider).value?.can('stock.create') ?? false);
     final r = await formDialog(
       context,
       ing == null ? 'Bahan baru' : 'Edit bahan',
-      _labels,
-      initial: _initial(ing),
-      numeric: {2, 4},
+      [
+        ..._labels,
+        if (withStock) ...[
+          'Stok awal di ${outlet.name} (dalam satuan beli; kosongkan bila belum ada)',
+          'Harga per satuan beli (Rp, opsional, untuk HPP)',
+        ],
+      ],
+      initial: [..._initial(ing), if (withStock) ...['', '']],
+      numeric: {2, 4, if (withStock) ...{5, 6}},
+      hint: withStock
+          ? 'Stok awal = jumlah bahan yang sudah ada di outlet saat ini. Satuan beli kosong = satuan dasar.'
+          : null,
     );
     if (r == null) return;
     if (r[0].isEmpty || r[1].isEmpty) {
@@ -219,18 +233,44 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
       }
       return;
     }
-    await ref
-        .read(ingredientRepositoryProvider)
-        .save(
-          Ingredient(
-            id: ing?.id ?? const Uuid().v4(),
-            name: r[0],
-            unit: r[1],
-            minStock: parseNum(r[2]) ?? 0,
-            buyUnit: r[3],
-            buyFactor: (parseNum(r[4]) ?? 1) > 0 ? parseNum(r[4])! : 1,
-          ),
+    final factor = (parseNum(r[4]) ?? 1) > 0 ? parseNum(r[4])! : 1.0;
+    final double startQty = withStock ? (parseNum(r[5]) ?? 0.0) : 0.0;
+    final price = withStock ? parseNum(r[6].replaceAll('.', '')) : null; // Rupiah: titik = pemisah ribuan
+    if (startQty < 0 || (price != null && price < 0)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Stok awal dan harga tidak boleh negatif')),
         );
+      }
+      return;
+    }
+    final saved = Ingredient(
+      id: ing?.id ?? const Uuid().v4(),
+      name: r[0],
+      unit: r[1],
+      minStock: parseNum(r[2]) ?? 0,
+      buyUnit: r[3],
+      buyFactor: factor,
+    );
+    await ref.read(ingredientRepositoryProvider).save(saved);
+    if (startQty > 0) {
+      final buyUnit = saved.buyUnit.isEmpty ? saved.unit : saved.buyUnit;
+      final perBase = saved.buyUnit.isEmpty ? 1.0 : factor; // satuan dasar per satuan beli
+      await ref
+          .read(stockRepositoryProvider)
+          .record(
+            ingredientId: saved.id,
+            type: StockMoveType.initial,
+            qty: startQty * perBase,
+            unitCost: price != null && price > 0 ? price / perBase : null,
+            note: 'Stok awal ${qtyText(startQty)} $buyUnit',
+          );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${saved.name} ditambahkan dengan stok awal ${qtyText(startQty)} $buyUnit')),
+        );
+      }
+    }
   }
 
   Future<void> _request(

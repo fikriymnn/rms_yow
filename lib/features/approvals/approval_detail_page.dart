@@ -229,6 +229,7 @@ class ApprovalDetailView extends ConsumerWidget {
             'purchase_order' => _po(a),
             'ingredient' => _ingredient(a),
             'charge' => _charge(a),
+            'roster_change' => _roster(a),
             _ => _supplier(a),
           },
         ),
@@ -424,6 +425,32 @@ class ApprovalDetailView extends ConsumerWidget {
         _row('Nama', change('name')),
         _row('Telepon', change('phone')),
         if ('${p['note'] ?? ''}'.isNotEmpty) _row('Catatan', change('note')),
+      ],
+    );
+  }
+
+  /// Tukar / oper / izin / ambil shift (modul Jadwal kerja).
+  Widget _roster(ApprovalRequest a) {
+    final p = a.payload;
+    String sh(Object? v) {
+      final m = v as Map?;
+      if (m == null) return '-';
+      return '${m['day']} • ${m['name']} ${m['start']}–${m['end']}';
+    }
+
+    final kind = p['kind'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _row('Jenis', '${p['kindLabel'] ?? 'Perubahan jadwal'}'),
+        _row('Karyawan', '${p['user_name'] ?? '-'}'),
+        _row(kind == 'claim' ? 'Shift terbuka' : 'Shift', sh(p['shift'])),
+        if (kind == 'swap' || kind == 'give')
+          _row(kind == 'swap' ? 'Ditukar dengan' : 'Diberikan ke', '${p['peer_name'] ?? '-'}'),
+        if (kind == 'swap') _row('Shift rekan', sh(p['peer_shift'])),
+        if ('${p['reason'] ?? ''}'.isNotEmpty) _row('Alasan', '${p['reason']}'),
+        if (kind == 'leave')
+          _row('Setelah disetujui', 'Shift jadi terbuka dan bisa diambil rekan'),
       ],
     );
   }

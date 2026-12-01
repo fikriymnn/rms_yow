@@ -20,6 +20,7 @@ Tone stockKindTone(StockMoveKind k) => switch (k) {
   StockMoveKind.waste => Tone.danger,
   StockMoveKind.opname => Tone.warning,
   StockMoveKind.adjust => Tone.neutral,
+  StockMoveKind.initial => Tone.info,
 };
 
 /// Satu baris mutasi stok: jenis, waktu & pencatat, catatan, jumlah, dan total harga (barang masuk).
@@ -129,7 +130,7 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
     end: DateTime(_range.end.year, _range.end.month, _range.end.day + 1).millisecondsSinceEpoch,
   );
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() { _future = _load(); });
 
   @override
   Widget build(BuildContext context) {

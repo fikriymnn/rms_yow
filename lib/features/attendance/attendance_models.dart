@@ -54,7 +54,25 @@ class AttendanceRecord {
       overtimeStatus = m['overtime_status'] as String?,
       overtimeApprovedMin = (m['overtime_approved_min'] as num?)?.toInt() ?? 0,
       overtimeBonus = (m['overtime_bonus'] as num?)?.toInt(),
-      overtimeNote = m['overtime_note'] as String? ?? '';
+      overtimeNote = m['overtime_note'] as String? ?? '',
+      outletId = m['outlet_id'] as String? ?? '',
+      anomalies = [for (final a in (m['anomalies'] as List? ?? [])) '$a'];
+
+  final String outletId;
+
+  /// Absen di luar jam kerja: early_in | early_out | long_after (perlu ditinjau).
+  final List<String> anomalies;
+
+  /// Label anomali untuk ditampilkan.
+  List<String> get anomalyLabels => [
+    for (final a in anomalies)
+      switch (a) {
+        'early_in' => 'Masuk jauh sebelum jadwal',
+        'early_out' => 'Pulang sebelum jam kerja selesai',
+        'long_after' => 'Pulang jauh melewati jadwal',
+        _ => a,
+      },
+  ];
 
   final String id;
   final String userId;

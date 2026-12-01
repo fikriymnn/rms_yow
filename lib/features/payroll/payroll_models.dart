@@ -9,6 +9,81 @@ const kSchemeLabels = {
 
 int _i(Object? v) => (v as num?)?.toInt() ?? 0;
 
+/// Dasar perhitungan komponen gaji.
+const kBasisLabels = {
+  'per_day': 'Per hari hadir',
+  'fixed': 'Tetap per periode',
+  'sales_target': 'Bonus target omzet outlet',
+  'absence': 'Per hari izin / sakit / alpa',
+};
+const kAbsenceLabels = {'leave': 'Izin', 'sick': 'Sakit', 'alpha': 'Alpa (ada jadwal, tidak absen)'};
+
+/// Master komponen gaji klien (Penggajian → Komponen gaji).
+class PayComponent {
+  const PayComponent({
+    this.id,
+    required this.name,
+    this.group = 'benefit',
+    this.basis = 'fixed',
+    this.absence,
+    this.amount = 0,
+    this.minDays = 0,
+    this.noAlpha = false,
+  });
+
+  factory PayComponent.fromJson(Map<String, dynamic> m) => PayComponent(
+    id: m['id'] as String?,
+    name: m['name'] as String? ?? '',
+    group: m['group'] as String? ?? 'benefit',
+    basis: m['basis'] as String? ?? 'fixed',
+    absence: m['absence'] as String?,
+    amount: _i(m['amount']),
+    minDays: _i(m['min_days']),
+    noAlpha: m['no_alpha'] as bool? ?? false,
+  );
+
+  final String? id;
+  final String name;
+  final String group; // benefit | deduction
+  final String basis; // per_day | fixed | sales_target | absence
+  final String? absence; // leave | sick | alpha
+  final int amount; // nominal bawaan
+  final int minDays; // syarat: minimal hari hadir (0 = tanpa syarat)
+  final bool noAlpha; // syarat: tanpa alpa
+
+  bool get isDeduction => group == 'deduction';
+
+  /// "Per hari hadir • Rp10.000"
+  String get basisText => basis == 'absence'
+      ? 'Per hari ${(kAbsenceLabels[absence] ?? '').split(' ').first.toLowerCase()}'
+      : kBasisLabels[basis] ?? basis;
+
+  String get rateSuffix => switch (basis) {
+    'per_day' => '/hari hadir',
+    'absence' => '/hari',
+    _ => '',
+  };
+
+  List<String> get conditions => [
+    if (minDays > 0) 'hadir min. $minDays hari',
+    if (noAlpha) 'tanpa alpa',
+  ];
+
+  Map<String, dynamic> toJson() => {
+    'id': ?id,
+    'name': name,
+    'group': group,
+    'basis': basis,
+    'absence': absence,
+    'amount': amount,
+    'min_days': minDays,
+    'no_alpha': noAlpha,
+  };
+}
+
+/// Komponen yang berlaku untuk satu karyawan + nominalnya.
+typedef ProfileComponent = ({String id, int amount});
+
 class PayProfile {
   const PayProfile({
     this.scheme = 'monthly',
@@ -21,6 +96,10 @@ class PayProfile {
     this.bpjsAmount = 0,
     this.pph21Enabled = false,
     this.pph21Amount = 0,
+    this.components = const [],
+    this.joinDate,
+    this.bankName = '',
+    this.bankAccount = '',
   });
 
   final String scheme;
@@ -36,6 +115,10 @@ class PayProfile {
   final int bpjsAmount;
   final bool pph21Enabled;
   final int pph21Amount;
+  final List<ProfileComponent> components;
+  final String? joinDate; // YYYY-MM-DD
+  final String bankName;
+  final String bankAccount;
 
   bool get usesBase => scheme == 'monthly' || scheme == 'monthly_daily';
   bool get usesDaily => scheme == 'daily' || scheme == 'monthly_daily';
@@ -51,6 +134,13 @@ class PayProfile {
     bpjsAmount: _i(m['bpjs_amount']),
     pph21Enabled: m['pph21_enabled'] as bool? ?? false,
     pph21Amount: _i(m['pph21_amount']),
+    components: [
+      for (final c in (m['components'] as List? ?? const []))
+        (id: (c as Map)['id'] as String, amount: _i(c['amount'])),
+    ],
+    joinDate: m['join_date'] as String?,
+    bankName: m['bank_name'] as String? ?? '',
+    bankAccount: m['bank_account'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -64,6 +154,10 @@ class PayProfile {
     'bpjs_amount': bpjsAmount,
     'pph21_enabled': pph21Enabled,
     'pph21_amount': pph21Amount,
+    'components': [for (final c in components) {'id': c.id, 'amount': c.amount}],
+    'join_date': joinDate,
+    'bank_name': bankName,
+    'bank_account': bankAccount,
   };
 }
 
@@ -95,6 +189,8 @@ class PayLine {
     this.qty,
     this.rate,
     this.auto = false,
+    this.group,
+    this.detail = '',
   });
 
   final String id;
@@ -104,8 +200,13 @@ class PayLine {
   final int? rate;
   final int amount;
   final bool auto;
+  final String? group; // hak | benefit | deduction (slip lama: kosong)
+  final String detail; // mis. "26 hari kerja", "Target tercapai"
 
   bool get isEarning => kind == 'earning';
+
+  /// Kelompok di slip: Hak (gaji), Benefit, Potongan.
+  String get section => isEarning ? (group == 'hak' ? 'hak' : 'benefit') : 'deduction';
 
   factory PayLine.fromJson(Map<String, dynamic> m) => PayLine(
     id: m['id'] as String? ?? '',
@@ -115,6 +216,8 @@ class PayLine {
     rate: (m['rate'] as num?)?.toInt(),
     amount: _i(m['amount']),
     auto: m['auto'] as bool? ?? false,
+    group: m['group'] as String?,
+    detail: m['detail'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -122,6 +225,7 @@ class PayLine {
     'kind': kind,
     'label': label,
     'amount': amount,
+    'detail': detail,
   };
 }
 
@@ -135,11 +239,18 @@ class Payslip {
       days = _i((m['attendance'] as Map?)?['days']),
       minutes = _i((m['attendance'] as Map?)?['minutes']),
       lateCount = _i((m['attendance'] as Map?)?['late_count']),
+      anomalyCount = _i((m['attendance'] as Map?)?['anomaly_count']),
       // lembur yang DISETUJUI (slip lama: lembur terhitung dari jadwal)
       overtimeMinutes = _i(
         (m['attendance'] as Map?)?['overtime_approved_minutes'] ??
             (m['attendance'] as Map?)?['overtime_minutes'],
       ),
+      leaveDays = _i((m['attendance'] as Map?)?['leave_days']),
+      sickDays = _i((m['attendance'] as Map?)?['sick_days']),
+      alphaDays = _i((m['attendance'] as Map?)?['alpha_days']),
+      joinDate = (m['info'] as Map?)?['join_date'] as String?,
+      bankName = (m['info'] as Map?)?['bank_name'] as String? ?? '',
+      bankAccount = (m['info'] as Map?)?['bank_account'] as String? ?? '',
       lines = [
         for (final l in (m['lines'] as List? ?? const []))
           PayLine.fromJson(Map<String, dynamic>.from(l as Map)),
@@ -161,7 +272,16 @@ class Payslip {
   final int days;
   final int minutes;
   final int lateCount;
+
+  /// Absen di luar jam kerja (masuk terlalu awal / pulang cepat / pulang jauh melewati jadwal).
+  final int anomalyCount;
   final int overtimeMinutes;
+  final int leaveDays;
+  final int sickDays;
+  final int alphaDays; // ada shift di jadwal terbit, tidak absen
+  final String? joinDate;
+  final String bankName;
+  final String bankAccount;
   final List<PayLine> lines;
   final int gross;
   final int deductions;
@@ -184,6 +304,8 @@ class PayRun {
       count = _i(m['count']),
       totalNet = _i(m['total_net']),
       publishedAt = (m['published_at'] as num?)?.toInt(),
+      salesTarget = _i(m['sales_target']),
+      salesTotal = _i(m['sales_total']),
       slips = [
         for (final s in (m['slips'] as List? ?? const []))
           Payslip.fromJson(Map<String, dynamic>.from(s as Map)),
@@ -198,6 +320,8 @@ class PayRun {
   final int count;
   final int totalNet;
   final int? publishedAt;
+  final int salesTarget; // target omzet outlet periode ini (bonus target penjualan)
+  final int salesTotal; // omzet periode saat terakhir dihitung
   final List<Payslip> slips;
 
   bool get isDraft => status == 'draft';

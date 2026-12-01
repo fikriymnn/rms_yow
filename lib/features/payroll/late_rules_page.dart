@@ -42,6 +42,10 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
   late String? _outletId =
       widget.initialOutletId ?? (widget.outlets.isNotEmpty ? widget.outlets.first.id : null);
   final List<_Row> _rows = [];
+  // tarif lembur (master data): bonus = tarif/jam x menit disetujui, dibulatkan ke bawah per blok
+  final _otRate = TextEditingController();
+  final _otMin = TextEditingController(text: '30');
+  final _otBlock = TextEditingController(text: '30');
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -59,6 +63,9 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
     for (final r in _rows) {
       r.dispose();
     }
+    _otRate.dispose();
+    _otMin.dispose();
+    _otBlock.dispose();
     super.dispose();
   }
 
@@ -86,6 +93,10 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
         _rows
           ..clear()
           ..addAll([for (final t in tiers) _Row(t.minMinutes, t.amount)]);
+        final rate = (m['ot_rate_per_hour'] as num?)?.toInt() ?? 0;
+        _otRate.text = rate == 0 ? '' : '$rate';
+        _otMin.text = '${(m['ot_min_minutes'] as num?)?.toInt() ?? 30}';
+        _otBlock.text = '${(m['ot_block_minutes'] as num?)?.toInt() ?? 30}';
         _loading = false;
       });
     } catch (e) {
@@ -108,6 +119,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
       if (_n(r.amount) <= 0) return 'Isi nominal potongan di setiap tingkat';
       if (!seen.add(m)) return 'Batas menit tiap tingkat harus berbeda';
     }
+    if (_n(_otBlock) <= 0) return 'Pembulatan lembur minimal 1 menit';
     return null;
   }
 
@@ -128,11 +140,14 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
           'late_tiers': [
             for (final r in _rows) LateTier(_n(r.min), _n(r.amount)).toJson(),
           ],
+          'ot_rate_per_hour': _n(_otRate),
+          'ot_min_minutes': _n(_otMin),
+          'ot_block_minutes': _n(_otBlock),
         },
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aturan potongan terlambat disimpan')),
+        const SnackBar(content: Text('Aturan terlambat & lembur disimpan')),
       );
       await _load(); // tampil terurut dari server
     } catch (e) {
@@ -170,7 +185,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Potongan terlambat')),
+      appBar: RmsAppBar(title: const Text('Aturan terlambat & lembur')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
@@ -254,6 +269,72 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
                   label: const Text('Tambah tingkat'),
                 ),
               ),
+            const SizedBox(height: 16),
+            SectionCard(
+              title: 'Tarif lembur',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Lembur dihitung dari jam pulang yang melewati jadwal, lalu ditinjau manager/owner. '
+                    'Saat disetujui, bonus otomatis = tarif per jam × menit lembur (dibulatkan ke bawah). '
+                    'Peninjau masih bisa mengubah nominalnya.',
+                    style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted, height: 1.4),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _otRate,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: _digits,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Tarif lembur per jam',
+                      prefixText: 'Rp ',
+                      helperText: 'Kosong / 0 = bonus diisi manual saat meninjau',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _otMin,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: _digits,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Minimal dihitung',
+                            suffixText: 'menit',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: _otBlock,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: _digits,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Bulatkan per',
+                            suffixText: 'menit',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_n(_otRate) > 0) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Contoh: lembur 1 jam 40 menit = '
+                      '${rupiah.format((_n(_otRate) * (100 ~/ (_n(_otBlock) <= 0 ? 1 : _n(_otBlock)) * (_n(_otBlock) <= 0 ? 1 : _n(_otBlock))) / 60).round())}',
+                      style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ],
+              ),
+            ),
             const SizedBox(height: 16),
             SectionCard(
               title: 'Ringkasan',

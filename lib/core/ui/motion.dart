@@ -21,6 +21,18 @@ abstract final class Motion {
 
 // ---------------------------------------------------------------- dialog
 
+/// Buang controller milik dialog SETELAH animasi tutupnya selesai. Membuang langsung setelah
+/// `await showAppDialog(...)` membuat TextField yang masih dianimasikan keluar memakai controller
+/// yang sudah dibuang -> error merah "_dependents.isEmpty" / "used after being disposed".
+void disposeAfterClose(Iterable<ChangeNotifier> items) {
+  final list = items.toList();
+  Future<void>.delayed(Motion.slow * 2, () {
+    for (final c in list) {
+      c.dispose();
+    }
+  });
+}
+
 /// Pengganti `showDialog`: kotak dialog muncul dari 94% + pudar, latar meredup.
 /// Parameter sama dengan `showDialog` yang dipakai di aplikasi ini.
 Future<T?> showAppDialog<T>({

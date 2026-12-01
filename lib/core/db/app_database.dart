@@ -81,7 +81,8 @@ class AppDatabase extends _$AppDatabase {
   static const _cost = r"json_extract(json, '$.unitCost')";
   static const _at = r"json_extract(json, '$.at')";
   static const _isPurchase =
-      "($_type = 'purchase' AND $_cost IS NOT NULL AND $_qty > 0)";
+      // stok awal berharga ikut menjadi dasar harga rata-rata (HPP)
+      "($_type IN ('purchase', 'initial') AND $_cost IS NOT NULL AND $_qty > 0)";
   static const _stockAggSql =
       "SELECT $_ing AS ing, SUM($_qty) AS total, "
       "SUM(CASE WHEN $_isPurchase THEN $_qty ELSE 0 END) AS pqty, "

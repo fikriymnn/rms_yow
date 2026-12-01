@@ -368,6 +368,19 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
 
   /// Setujui jam lebih: menit yang disetujui + nominal bonus (jadi "Bonus lembur" di slip gaji).
   Future<void> _approveOvertime(AttendanceRecord r) async {
+    // tarif lembur outlet (Penggajian -> Aturan terlambat & lembur); gagal = isi manual
+    Map? rule;
+    try {
+      rule = await ref.read(apiClientProvider).get('/attendance/overtime-rule/${r.outletId}') as Map?;
+    } catch (_) {}
+    int suggest(int mins) {
+      final rate = (rule?['rate_per_hour'] as num?)?.toInt() ?? 0;
+      final minM = (rule?['min_minutes'] as num?)?.toInt() ?? 30;
+      final block = (rule?['block_minutes'] as num?)?.toInt() ?? 30;
+      if (rate <= 0 || mins <= 0 || mins < minM) return 0;
+      return (rate * (mins ~/ block * block) / 60).round();
+    }
+    if (!mounted) return;
     final approved = r.overtimeStatus == 'approved';
     final initMin = approved ? r.overtimeApprovedMin : r.overtimeMin;
     final minC = TextEditingController(text: initMin > 0 ? '$initMin' : '');
@@ -417,10 +430,17 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                     TextField(
                       controller: bonusC,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
+                      onChanged: (_) => setS(() {}),
+                      decoration: InputDecoration(
                         labelText: 'Bonus lembur',
                         prefixText: 'Rp ',
-                        helperText: 'Masuk ke slip gaji bila "Bonus lembur" karyawan aktif',
+                        helperMaxLines: 3,
+                        helperText: ((rule?['rate_per_hour'] as num?) ?? 0) > 0
+                            ? 'Kosongkan = otomatis ${rupiah.format(suggest(mins))} '
+                                  '(tarif ${rupiah.format((rule?['rate_per_hour'] as num).toInt())}/jam). '
+                                  'Masuk ke slip gaji bila "Bonus lembur" karyawan aktif.'
+                            : 'Tarif lembur belum diatur (Penggajian → Aturan terlambat & lembur). '
+                                  'Masuk ke slip gaji bila "Bonus lembur" karyawan aktif.',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -445,11 +465,10 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       ),
     );
     final mins = int.tryParse(minC.text.trim()) ?? 0;
-    final bonus = int.tryParse(bonusC.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    // kosong = server menghitung dari tarif lembur outlet
+    final bonus = int.tryParse(bonusC.text.replaceAll(RegExp(r'[^0-9]'), ''));
     final note = noteC.text.trim();
-    minC.dispose();
-    bonusC.dispose();
-    noteC.dispose();
+    disposeAfterClose([minC, bonusC, noteC]);
     if (ok != true) return;
     await _run(
       () => ref.read(apiClientProvider).request(
@@ -974,6 +993,10 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                         if (r.edited)
                           const StatusPill('Dikoreksi', tone: Tone.info),
                         if (r.viaKiosk) const StatusPill('Via kiosk'),
+                        // di luar jam kerja: tinjau sebelum menerbitkan slip gaji
+                        for (final a in r.anomalyLabels)
+                          if (a != 'Pulang sebelum jam kerja selesai')
+                            StatusPill('Anomali: $a', tone: Tone.danger),
                         if (r.inStatus == 'late')
                           StatusPill(
                             'Terlambat ${minText(r.lateMin)}',

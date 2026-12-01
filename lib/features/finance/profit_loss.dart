@@ -66,6 +66,7 @@ ProfitLoss computeProfitLoss({
       case StockMoveType.adjust:
         shrink += -m.qty * c;
       case StockMoveType.purchase:
+      case StockMoveType.initial: // stok awal = persediaan, bukan beban/selisih periode
         break;
     }
   }

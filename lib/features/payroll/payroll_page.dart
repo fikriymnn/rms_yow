@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/ui_kit.dart';
 import '../auth/auth_providers.dart';
 import 'late_rules_page.dart';
+import 'pay_components_page.dart';
 import 'payroll_models.dart';
 import 'payslip_view.dart';
 import 'package:rms_yow/core/ui/motion.dart';
@@ -35,6 +36,7 @@ class PayrollPage extends ConsumerStatefulWidget {
 class _PayrollPageState extends ConsumerState<PayrollPage> {
   List<OutletInfo> _outlets = const [];
   String? _outletId; // owner: outlet yang dipilih (null = semua)
+  List<PayComponent> _components = const [];
   late Future<(List<PayRun>, List<PayEmployee>)> _future = _load();
 
   bool get _isOwner => ref.read(sessionProvider).value?.user.isOwner ?? false;
@@ -61,10 +63,14 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
       for (final m in await api.get('/payroll/employees', query: q) as List<dynamic>)
         PayEmployee.fromJson(m as Map<String, dynamic>),
     ];
+    _components = [
+      for (final m in await api.get('/payroll/components') as List<dynamic>)
+        PayComponent.fromJson(Map<String, dynamic>.from(m as Map)),
+    ];
     return (runs, emps);
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() { _future = _load(); });
 
   Future<void> _settings() async {
     final api = ref.read(apiClientProvider);
@@ -223,7 +229,7 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
   Future<void> _editProfile(PayEmployee e) async {
     final saved = await showAppDialog<bool>(
       context: context,
-      builder: (_) => _ProfileDialog(employee: e),
+      builder: (_) => _ProfileDialog(employee: e, components: _components),
     );
     if (saved == true) _reload();
   }
@@ -288,6 +294,7 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
       kSchemeLabels[p.scheme] ?? p.scheme,
       if (p.usesBase) 'pokok ${rupiah.format(p.baseSalary)}',
       if (p.usesDaily) '${rupiah.format(p.dailyRate)}/hari',
+      if (p.components.isNotEmpty) '${p.components.length} komponen',
     ].join(' • ');
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -329,8 +336,20 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
           title: const Text('Penggajian'),
           pageActions: [
             PageAction(
+              icon: Icons.category_outlined,
+              label: 'Komponen gaji',
+              shortLabel: 'Komponen',
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => const PayComponentsPage()),
+                );
+                _reload();
+              },
+            ),
+            PageAction(
               icon: Icons.timer_off_outlined,
-              label: 'Aturan potongan terlambat',
+              label: 'Aturan terlambat & lembur',
               shortLabel: 'Terlambat',
               onPressed: () => Navigator.push(
                 context,
@@ -394,8 +413,9 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
 
 /// Pengaturan gaji satu karyawan.
 class _ProfileDialog extends ConsumerStatefulWidget {
-  const _ProfileDialog({required this.employee});
+  const _ProfileDialog({required this.employee, required this.components});
   final PayEmployee employee;
+  final List<PayComponent> components;
   @override
   ConsumerState<_ProfileDialog> createState() => _ProfileDialogState();
 }
@@ -412,15 +432,38 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
   late bool _otOn = _p.overtimeBonusEnabled;
   late final _bpjsAmt = TextEditingController(text: _plain(_p.bpjsAmount));
   late final _pphAmt = TextEditingController(text: _plain(_p.pph21Amount));
+  late final _bank = TextEditingController(text: _p.bankName);
+  late final _account = TextEditingController(text: _p.bankAccount);
+  late String? _joinDate = _p.joinDate;
+  // komponen dari master: id -> (dipakai, nominal)
+  late final Map<String, bool> _on = {
+    for (final c in widget.components) c.id!: _p.components.any((x) => x.id == c.id),
+  };
+  late final Map<String, TextEditingController> _amt = {
+    for (final c in widget.components)
+      c.id!: TextEditingController(
+        text: _plain(_p.components.where((x) => x.id == c.id).firstOrNull?.amount ?? c.amount),
+      ),
+  };
   bool _saving = false;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_base, _daily, _allow, _bpjsAmt, _pphAmt]) {
+    for (final c in [_base, _daily, _allow, _bpjsAmt, _pphAmt, _bank, _account, ..._amt.values]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _pickJoin() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: DateTime.tryParse(_joinDate ?? '') ?? DateTime.now(),
+      firstDate: DateTime(1990),
+      lastDate: DateTime(2100),
+    );
+    if (d != null) setState(() => _joinDate = isoDate(d));
   }
 
   bool get _usesBase => _scheme == 'monthly' || _scheme == 'monthly_daily';
@@ -455,6 +498,13 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
       bpjsAmount: _bpjs ? parseMoney(_bpjsAmt.text) : 0,
       pph21Enabled: _pph,
       pph21Amount: _pph ? parseMoney(_pphAmt.text) : 0,
+      components: [
+        for (final c in widget.components)
+          if (_on[c.id] ?? false) (id: c.id!, amount: parseMoney(_amt[c.id]!.text)),
+      ],
+      joinDate: _joinDate,
+      bankName: _bank.text.trim(),
+      bankAccount: _account.text.trim(),
     );
     try {
       await ref.read(apiClientProvider).put('/payroll/employees/${widget.employee.userId}/profile', data: p.toJson());
@@ -465,6 +515,14 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  Widget _heading(String t) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      t,
+      style: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.muted),
+    ),
+  );
 
   Widget _money(TextEditingController c, String label, {String? helper}) => Padding(
     padding: const EdgeInsets.only(top: 12),
@@ -504,6 +562,39 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
                   helper: 'Dikali jumlah hari hadir dari absensi',
                 ),
               _money(_allow, 'Tunjangan tetap (opsional)'),
+              const SizedBox(height: 16),
+              _heading('Komponen gaji'),
+              if (widget.components.isEmpty)
+                Text(
+                  'Belum ada komponen. Owner bisa menambahkannya di Penggajian → Komponen gaji '
+                  '(mis. Uang makan, Bonus bulanan, Potongan izin).',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
+                ),
+              for (final c in widget.components) ...[
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _on[c.id] ?? false,
+                  title: Text(c.name),
+                  subtitle: Text(
+                    [c.basisText, if (c.conditions.isNotEmpty) 'syarat: ${c.conditions.join(', ')}'].join(' • '),
+                  ),
+                  onChanged: (v) => setState(() => _on[c.id!] = v ?? false),
+                ),
+                if (_on[c.id] ?? false)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16, bottom: 4),
+                    child: TextField(
+                      controller: _amt[c.id],
+                      keyboardType: TextInputType.number,
+                      inputFormatters: _digits,
+                      decoration: InputDecoration(
+                        labelText: 'Nominal${c.rateSuffix.isEmpty ? '' : ' ${c.rateSuffix}'}',
+                        prefixText: 'Rp ',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+              ],
               const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -533,6 +624,26 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
                 onChanged: (v) => setState(() => _pph = v ?? false),
               ),
               if (_pph) _money(_pphAmt, 'Potongan PPh 21 per periode'),
+              const SizedBox(height: 16),
+              _heading('Data di slip'),
+              OutlinedButton.icon(
+                onPressed: _pickJoin,
+                icon: const Icon(Icons.event_outlined, size: 18),
+                label: Text(_joinDate == null ? 'Tanggal join' : 'Join ${fmtIsoDate(_joinDate)}'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _bank,
+                maxLength: 40,
+                decoration: const InputDecoration(labelText: 'Bank', hintText: 'mis. BCA', counterText: ''),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _account,
+                maxLength: 40,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'No. rekening', counterText: ''),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(_error!, style: GoogleFonts.plusJakartaSans(color: AppColors.danger, fontWeight: FontWeight.w600)),
@@ -565,7 +676,7 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
     Map<String, dynamic>.from(await ref.read(apiClientProvider).get('/payroll/runs/${widget.runId}') as Map),
   );
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() { _future = _load(); });
 
   Future<void> _act(Future<void> Function() job, String ok) async {
     setState(() => _busy = true);
@@ -594,6 +705,50 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
       ) ??
       false;
 
+  Future<void> _setTarget(PayRun r) async {
+    final c = TextEditingController(text: _plain(r.salesTarget));
+    final v = await showAppDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Target omzet periode'),
+        content: SingleChildScrollView(
+          child: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Omzet ${r.outletName} periode ini: ${rupiah.format(r.salesTotal)} (pesanan lunas, sebelum pajak & '
+                  'service). Bila mencapai target, karyawan yang punya komponen bonus target penjualan mendapat bonusnya.',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: c,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: _digits,
+                  decoration: const InputDecoration(labelText: 'Target omzet', prefixText: 'Rp ', helperText: '0 = tanpa target'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, parseMoney(c.text)), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    disposeAfterClose([c]);
+    if (v == null) return;
+    await _act(
+      () => ref.read(apiClientProvider).put('/payroll/runs/${r.id}/sales-target', data: {'sales_target': v}),
+      'Target omzet disimpan, slip dihitung ulang',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final api = ref.read(apiClientProvider);
@@ -605,6 +760,17 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
           appBar: RmsAppBar(
             title: Text(r == null ? 'Periode gaji' : periodText(r.periodStart, r.periodEnd)),
             pageActions: [
+              if (r != null && r.slips.isNotEmpty) PageAction(
+                icon: Icons.picture_as_pdf_outlined,
+                label: 'PDF semua slip',
+                shortLabel: 'PDF',
+                onPressed: () => sharePayslipsPdf(
+                  r.slips,
+                  period: periodText(r.periodStart, r.periodEnd),
+                  outlet: r.outletName,
+                  periodStart: r.periodStart,
+                ),
+              ),
               if (r != null && r.isDraft) PageAction(
                 icon: Icons.delete_outline,
                 label: 'Hapus draft',
@@ -678,6 +844,33 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    Material(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      child: ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: AppColors.border),
+                        ),
+                        leading: Icon(
+                          r.salesTarget > 0 && r.salesTotal >= r.salesTarget
+                              ? Icons.emoji_events_outlined
+                              : Icons.trending_up_rounded,
+                          color: r.salesTarget > 0 && r.salesTotal >= r.salesTarget ? AppColors.success : AppColors.muted,
+                        ),
+                        title: Text('Omzet ${rupiah.format(r.salesTotal)}'),
+                        subtitle: Text(
+                          r.salesTarget <= 0
+                              ? 'Target omzet belum diatur (untuk bonus target penjualan)'
+                              : r.salesTotal >= r.salesTarget
+                              ? 'Target ${rupiah.format(r.salesTarget)} tercapai'
+                              : 'Target ${rupiah.format(r.salesTarget)} • kurang ${rupiah.format(r.salesTarget - r.salesTotal)}',
+                        ),
+                        trailing: r.isDraft ? const Icon(Icons.edit_outlined, size: 18) : null,
+                        onTap: r.isDraft && !_busy ? () => _setTarget(r) : null,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         StatusPill(r.isDraft ? 'Draft: belum terlihat karyawan' : 'Diterbitkan',
@@ -701,7 +894,15 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                             side: BorderSide(color: AppColors.border),
                           ),
                           title: Text(s.userName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-                          subtitle: Text('${s.days} hari hadir • ${kSchemeLabels[s.scheme] ?? s.scheme}'),
+                          subtitle: Text(
+                            [
+                              '${s.days} hari hadir',
+                              if (s.leaveDays > 0) '${s.leaveDays} izin',
+                              if (s.sickDays > 0) '${s.sickDays} sakit',
+                              if (s.alphaDays > 0) '${s.alphaDays} alpa',
+                              kSchemeLabels[s.scheme] ?? s.scheme,
+                            ].join(' • '),
+                          ),
                           trailing: Text(rupiah.format(s.net),
                               style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: AppColors.primary)),
                           onTap: () async {
@@ -869,7 +1070,12 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
             icon: Icons.ios_share,
             label: 'Bagikan PDF',
             shortLabel: 'Bagikan',
-            onPressed: () => sharePayslipPdf(_slip, period: period, outlet: widget.run.outletName),
+            onPressed: () => sharePayslipsPdf(
+              [_slip],
+              period: period,
+              outlet: widget.run.outletName,
+              periodStart: widget.run.periodStart,
+            ),
           ),
         ],
       ),
