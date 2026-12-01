@@ -344,7 +344,9 @@ class _LineCtl {
 
 /// Jurnal umum manual: setor pajak, pencairan QRIS / GoFood, setoran laci ke bank, prive, dll.
 class JournalFormPage extends ConsumerStatefulWidget {
-  const JournalFormPage({super.key, this.outlets = const [], this.outletId});
+  const JournalFormPage({super.key, this.settings, this.outlets = const [], this.outletId});
+  /// Menentukan contoh cepat & departemen yang tampil (sesuai modul aktif).
+  final AccSettings? settings;
   final List<OutletInfo> outlets;
   final String? outletId;
   @override
@@ -366,9 +368,11 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
     ref.read(accountingApiProvider).accounts().then((l) {
       if (mounted) setState(() => _accounts = [for (final a in l) if (a.active) a]);
     });
-    ref.read(accountingApiProvider).departments().then((l) {
-      if (mounted) setState(() => _depts = [for (final d in l) if (d.active) d]);
-    });
+    if (widget.settings?.pro ?? true) {
+      ref.read(accountingApiProvider).departments().then((l) {
+        if (mounted) setState(() => _depts = [for (final d in l) if (d.active) d]);
+      });
+    }
   }
 
   @override
@@ -458,7 +462,7 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
     final accs = _accounts;
     final balanced = _debit == _credit && _debit > 0;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Jurnal baru')),
+      appBar: RmsAppBar(title: const Text('Jurnal Umum')),
       bottomNavigationBar: BottomActionBar(
         top: Row(
           children: [
@@ -483,14 +487,14 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final p in const [
+                    for (final p in [
                       ('deposit', 'Setor ke bank'),
                       ('transfer', 'Transfer kas/bank'),
                       ('qris', 'Pencairan QRIS'),
                       ('online', 'Pencairan GoFood/Grab'),
                       ('tax', 'Setor PB1'),
-                      ('salary', 'Bayar gaji'),
-                      ('service', 'Bagikan service'),
+                      if (widget.settings?.has('payroll') ?? true) ('salary', 'Bayar gaji'),
+                      if ((widget.settings?.serviceMode ?? 'employee') == 'employee') ('service', 'Bagikan service'),
                       ('prive', 'Prive'),
                     ])
                       ActionChip(label: Text(p.$2), onPressed: () => _preset(p.$1)),
@@ -715,7 +719,7 @@ class _OpeningPageState extends ConsumerState<OpeningPage> {
               children: [
                 const InfoBanner(
                   'Isi saldo pada tanggal mulai pembukuan (lihat rekening koran, hitung kas, stok, dan utang). '
-                  'Modal pemilik terisi otomatis dari selisih aset dan kewajiban bila tidak diisi.',
+                  'Modal pemilik terisi otomatis dari selisih aset dan liabilitas bila tidak diisi.',
                 ),
                 for (final t in const ['asset', 'liability', 'equity']) ...[
                   Padding(
@@ -795,7 +799,7 @@ class _MappingsPageState extends ConsumerState<MappingsPage> {
   Widget build(BuildContext context) {
     final accs = _accounts;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Pemetaan jurnal otomatis')),
+      appBar: RmsAppBar(title: const Text('Akun Default')),
       bottomNavigationBar: _changed.isEmpty
           ? null
           : BottomActionBar(

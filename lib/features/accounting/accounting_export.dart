@@ -31,7 +31,7 @@ AccTable reportTable(Object d) {
         if (s.key == 'expense') add(['', 'LABA OPERASIONAL', p.operatingProfit, null], b: true);
       }
       add(['', 'LABA BERSIH', p.netProfit, p.compareNet], b: true);
-      return (title: 'Laba rugi', rows: rows, bold: bold);
+      return (title: 'Laba/Rugi', rows: rows, bold: bold);
     case BalanceSheet b:
       add(['Kode', 'Akun', 'Saldo'], b: true);
       for (final s in [b.assets, b.liabilities, b.equity]) {
@@ -43,7 +43,7 @@ AccTable reportTable(Object d) {
         add(['', 'Total ${s.title.toLowerCase()}', s.total], b: true);
       }
       add(['', 'TOTAL ASET', b.totalAssets], b: true);
-      add(['', 'TOTAL KEWAJIBAN + MODAL', b.totalLiabilitiesEquity], b: true);
+      add(['', 'TOTAL LIABILITAS + EKUITAS', b.totalLiabilitiesEquity], b: true);
       return (title: 'Neraca', rows: rows, bold: bold);
     case TrialBalance t:
       add(['Kode', 'Akun', 'Saldo awal (D-K)', 'Debit', 'Kredit', 'Saldo akhir (D-K)'], b: true);
@@ -51,7 +51,7 @@ AccTable reportTable(Object d) {
         add([r.code, r.name, r.opening, r.debit, r.credit, r.closing]);
       }
       add(['', 'TOTAL', null, t.totalDebit, t.totalCredit, null], b: true);
-      return (title: 'Neraca saldo', rows: rows, bold: bold);
+      return (title: 'Neraca Saldo', rows: rows, bold: bold);
     case CashFlow c:
       add(['Kode', 'Akun', 'Jumlah'], b: true);
       add(['', 'Saldo kas & bank awal', c.opening], b: true);
@@ -60,7 +60,7 @@ AccTable reportTable(Object d) {
         for (final r in s.rows) {
           add([r.code, r.name, r.amount]);
         }
-        add(['', 'Kas bersih ${s.title.toLowerCase()}', s.total], b: true);
+        add(['', 'Kas bersih', s.total], b: true);
       }
       add(['', 'Kenaikan (penurunan) kas', c.netChange], b: true);
       add(['', 'Saldo kas & bank akhir', c.closing], b: true);
@@ -69,7 +69,7 @@ AccTable reportTable(Object d) {
       for (final a in c.accounts) {
         add([a.code, a.name, a.closing]);
       }
-      return (title: 'Arus kas', rows: rows, bold: bold);
+      return (title: 'Arus Kas', rows: rows, bold: bold);
     case TaxReport t:
       add(['Outlet', 'Pajak', 'Jumlah pesanan', 'Dasar pengenaan', 'Pajak dipungut', 'Refund', 'Pajak bersih'], b: true);
       for (final r in t.rows) {
@@ -109,7 +109,7 @@ Future<void> exportReportXlsx(Object d, {required String period, required String
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     buildXlsx([
       XlsxSheet('Info', info, headerRows: 0, boldRows: {0}),
-      XlsxSheet(t.title.length > 31 ? t.title.substring(0, 31) : t.title, t.rows, boldRows: t.bold),
+      XlsxSheet(_sheet(t.title), t.rows, boldRows: t.bold),
     ]),
   );
 }
@@ -168,4 +168,10 @@ Future<void> exportReportPdf(Object d, {required String period, required String 
     ),
   );
   await shareBytes('akuntansi-${_safe(t.title)}-${_safe(period)}.pdf', 'application/pdf', await doc.save());
+}
+
+/// Nama sheet Excel: maks. 31 karakter, tanpa : \\ / ? * [ ].
+String _sheet(String t) {
+  final s = t.replaceAll(RegExp(r'[:\\/?*\[\]]'), '-');
+  return s.length > 31 ? s.substring(0, 31) : s;
 }

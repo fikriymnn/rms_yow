@@ -5,13 +5,13 @@ int _i(Object? v) => (v as num?)?.toInt() ?? 0;
 
 const kAccTypeLabels = {
   'asset': 'Aset',
-  'liability': 'Kewajiban',
-  'equity': 'Modal',
+  'liability': 'Liabilitas',
+  'equity': 'Ekuitas',
   'revenue': 'Pendapatan',
-  'cogs': 'Harga pokok penjualan',
+  'cogs': 'Beban Pokok Penjualan',
   'expense': 'Beban',
-  'other_income': 'Pendapatan lain',
-  'other_expense': 'Beban lain',
+  'other_income': 'Pendapatan Lainnya',
+  'other_expense': 'Beban Lainnya',
 };
 
 /// Saldo normal debit?
@@ -24,8 +24,15 @@ class AccSettings {
       serviceMode = m['service_mode'] as String? ?? 'employee',
       postedAt = _i(m['posted_at']),
       hasClosed = m['has_closed'] as bool? ?? false,
-      journalApproval = m['journal_approval'] as bool? ?? false;
+      journalApproval = m['journal_approval'] as bool? ?? false,
+      pro = m['pro'] as bool? ?? true,
+      modules = {for (final x in (m['modules'] as List? ?? const [])) x as String};
   final String? startDate;
+  /// Modul Akuntansi lengkap aktif (utang-piutang, rekonsiliasi bank, aset, anggaran, departemen, persetujuan).
+  final bool pro;
+  /// Modul operasional aktif yang memengaruhi isi Akuntansi (inventory, purchasing, payroll, ...).
+  final Set<String> modules;
+  bool has(String module) => modules.contains(module);
   final String serviceMode; // employee | revenue
   final bool journalApproval; // jurnal manual selain owner menunggu persetujuan
   final int postedAt;

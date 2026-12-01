@@ -12,6 +12,7 @@ import '../../shell/app_bar.dart';
 import '../auth/auth_providers.dart';
 import '../client/client_providers.dart';
 import 'accounting_api.dart';
+import 'accounting_cashbank.dart';
 import 'accounting_export.dart';
 import 'accounting_forms.dart';
 import 'accounting_models.dart';
@@ -159,10 +160,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
         ),
       );
     }
+    // Akuntansi sederhana: Laporan, Jurnal Umum, Kas & Bank, Akun Perkiraan, Pengaturan.
+    // Akuntansi lengkap (modul accounting_pro) menambah Utang/Piutang Usaha, Aset Tetap, Anggaran.
     final tabs = <(String, Widget)>[
       (
         'Laporan',
         AccReportsTab(
+          settings: s,
           from: _from,
           to: _to,
           outletId: _outletId,
@@ -171,13 +175,16 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               : _outlets.where((o) => o.id == _outletId).firstOrNull?.name ?? '',
         ),
       ),
-      ('Jurnal', AccJournalsTab(from: _from, to: _to, outletId: _outletId, outlets: _outlets)),
-      ('Utang', AccPayablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
-      ('Piutang', AccReceivablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
-      ('Bank', AccBankTab(from: _from, to: _to, outletId: _outletId)),
-      ('Aset', AccAssetsTab(outletId: _outletId, outlets: _outlets, startDate: s.startDate!)),
-      ('Anggaran', AccBudgetTab(month: _from.substring(0, 7), outletId: _outletId)),
-      ('Akun', AccAccountsTab(from: _from, to: _to, outletId: _outletId)),
+      ('Jurnal Umum', AccJournalsTab(settings: s, from: _from, to: _to, outletId: _outletId, outlets: _outlets)),
+      (
+        'Kas & Bank',
+        AccCashBankTab(settings: s, from: _from, to: _to, outletId: _outletId, outlets: _outlets),
+      ),
+      if (s.pro && s.has('purchasing')) ('Utang Usaha', AccPayablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
+      if (s.pro) ('Piutang Usaha', AccReceivablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
+      if (s.pro) ('Aset Tetap', AccAssetsTab(outletId: _outletId, outlets: _outlets, startDate: s.startDate!)),
+      if (s.pro) ('Anggaran', AccBudgetTab(month: _from.substring(0, 7), outletId: _outletId)),
+      ('Akun Perkiraan', AccAccountsTab(from: _from, to: _to, outletId: _outletId)),
       if (settingsTab) ('Pengaturan', AccSettingsTab(settings: s, onChanged: _load)),
     ];
     return DefaultTabController(
@@ -201,7 +208,15 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
 // ---------------------------------------------------------------- laporan
 
 class AccReportsTab extends ConsumerStatefulWidget {
-  const AccReportsTab({super.key, required this.from, required this.to, this.outletId, this.outletName = ''});
+  const AccReportsTab({
+    super.key,
+    required this.settings,
+    required this.from,
+    required this.to,
+    this.outletId,
+    this.outletName = '',
+  });
+  final AccSettings settings;
   final String from;
   final String to;
   final String? outletId;
@@ -219,9 +234,12 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
   @override
   void initState() {
     super.initState();
-    ref.read(accountingApiProvider).departments().then((l) {
-      if (mounted) setState(() => _depts = [for (final d in l) if (d.active) d]);
-    });
+    if (widget.settings.pro) {
+      // Departemen = Akuntansi lengkap
+      ref.read(accountingApiProvider).departments().then((l) {
+        if (mounted) setState(() => _depts = [for (final d in l) if (d.active) d]);
+      });
+    }
   }
 
   Future<Object> _load() {
@@ -353,7 +371,7 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
     return [
       sec('revenue'),
       sec('cogs'),
-      _card('Laba kotor', [_amountRow('Pendapatan − HPP', p.grossProfit, bold: true)]),
+      _card('Laba kotor', [_amountRow('Pendapatan − Beban Pokok Penjualan', p.grossProfit, bold: true)]),
       sec('expense'),
       sec('other_income'),
       sec('other_expense'),
@@ -403,7 +421,7 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
       sec(b.equity, extra: [_amountRow('Laba berjalan', b.currentEarnings)]),
       _card('Ringkasan', [
         _amountRow('Total aset', b.totalAssets, bold: true),
-        _amountRow('Total kewajiban + modal', b.totalLiabilitiesEquity, bold: true),
+        _amountRow('Total liabilitas + ekuitas', b.totalLiabilitiesEquity, bold: true),
       ]),
     ];
   }
@@ -429,8 +447,8 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
         child: Text(
-          'Tambah rekening bank di tab Akun (tipe Aset, centang kas/bank). Pindah dana antar kas/bank lewat '
-          'Jurnal baru → "Transfer kas/bank".',
+          'Tambah rekening bank di tab Akun Perkiraan (tipe Aset, centang kas/bank). Pindah dana antar kas/bank '
+          'lewat tab Kas & Bank → Transfer Bank.',
           style: _muted,
         ),
       ),
@@ -463,7 +481,7 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
         ],
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-          child: Text('Catat setoran lewat Jurnal baru → "Setor PB1".', style: _muted),
+          child: Text('Catat setoran lewat Kas & Bank → Pembayaran (akun utang pajak).', style: _muted),
         ),
       ]),
   ];
@@ -534,12 +552,13 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
             runSpacing: 6,
             children: [
               for (final k in [
-                ('pl', 'Laba rugi'),
+                ('pl', 'Laba/Rugi'),
                 ('bs', 'Neraca'),
-                ('cf', 'Arus kas'),
-                ('tb', 'Neraca saldo'),
-                ('tax', 'Pajak penjualan'),
-                if (ref.watch(appUserProvider).value?.can('payroll.manage') ?? false) ('pph21', 'PPh 21'),
+                ('cf', 'Arus Kas'),
+                ('tb', 'Neraca Saldo'),
+                ('tax', 'Pajak Penjualan'),
+                if (widget.settings.has('payroll') && (ref.watch(appUserProvider).value?.can('payroll.manage') ?? false))
+                  ('pph21', 'PPh 21'),
               ])
                 ChoiceChip(
                   label: Text(k.$2),
@@ -627,7 +646,15 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
 // ---------------------------------------------------------------- jurnal
 
 class AccJournalsTab extends ConsumerStatefulWidget {
-  const AccJournalsTab({super.key, required this.from, required this.to, this.outletId, this.outlets = const []});
+  const AccJournalsTab({
+    super.key,
+    required this.settings,
+    required this.from,
+    required this.to,
+    this.outletId,
+    this.outlets = const [],
+  });
+  final AccSettings settings;
   final String from;
   final String to;
   final String? outletId;
@@ -663,7 +690,9 @@ class _AccJournalsTabState extends ConsumerState<AccJournalsTab> {
   Future<void> _new() async {
     final ok = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => JournalFormPage(outlets: widget.outlets, outletId: widget.outletId)),
+      MaterialPageRoute(
+        builder: (_) => JournalFormPage(settings: widget.settings, outlets: widget.outlets, outletId: widget.outletId),
+      ),
     );
     if (ok == true) _reload();
   }
@@ -682,7 +711,7 @@ class _AccJournalsTabState extends ConsumerState<AccJournalsTab> {
           ? FloatingActionButton.extended(
               onPressed: _new,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Jurnal baru'),
+              label: const Text('Jurnal Umum'),
             )
           : null,
       body: Column(
@@ -711,7 +740,8 @@ class _AccJournalsTabState extends ConsumerState<AccJournalsTab> {
                       const DropdownMenuItem<String?>(value: null, child: Text('Semua')),
                       for (final e in kJournalKindLabels.entries)
                         DropdownMenuItem<String?>(value: e.key, child: Text(e.value)),
-                      const DropdownMenuItem<String?>(value: 'pending', child: Text('Menunggu persetujuan')),
+                      if (widget.settings.pro)
+                        const DropdownMenuItem<String?>(value: 'pending', child: Text('Menunggu persetujuan')),
                     ],
                     onChanged: (v) {
                       _kind = v;
@@ -959,18 +989,19 @@ class _AccSettingsTabState extends ConsumerState<AccSettingsTab> {
               if (r != null) await widget.onChanged();
             },
           ),
-          tile(Icons.account_balance_wallet_outlined, 'Saldo awal',
+          tile(Icons.account_balance_wallet_outlined, 'Saldo Awal',
               'Kas, bank, persediaan, utang, modal per ${accDate(s.startDate!)}', () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const OpeningPage()));
           }),
-          tile(Icons.alt_route_rounded, 'Pemetaan jurnal otomatis',
-              'Akun yang dipakai untuk penjualan, pembayaran, stok, biaya, gaji', () {
+          tile(Icons.alt_route_rounded, 'Akun Default (Preferensi)',
+              'Akun yang dipakai jurnal otomatis dari modul yang aktif', () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MappingsPage()));
           }),
+          if (s.pro) ...[
           tile(Icons.workspaces_outline, 'Departemen', 'Pusat biaya untuk laba rugi per departemen', () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const DepartmentsPage()));
           }),
-          tile(Icons.history_rounded, 'Catatan aktivitas', 'Siapa mencatat, menyetujui, membatalkan, mengubah', () {
+          tile(Icons.history_rounded, 'Log Aktivitas Jurnal', 'Siapa mencatat, menyetujui, membatalkan, mengubah', () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AuditPage()));
           }),
           Padding(
@@ -1003,6 +1034,7 @@ class _AccSettingsTabState extends ConsumerState<AccSettingsTab> {
               ),
             ),
           ),
+          ],
         ],
         if (canClose) ...[
           const SizedBox(height: 8),
