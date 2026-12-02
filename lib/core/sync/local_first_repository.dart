@@ -30,6 +30,15 @@ abstract class LocalFirstRepository<T> {
             .toList(),
       );
 
+  /// Satu dokumen dari database lokal (null bila belum ada / sudah dihapus). Dipakai repository
+  /// yang perlu membaca data terkini tanpa `ref.read` provider turunannya sendiri (itu memicu
+  /// CircularDependencyError di Riverpod 3).
+  Future<T?> findById(String id) async {
+    final row = await _db.find(collection, id);
+    if (row == null || row.deleted) return null;
+    return fromMap(jsonDecode(row.json) as Map<String, dynamic>);
+  }
+
   Future<void> save(T item) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final data = {...toMap(item), 'updatedAt': now};

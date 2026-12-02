@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Pola shift tetap outlet (mis. Pagi 07.00–15.00).
 class ShiftPattern {
@@ -98,7 +99,7 @@ class RosterShift {
 
   Color get colorValue => hexColor(color);
   DateTime get day => DateTime.parse(date);
-  String get dayText => DateFormat('EEE, d MMM', 'id_ID').format(day);
+  String get dayText => DateFormat('EEE, d MMM').format(day);
   String get label => '$dayText • $name $start–$end';
 }
 
@@ -163,12 +164,12 @@ class RosterMonth {
 
   /// Ringkasan jam operasional per hari dalam seminggu, mis. "Sen–Sab 08.00–22.00 • Min tutup".
   String get hoursSummary {
-    const names = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    final names = weekdayShortNames;
     final byDay = <int, String>{};
     for (final d in days) {
       final h = hours[ymd(d)];
       if (h == null || !h.configured) continue;
-      byDay.putIfAbsent(d.weekday - 1, () => h.closed ? 'tutup' : '${h.open}–${h.close}');
+      byDay.putIfAbsent(d.weekday - 1, () => h.closed ? tr('tutup') : '${h.open}–${h.close}');
     }
     if (byDay.isEmpty) return '';
     final parts = <String>[];
@@ -290,7 +291,7 @@ class RosterWeekday {
 
   /// tutup lewat tengah malam dihitung sebagai hari berikutnya
   int? get closeMinNext => isOpen ? (closeMin! <= openMin! ? closeMin! + 1440 : closeMin!) : null;
-  String get text => !configured ? '' : (isOpen ? '$open–$close' : 'tutup');
+  String get text => !configured ? '' : (isOpen ? '$open–$close' : tr('tutup'));
 
   static int _min(String s) {
     final p = s.split(':');
@@ -300,7 +301,7 @@ class RosterWeekday {
 
 String ymd(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 String ym(DateTime d) => DateFormat('yyyy-MM').format(d);
-String monthTitle(DateTime d) => DateFormat('MMMM yyyy', 'id_ID').format(d);
+String monthTitle(DateTime d) => DateFormat('MMMM yyyy').format(d);
 
 class RosterRequest {
   RosterRequest.fromJson(Map<String, dynamic> m)
@@ -344,15 +345,15 @@ class RosterRequest {
   final bool canCancel;
   final String leaveType; // izin | sakit
 
-  String get kindLabel => kind == 'leave' && leaveType == 'sakit' ? 'Sakit' : kindLabels[kind] ?? kind;
+  String get kindLabel => kind == 'leave' && leaveType == 'sakit' ? tr('Sakit') : kindLabels[kind] ?? kind;
 
   String get statusLabel => switch (status) {
-    'waiting_peer' => 'Menunggu ${peerName ?? 'rekan'}',
-    'pending' => 'Menunggu owner',
-    'approved' => 'Disetujui',
-    'rejected' => 'Ditolak owner',
-    'declined' => 'Ditolak rekan',
-    'cancelled' => 'Dibatalkan',
+    'waiting_peer' => peerName == null ? tr('Menunggu rekan') : tr('Menunggu {0}', [peerName]),
+    'pending' => tr('Menunggu owner'),
+    'approved' => tr('Disetujui'),
+    'rejected' => tr('Ditolak owner'),
+    'declined' => tr('Ditolak rekan'),
+    'cancelled' => tr('Dibatalkan'),
     _ => status,
   };
 
@@ -362,16 +363,16 @@ class RosterRequest {
   String get summary => switch (kind) {
     'swap' => '$userName ⇄ ${peerName ?? '-'}',
     'give' => '$userName → ${peerName ?? '-'}',
-    'leave' => leaveType == 'sakit' ? '$userName sakit' : '$userName izin / libur',
-    _ => '$userName ambil shift terbuka',
+    'leave' => leaveType == 'sakit' ? tr('{0} sakit', [userName]) : tr('{0} izin / libur', [userName]),
+    _ => tr('{0} ambil shift terbuka', [userName]),
   };
 }
 
-const kindLabels = {
-  'swap': 'Tukar jadwal',
-  'give': 'Oper shift',
-  'leave': 'Izin / libur',
-  'claim': 'Ambil shift',
+Map<String, String> get kindLabels => {
+  'swap': tr('Tukar jadwal'),
+  'give': tr('Oper shift'),
+  'leave': tr('Izin / libur'),
+  'claim': tr('Ambil shift'),
 };
 
 class RosterMe {

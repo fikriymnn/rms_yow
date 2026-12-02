@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/sync/local_first_repository.dart';
 import 'dining_table.dart';
+import 'table_floor.dart';
 
 class TableRepository extends LocalFirstRepository<DiningTable> {
   TableRepository(super.ref);
@@ -25,8 +26,6 @@ final tablesProvider = StreamProvider<List<DiningTable>>(
       .watchAll()
       .map(
         (l) => l
-          ..sort(
-            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-          ),
+          ..sort((a, b) => naturalCompare(a.name, b.name)), // T2 sebelum T10
       ),
 );

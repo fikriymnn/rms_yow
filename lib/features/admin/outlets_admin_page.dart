@@ -11,6 +11,7 @@ import '../attendance/outlet_schedule_page.dart';
 import '../auth/auth_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class _AdminOutlet {
   _AdminOutlet.fromJson(Map<String, dynamic> m)
@@ -76,7 +77,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(o == null ? 'Outlet baru' : 'Edit outlet'),
+          title: Text(o == null ? tr('Outlet baru') : tr('Edit outlet')),
           content: SizedBox(
             width: 440,
             child: SingleChildScrollView(
@@ -87,16 +88,16 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                   TextField(
                     controller: name,
                     autofocus: true,
-                    decoration: const InputDecoration(labelText: 'Nama outlet'),
+                    decoration: InputDecoration(labelText: tr('Nama outlet')),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: addr,
-                    decoration: const InputDecoration(labelText: 'Alamat'),
+                    decoration: InputDecoration(labelText: tr('Alamat')),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Tipe outlet',
+                    tr('Tipe outlet'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -105,14 +106,14 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                   const SizedBox(height: 8),
                   SegmentedButton<String>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: 'restaurant',
-                        label: Text('Restoran'),
+                        label: Text(tr('Restoran')),
                       ),
                       ButtonSegment(
                         value: 'foodcourt',
-                        label: Text('Foodcourt'),
+                        label: Text(tr('Foodcourt')),
                       ),
                     ],
                     selected: {mode},
@@ -121,9 +122,8 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                   const SizedBox(height: 6),
                   Text(
                     mode == 'foodcourt'
-                        ? 'Tanpa meja: pelanggan memesan di kasir, langsung bayar, dan '
-                              'menerima nomor antrian yang diisi kasir.'
-                        : 'Pelanggan memilih meja. Mendukung open bill dan reservasi.',
+                        ? tr('Tanpa meja: pelanggan memesan di kasir, langsung bayar, dan menerima nomor antrian yang diisi kasir.')
+                        : tr('Pelanggan memilih meja. Mendukung open bill dan reservasi.'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       color: AppColors.muted,
@@ -131,7 +131,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Lokasi untuk absensi',
+                    tr('Lokasi untuk absensi'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -142,7 +142,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                     alignment: Alignment.centerLeft,
                     child: FilledButton.tonalIcon(
                       icon: const Icon(Icons.my_location, size: 18),
-                      label: const Text('Pakai lokasi saya'),
+                      label: Text(tr('Pakai lokasi saya')),
                       onPressed: () async {
                         try {
                           await ensureLocationReady();
@@ -152,7 +152,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                             lng.text = f.lng.toStringAsFixed(6);
                           });
                           _toast(
-                            'Akurasi ±${f.accuracy.round()} m. Lakukan di tengah outlet.',
+                            tr('Akurasi ±{0} m. Lakukan di tengah outlet.', [f.accuracy.round()]),
                           );
                         } catch (e) {
                           _toast('$e');
@@ -170,8 +170,8 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                             decimal: true,
                             signed: true,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Latitude',
+                          decoration: InputDecoration(
+                            labelText: tr('Latitude'),
                           ),
                         ),
                       ),
@@ -183,8 +183,8 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                             decimal: true,
                             signed: true,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Longitude',
+                          decoration: InputDecoration(
+                            labelText: tr('Longitude'),
                           ),
                         ),
                       ),
@@ -194,8 +194,8 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                   TextField(
                     controller: radius,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Radius absensi (meter, 20–2000)',
+                    decoration: InputDecoration(
+                      labelText: tr('Radius absensi (meter, 20–2000)'),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -216,8 +216,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Titik lokasi dipakai untuk batas absensi. Salin koordinat dari '
-                            'Google Maps (tekan lama pada peta).',
+                            tr('Titik lokasi dipakai untuk batas absensi. Salin koordinat dari Google Maps (tekan lama pada peta).'),
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 12,
                               color: AppColors.ink,
@@ -230,7 +229,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                   if (o != null)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Aktif'),
+                      title: Text(tr('Aktif')),
                       value: active,
                       onChanged: (v) => setS(() => active = v),
                     ),
@@ -241,11 +240,11 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Simpan'),
+              child: Text(tr('Simpan')),
             ),
           ],
         ),
@@ -253,7 +252,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
     );
     if (ok != true) return;
     if (name.text.trim().isEmpty) {
-      _toast('Nama outlet wajib diisi');
+      _toast(tr('Nama outlet wajib diisi'));
       return;
     }
     final body = {
@@ -331,7 +330,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                         ),
                         if (!o.active) ...[
                           const SizedBox(width: 8),
-                          const StatusPill('Nonaktif'),
+                          StatusPill(tr('Nonaktif')),
                         ],
                       ],
                     ),
@@ -352,16 +351,16 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                       children: [
                         StatusPill(
                           o.serviceMode == 'foodcourt'
-                              ? 'Foodcourt'
-                              : 'Restoran',
+                              ? tr('Foodcourt')
+                              : tr('Restoran'),
                           tone: Tone.info,
                         ),
                         StatusPill(
-                          hasLoc ? 'Lokasi diatur' : 'Lokasi belum diatur',
+                          hasLoc ? tr('Lokasi diatur') : tr('Lokasi belum diatur'),
                           tone: hasLoc ? Tone.success : Tone.warning,
                         ),
                         if (hasLoc)
-                          StatusPill('Radius ${o.radiusM} m', tone: Tone.info),
+                          StatusPill(tr('Radius {0} m', [o.radiusM]), tone: Tone.info),
                       ],
                     ),
                     if (hasLoc)
@@ -393,7 +392,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                         ),
                       ),
                       icon: const Icon(Icons.schedule, size: 18),
-                      label: const Text('Jadwal buka-tutup'),
+                      label: Text(tr('Jadwal buka-tutup')),
                     ),
                   ],
                 ),
@@ -407,11 +406,11 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: RmsAppBar(title: const Text('Kelola outlet')),
+    appBar: RmsAppBar(title: Text(tr('Kelola outlet'))),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => _edit(null),
       icon: const Icon(Icons.add_business_outlined),
-      label: const Text('Tambah outlet'),
+      label: Text(tr('Tambah outlet')),
     ),
     body: FutureBuilder<List<_AdminOutlet>>(
       future: _future,
@@ -428,7 +427,7 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _reload,
-                  child: const Text('Coba lagi'),
+                  child: Text(tr('Coba lagi')),
                 ),
               ],
             ),
@@ -436,9 +435,9 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
         }
         final list = snap.data!;
         if (list.isEmpty) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.storefront_outlined,
-            title: 'Belum ada outlet',
+            title: tr('Belum ada outlet'),
           );
         }
         final inactive = list.where((o) => !o.active).length;
@@ -454,8 +453,8 @@ class _OutletsAdminPageState extends ConsumerState<OutletsAdminPage> {
               Wrap(
                 spacing: 8,
                 children: [
-                  StatusPill('${list.length} outlet', tone: Tone.info),
-                  if (inactive > 0) StatusPill('$inactive nonaktif'),
+                  StatusPill(tr('{0} outlet', [list.length]), tone: Tone.info),
+                  if (inactive > 0) StatusPill(tr('{0} nonaktif', [inactive])),
                 ],
               ),
               const SizedBox(height: 12),

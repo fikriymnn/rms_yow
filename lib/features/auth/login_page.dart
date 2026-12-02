@@ -9,6 +9,7 @@ import '../client/client_providers.dart';
 import '../../core/theme/app_colors.dart';
 import 'auth_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -50,19 +51,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ganti akun restoran?'),
-        content: const Text(
-          'Anda akan keluar dari akun restoran ini dan perlu masuk lagi '
-          'dengan email dan password restoran.',
+        title: Text(tr('Ganti akun restoran?')),
+        content: Text(
+          tr('Anda akan keluar dari akun restoran ini dan perlu masuk lagi dengan email dan password restoran.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Ganti'),
+            child: Text(tr('Ganti')),
           ),
         ],
       ),
@@ -72,8 +72,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) => AuthLayout(
-    title: 'Selamat datang',
-    subtitle: ref.watch(clientProvider).value?.info.name ?? 'Masuk untuk melanjutkan',
+    title: tr('Selamat datang'),
+    subtitle: ref.watch(clientProvider).value?.info.name ?? tr('Masuk untuk melanjutkan'),
     child: AutofillGroup(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -84,8 +84,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             autocorrect: false,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.username],
-            decoration: const InputDecoration(
-              labelText: 'Username',
+            decoration: InputDecoration(
+              labelText: tr('Username'),
               prefixIcon: Icon(Icons.person_outline),
             ),
           ),
@@ -96,10 +96,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.password],
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: tr('Password'),
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
-                tooltip: _showPass ? 'Sembunyikan' : 'Tampilkan',
+                tooltip: _showPass ? tr('Sembunyikan') : tr('Tampilkan'),
                 icon: Icon(
                   _showPass
                       ? Icons.visibility_off_outlined
@@ -127,7 +127,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       color: Colors.white,
                     ),
                   )
-                : const Text('Masuk'),
+                : Text(tr('Masuk')),
           ),
           const SizedBox(height: 16),
           const DeviceNameTile(),
@@ -136,12 +136,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           const SizedBox(height: 4),
           TextButton(
             onPressed: _loading ? null : _switchClient,
-            child: const Text('Bukan restoran ini? Ganti akun restoran'),
+            child: Text(tr('Bukan restoran ini? Ganti akun restoran')),
           ),
           const SizedBox(height: 14),
           Center(
             child: Text(
-              'Restaurant Management System • by Kovalen Teknologi',
+              tr('Restaurant Management System • by Kovalen Teknologi'),
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: AppColors.muted),
             ),
@@ -163,10 +163,10 @@ class _SubscriptionTile extends ConsumerWidget {
     if (c == null) return const SizedBox.shrink();
     final s = c.info.subscription;
     final text = s.lifetime
-        ? 'Langganan aktif selamanya'
+        ? tr('Langganan aktif selamanya')
         : s.inGrace
-        ? 'Masa tenggang • berakhir ${formatClientDate(s.validUntil)}'
-        : 'Aktif hingga ${formatClientDate(s.validUntil)} • ${daysLeftOf(s)} hari lagi';
+        ? tr('Masa tenggang • berakhir {0}', [formatClientDate(s.validUntil)])
+        : tr('Aktif hingga {0} • {1} hari lagi', [formatClientDate(s.validUntil), daysLeftOf(s)]);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
       decoration: BoxDecoration(
@@ -196,7 +196,7 @@ class _SubscriptionTile extends ConsumerWidget {
                       ),
                     )
                   : null,
-              child: const Text('Perpanjang'),
+              child: Text(tr('Perpanjang')),
             ),
         ],
       ),

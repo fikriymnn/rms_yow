@@ -12,9 +12,10 @@ import '../../shell/app_bar.dart';
 import '../auth/auth_providers.dart';
 import 'accounting_api.dart';
 import 'accounting_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 int _money(String s) => int.tryParse(s.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-String _plain(int v) => v == 0 ? '' : '$v';
+String _plain(int v) => v == 0 ? '' : rupiahInput(v);
 final _digits = [FilteringTextInputFormatter.digitsOnly];
 
 void _toast(BuildContext context, String m) =>
@@ -31,8 +32,8 @@ Future<AccSettings?> showStartDialog(BuildContext context, WidgetRef ref, AccSet
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
-        title: Text(cur?.started == true ? 'Pengaturan pembukuan' : 'Mulai pembukuan'),
-        content: SingleChildScrollView(
+        title: Text(cur?.started == true ? tr('Pengaturan pembukuan') : tr('Mulai pembukuan')),
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           child: SizedBox(
             width: 420,
             child: Column(
@@ -40,8 +41,7 @@ Future<AccSettings?> showStartDialog(BuildContext context, WidgetRef ref, AccSet
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Transaksi sejak tanggal ini otomatis dijurnal. Biasanya tanggal 1 awal bulan / awal tahun. '
-                  'Saldo kas, bank, persediaan, dan utang pada tanggal ini diisi di Saldo awal.',
+                  tr('Transaksi sejak tanggal ini otomatis dijurnal. Biasanya tanggal 1 awal bulan / awal tahun. Saldo kas, bank, persediaan, dan utang pada tanggal ini diisi di Saldo awal.'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted, height: 1.4),
                 ),
                 const SizedBox(height: 12),
@@ -58,21 +58,21 @@ Future<AccSettings?> showStartDialog(BuildContext context, WidgetRef ref, AccSet
                           if (d != null) setS(() => start = d);
                         },
                   icon: const Icon(Icons.event_outlined, size: 18),
-                  label: Text('Mulai ${accDate(accIso(start))}'),
+                  label: Text(tr('Mulai {0}', [accDate(accIso(start))])),
                 ),
                 if (cur?.hasClosed == true)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('Tanggal mulai terkunci karena sudah ada bulan yang ditutup.',
+                    child: Text(tr('Tanggal mulai terkunci karena sudah ada bulan yang ditutup.'),
                         style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted)),
                   ),
                 const SizedBox(height: 16),
-                Text('Service charge', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                Text(tr('Service charge'), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'employee', label: Text('Untuk karyawan')),
-                    ButtonSegment(value: 'revenue', label: Text('Pendapatan')),
+                  segments: [
+                    ButtonSegment(value: 'employee', label: Text(tr('Untuk karyawan'))),
+                    ButtonSegment(value: 'revenue', label: Text(tr('Pendapatan'))),
                   ],
                   selected: {mode},
                   onSelectionChanged: (v) => setS(() => mode = v.first),
@@ -80,17 +80,17 @@ Future<AccSettings?> showStartDialog(BuildContext context, WidgetRef ref, AccSet
                 const SizedBox(height: 6),
                 Text(
                   mode == 'employee'
-                      ? 'Dicatat sebagai utang service charge ke karyawan, berkurang saat dibagikan.'
-                      : 'Service charge diakui sebagai pendapatan restoran.',
+                      ? tr('Dicatat sebagai utang service charge ke karyawan, berkurang saat dibagikan.')
+                      : tr('Service charge diakui sebagai pendapatan restoran.'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
                 ),
               ],
             ),
           ),
-        ),
+        )),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Simpan'))),
         ],
       ),
     ),
@@ -100,7 +100,7 @@ Future<AccSettings?> showStartDialog(BuildContext context, WidgetRef ref, AccSet
     final s = await ref
         .read(accountingApiProvider)
         .saveSettings(startDate: accIso(start), serviceMode: mode, journalApproval: cur?.journalApproval ?? false);
-    if (context.mounted) _toast(context, 'Disimpan. Jurnal otomatis disusun ulang.');
+    if (context.mounted) _toast(context, tr('Disimpan. Jurnal otomatis disusun ulang.'));
     return s;
   } catch (e) {
     if (context.mounted) _toast(context, errorText(e));
@@ -119,8 +119,8 @@ Future<bool?> showAccountDialog(BuildContext context, WidgetRef ref, AccAccount?
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
-        title: Text(a == null ? 'Akun baru' : 'Ubah akun'),
-        content: SingleChildScrollView(
+        title: Text(a == null ? tr('Akun baru') : tr('Ubah akun')),
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           child: SizedBox(
             width: 400,
             child: Column(
@@ -130,21 +130,21 @@ Future<bool?> showAccountDialog(BuildContext context, WidgetRef ref, AccAccount?
                 TextField(
                   controller: code,
                   maxLength: 12,
-                  decoration: const InputDecoration(labelText: 'Kode', hintText: 'mis. 1-1310', counterText: ''),
+                  decoration: InputDecoration(labelText: tr('Kode'), hintText: tr('mis. 1-1310'), counterText: ''),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: name,
                   maxLength: 80,
-                  decoration: const InputDecoration(labelText: 'Nama akun', hintText: 'mis. Bank BCA', counterText: ''),
+                  decoration: InputDecoration(labelText: tr('Nama akun'), hintText: tr('mis. Bank BCA'), counterText: ''),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: type,
                   decoration: InputDecoration(
-                    labelText: 'Tipe',
-                    helperText: a?.used == true ? 'Tipe akun yang sudah punya transaksi tidak bisa diubah' : null,
+                    labelText: tr('Tipe'),
+                    helperText: a?.used == true ? tr('Tipe akun yang sudah punya transaksi tidak bisa diubah') : null,
                   ),
                   items: [
                     for (final e in kAccTypeLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -155,21 +155,21 @@ Future<bool?> showAccountDialog(BuildContext context, WidgetRef ref, AccAccount?
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     value: isCash,
-                    title: const Text('Akun kas / bank'),
+                    title: Text(tr('Akun kas / bank')),
                     onChanged: (v) => setS(() => isCash = v ?? false),
                   ),
               ],
             ),
           ),
-        ),
+        )),
         actions: [
           if (a != null)
             TextButton(
               onPressed: () => Navigator.pop(ctx, a.active ? 'off' : 'on'),
-              child: Text(a.active ? 'Nonaktifkan' : 'Aktifkan'),
+              child: Text(a.active ? tr('Nonaktifkan') : tr('Aktifkan')),
             ),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: const Text('Simpan')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr('Simpan'))),
         ],
       ),
     ),
@@ -181,7 +181,7 @@ Future<bool?> showAccountDialog(BuildContext context, WidgetRef ref, AccAccount?
   try {
     if (res == 'save') {
       if (codeV.isEmpty || nameV.isEmpty) {
-        _toast(context, 'Isi kode dan nama akun');
+        _toast(context, tr('Isi kode dan nama akun'));
         return null;
       }
       await api.saveAccount(id: a?.id, code: codeV, name: nameV, type: type, isCash: type == 'asset' && isCash);
@@ -207,7 +207,7 @@ class AccountPicker extends StatelessWidget {
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
     isExpanded: true,
     initialValue: accounts.any((a) => a.id == value) ? value : null,
-    decoration: InputDecoration(labelText: label ?? 'Akun', isDense: true),
+    decoration: InputDecoration(labelText: label ?? tr('Akun'), isDense: true),
     items: [
       for (final a in accounts)
         DropdownMenuItem(value: a.id, child: Text(a.label, overflow: TextOverflow.ellipsis)),
@@ -240,8 +240,8 @@ Future<bool?> showJournalSheet(BuildContext context, WidgetRef ref, Journal j) {
       if (j.number.isNotEmpty) j.number,
       kJournalKindLabels[j.kind] ?? j.kind,
       if (j.outletName.isNotEmpty) j.outletName,
-      if (j.createdByName.isNotEmpty) 'oleh ${j.createdByName}',
-      if (j.pending) 'MENUNGGU PERSETUJUAN',
+      if (j.createdByName.isNotEmpty) tr('oleh {0}', [j.createdByName]),
+      if (j.pending) tr('MENUNGGU PERSETUJUAN'),
     ].join(' • '),
     builder: (ctx) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,7 +275,7 @@ Future<bool?> showJournalSheet(BuildContext context, WidgetRef ref, Journal j) {
         const Divider(),
         Row(
           children: [
-            const Expanded(child: Text('Total')),
+            Expanded(child: Text(tr('Total'))),
             Text(rupiah.format(j.total), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
           ],
         ),
@@ -283,7 +283,7 @@ Future<bool?> showJournalSheet(BuildContext context, WidgetRef ref, Journal j) {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              'Jurnal otomatis dari transaksi. Untuk mengubahnya, ubah transaksi asalnya.',
+              tr('Jurnal otomatis dari transaksi. Untuk mengubahnya, ubah transaksi asalnya.'),
               style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
             ),
           ),
@@ -296,11 +296,11 @@ Future<bool?> showJournalSheet(BuildContext context, WidgetRef ref, Journal j) {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
                     onPressed: () => decide(ctx, false),
-                    child: const Text('Tolak'),
+                    child: Text(tr('Tolak')),
                   ),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: FilledButton(onPressed: () => decide(ctx, true), child: const Text('Setujui'))),
+                Expanded(child: FilledButton(onPressed: () => decide(ctx, true), child: Text(tr('Setujui')))),
               ],
             ),
           ),
@@ -318,7 +318,7 @@ Future<bool?> showJournalSheet(BuildContext context, WidgetRef ref, Journal j) {
                 }
               },
               icon: const Icon(Icons.block_rounded),
-              label: const Text('Batalkan jurnal'),
+              label: Text(tr('Batalkan jurnal')),
             ),
           ),
       ],
@@ -392,14 +392,14 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
     final a = _accounts ?? const <AccAccount>[];
     String? code(String c) => a.where((x) => x.code == c).firstOrNull?.id;
     final (memo, dr, cr) = switch (kind) {
-      'deposit' => ('Setor kas laci ke bank', '1-1300', '1-1100'),
-      'transfer' => ('Transfer kas / bank', '1-1300', '1-1200'),
-      'qris' => ('Pencairan QRIS / EDC', '1-1300', '1-1400'),
-      'online' => ('Pencairan GoFood / GrabFood / ShopeeFood', '1-1300', '1-1500'),
-      'tax' => ('Setor PB1', '2-1300', '1-1300'),
-      'salary' => ('Bayar gaji', '2-1200', '1-1300'),
-      'service' => ('Bagikan service charge', '2-1600', '1-1200'),
-      _ => ('Prive / ambil uang pemilik', '3-2000', '1-1200'),
+      'deposit' => (tr('Setor kas laci ke bank'), '1-1300', '1-1100'),
+      'transfer' => (tr('Transfer kas / bank'), '1-1300', '1-1200'),
+      'qris' => (tr('Pencairan QRIS / EDC'), '1-1300', '1-1400'),
+      'online' => (tr('Pencairan GoFood / GrabFood / ShopeeFood'), '1-1300', '1-1500'),
+      'tax' => (tr('Setor PB1'), '2-1300', '1-1300'),
+      'salary' => (tr('Bayar gaji'), '2-1200', '1-1300'),
+      'service' => (tr('Bagikan service charge'), '2-1600', '1-1200'),
+      _ => (tr('Prive / ambil uang pemilik'), '3-2000', '1-1200'),
     };
     setState(() {
       _memo.text = memo;
@@ -428,15 +428,15 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
           ),
     ];
     if (_memo.text.trim().isEmpty || lines.length < 2) {
-      _toast(context, 'Isi keterangan dan minimal 2 baris akun bernilai');
+      _toast(context, tr('Isi keterangan dan minimal 2 baris akun bernilai'));
       return;
     }
     if (_debit != _credit) {
-      _toast(context, 'Total debit dan kredit harus sama');
+      _toast(context, tr('Total debit dan kredit harus sama'));
       return;
     }
     if (lines.any((l) => l.debit > 0 && l.credit > 0)) {
-      _toast(context, 'Satu baris hanya debit ATAU kredit');
+      _toast(context, tr('Satu baris hanya debit ATAU kredit'));
       return;
     }
     setState(() => _saving = true);
@@ -448,7 +448,7 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
         lines: lines,
       );
       if (!mounted) return;
-      if (j.pending) _toast(context, 'Jurnal diajukan, masuk buku setelah disetujui owner');
+      if (j.pending) _toast(context, tr('Jurnal diajukan, masuk buku setelah disetujui owner'));
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
@@ -462,40 +462,40 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
     final accs = _accounts;
     final balanced = _debit == _credit && _debit > 0;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Jurnal Umum')),
+      appBar: RmsAppBar(title: Text(tr('Jurnal Umum'))),
       bottomNavigationBar: BottomActionBar(
         top: Row(
           children: [
-            Expanded(child: Text('Debit ${rupiah.format(_debit)} • Kredit ${rupiah.format(_credit)}')),
-            StatusPill(balanced ? 'Seimbang' : 'Belum seimbang', tone: balanced ? Tone.success : Tone.warning),
+            Expanded(child: Text(tr('Debit {0} • Kredit {1}', [rupiah.format(_debit), rupiah.format(_credit)]))),
+            StatusPill(balanced ? tr('Seimbang') : tr('Belum seimbang'), tone: balanced ? Tone.success : Tone.warning),
           ],
         ),
         children: [
           FilledButton.icon(
             onPressed: _saving || accs == null ? null : _save,
             icon: const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Menyimpan…' : 'Simpan jurnal'),
+            label: Text(_saving ? tr('Menyimpan…') : tr('Simpan jurnal')),
           ),
         ],
       ),
       body: accs == null
           ? const Center(child: AppLoader())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: formPagePadding(context),
               children: [
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
                     for (final p in [
-                      ('deposit', 'Setor ke bank'),
-                      ('transfer', 'Transfer kas/bank'),
-                      ('qris', 'Pencairan QRIS'),
-                      ('online', 'Pencairan GoFood/Grab'),
-                      ('tax', 'Setor PB1'),
-                      if (widget.settings?.has('payroll') ?? true) ('salary', 'Bayar gaji'),
-                      if ((widget.settings?.serviceMode ?? 'employee') == 'employee') ('service', 'Bagikan service'),
-                      ('prive', 'Prive'),
+                      ('deposit', tr('Setor ke bank')),
+                      ('transfer', tr('Transfer kas/bank')),
+                      ('qris', tr('Pencairan QRIS')),
+                      ('online', tr('Pencairan GoFood/Grab')),
+                      ('tax', tr('Setor PB1')),
+                      if (widget.settings?.has('payroll') ?? true) ('salary', tr('Bayar gaji')),
+                      if ((widget.settings?.serviceMode ?? 'employee') == 'employee') ('service', tr('Bagikan service')),
+                      ('prive', tr('Prive')),
                     ])
                       ActionChip(label: Text(p.$2), onPressed: () => _preset(p.$1)),
                   ],
@@ -512,16 +512,16 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                     if (d != null) setState(() => _date = d);
                   },
                   icon: const Icon(Icons.event_outlined, size: 18),
-                  label: Text('Tanggal ${accDate(accIso(_date))}'),
+                  label: Text(tr('Tanggal {0}', [accDate(accIso(_date))])),
                 ),
                 if (widget.outlets.length > 1) ...[
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String?>(
                     isExpanded: true,
                     initialValue: _outletId,
-                    decoration: const InputDecoration(labelText: 'Outlet'),
+                    decoration: InputDecoration(labelText: tr('Outlet')),
                     items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('Pusat (tanpa outlet)')),
+                      DropdownMenuItem<String?>(value: null, child: Text(tr('Pusat (tanpa outlet)'))),
                       for (final o in widget.outlets) DropdownMenuItem<String?>(value: o.id, child: Text(o.name)),
                     ],
                     onChanged: (v) => setState(() => _outletId = v),
@@ -531,7 +531,7 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                 TextField(
                   controller: _memo,
                   maxLength: 255,
-                  decoration: const InputDecoration(labelText: 'Keterangan', counterText: ''),
+                  decoration: InputDecoration(labelText: tr('Keterangan'), counterText: ''),
                 ),
                 const SizedBox(height: 8),
                 for (var i = 0; i < _lines.length; i++)
@@ -556,7 +556,7 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Hapus baris',
+                              tooltip: tr('Hapus baris'),
                               onPressed: _lines.length <= 2
                                   ? null
                                   : () => setState(() {
@@ -574,9 +574,9 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                               child: TextField(
                                 controller: _lines[i].debit,
                                 keyboardType: TextInputType.number,
-                                inputFormatters: _digits,
+                                inputFormatters: const [ThousandsInputFormatter()],
                                 onChanged: (_) => setState(() {}),
-                                decoration: const InputDecoration(labelText: 'Debit', prefixText: 'Rp ', isDense: true),
+                                decoration: InputDecoration(labelText: tr('Debit'), prefixText: tr('Rp '), isDense: true),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -584,9 +584,9 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                               child: TextField(
                                 controller: _lines[i].credit,
                                 keyboardType: TextInputType.number,
-                                inputFormatters: _digits,
+                                inputFormatters: const [ThousandsInputFormatter()],
                                 onChanged: (_) => setState(() {}),
-                                decoration: const InputDecoration(labelText: 'Kredit', prefixText: 'Rp ', isDense: true),
+                                decoration: InputDecoration(labelText: tr('Kredit'), prefixText: tr('Rp '), isDense: true),
                               ),
                             ),
                           ],
@@ -597,9 +597,9 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                             key: ValueKey('dept_${identityHashCode(_lines[i])}'),
                             isExpanded: true,
                             initialValue: _depts.any((d) => d.id == _lines[i].departmentId) ? _lines[i].departmentId : null,
-                            decoration: const InputDecoration(labelText: 'Departemen', isDense: true),
+                            decoration: InputDecoration(labelText: tr('Departemen'), isDense: true),
                             items: [
-                              const DropdownMenuItem<String?>(value: null, child: Text('Tanpa departemen')),
+                              DropdownMenuItem<String?>(value: null, child: Text(tr('Tanpa departemen'))),
                               for (final d in _depts) DropdownMenuItem<String?>(value: d.id, child: Text(d.name)),
                             ],
                             onChanged: (v) => setState(() => _lines[i].departmentId = v),
@@ -614,7 +614,7 @@ class _JournalFormPageState extends ConsumerState<JournalFormPage> {
                   child: TextButton.icon(
                     onPressed: () => setState(() => _lines.add(_LineCtl())),
                     icon: const Icon(Icons.add_rounded),
-                    label: const Text('Tambah baris'),
+                    label: Text(tr('Tambah baris')),
                   ),
                 ),
                 const SizedBox(height: 80),
@@ -687,7 +687,7 @@ class _OpeningPageState extends ConsumerState<OpeningPage> {
     try {
       await ref.read(accountingApiProvider).saveOpening(lines);
       if (!mounted) return;
-      _toast(context, 'Saldo awal disimpan');
+      _toast(context, tr('Saldo awal disimpan'));
       Navigator.pop(context);
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
@@ -700,7 +700,7 @@ class _OpeningPageState extends ConsumerState<OpeningPage> {
   Widget build(BuildContext context) {
     final accs = _accounts;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Saldo awal')),
+      appBar: RmsAppBar(title: Text(tr('Saldo awal'))),
       bottomNavigationBar: accs == null
           ? null
           : BottomActionBar(
@@ -708,18 +708,17 @@ class _OpeningPageState extends ConsumerState<OpeningPage> {
                 FilledButton.icon(
                   onPressed: _saving ? null : _save,
                   icon: const Icon(Icons.save_outlined),
-                  label: Text(_saving ? 'Menyimpan…' : 'Simpan saldo awal'),
+                  label: Text(_saving ? tr('Menyimpan…') : tr('Simpan saldo awal')),
                 ),
               ],
             ),
       body: accs == null
-          ? (_error != null ? EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: _error) : const Center(child: AppLoader()))
+          ? (_error != null ? EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: _error) : const Center(child: AppLoader()))
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
-                const InfoBanner(
-                  'Isi saldo pada tanggal mulai pembukuan (lihat rekening koran, hitung kas, stok, dan utang). '
-                  'Modal pemilik terisi otomatis dari selisih aset dan liabilitas bila tidak diisi.',
+                InfoBanner(
+                  tr('Isi saldo pada tanggal mulai pembukuan (lihat rekening koran, hitung kas, stok, dan utang). Modal pemilik terisi otomatis dari selisih aset dan liabilitas bila tidak diisi.'),
                 ),
                 for (final t in const ['asset', 'liability', 'equity']) ...[
                   Padding(
@@ -733,8 +732,8 @@ class _OpeningPageState extends ConsumerState<OpeningPage> {
                       child: TextField(
                         controller: _amt[a.id],
                         keyboardType: TextInputType.number,
-                        inputFormatters: _digits,
-                        decoration: InputDecoration(labelText: a.label, prefixText: 'Rp ', isDense: true),
+                        inputFormatters: const [ThousandsInputFormatter()],
+                        decoration: InputDecoration(labelText: a.label, prefixText: tr('Rp '), isDense: true),
                       ),
                     ),
                 ],
@@ -786,7 +785,7 @@ class _MappingsPageState extends ConsumerState<MappingsPage> {
     try {
       await ref.read(accountingApiProvider).saveMappings(_changed);
       if (!mounted) return;
-      _toast(context, 'Pemetaan disimpan. Jurnal otomatis disusun ulang.');
+      _toast(context, tr('Pemetaan disimpan. Jurnal otomatis disusun ulang.'));
       Navigator.pop(context);
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
@@ -799,7 +798,7 @@ class _MappingsPageState extends ConsumerState<MappingsPage> {
   Widget build(BuildContext context) {
     final accs = _accounts;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Akun Default')),
+      appBar: RmsAppBar(title: Text(tr('Akun Default'))),
       bottomNavigationBar: _changed.isEmpty
           ? null
           : BottomActionBar(
@@ -807,18 +806,17 @@ class _MappingsPageState extends ConsumerState<MappingsPage> {
                 FilledButton.icon(
                   onPressed: _saving ? null : _save,
                   icon: const Icon(Icons.save_outlined),
-                  label: Text(_saving ? 'Menyimpan…' : 'Simpan (${_changed.length})'),
+                  label: Text(_saving ? tr('Menyimpan…') : tr('Simpan ({0})', [_changed.length])),
                 ),
               ],
             ),
       body: accs == null
-          ? (_error != null ? EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: _error) : const Center(child: AppLoader()))
+          ? (_error != null ? EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: _error) : const Center(child: AppLoader()))
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
-                const InfoBanner(
-                  'Akun yang dipakai saat transaksi RMS dijurnal otomatis. Mengubahnya menyusun ulang jurnal '
-                  'otomatis (bulan yang sudah ditutup dikoreksi di bulan berjalan).',
+                InfoBanner(
+                  tr('Akun yang dipakai saat transaksi RMS dijurnal otomatis. Mengubahnya menyusun ulang jurnal otomatis (bulan yang sudah ditutup dikoreksi di bulan berjalan).'),
                 ),
                 for (final m in _items)
                   Padding(
@@ -867,9 +865,9 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
         final l = snap.data;
         final muted = GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted);
         return Scaffold(
-          appBar: RmsAppBar(title: Text(l == null ? 'Buku besar' : l.account.label)),
+          appBar: RmsAppBar(title: Text(l == null ? tr('Buku besar') : l.account.label)),
           body: snap.hasError
-              ? EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!))
+              ? EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!))
               : l == null
               ? const Center(child: AppLoader())
               : ListView(
@@ -879,14 +877,14 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
                     const SizedBox(height: 8),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Saldo awal'),
+                      title: Text(tr('Saldo awal')),
                       trailing: Text(rupiah.format(l.opening), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
                     ),
                     const Divider(height: 1),
                     if (l.rows.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: Text('Tidak ada mutasi di periode ini')),
+                        child: Center(child: Text(tr('Tidak ada mutasi di periode ini'))),
                       ),
                     for (final r in l.rows)
                       ListTile(
@@ -913,7 +911,7 @@ class _LedgerPageState extends ConsumerState<LedgerPage> {
                     const Divider(height: 1),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Saldo akhir'),
+                      title: Text(tr('Saldo akhir')),
                       trailing: Text(rupiah.format(l.closing),
                           style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: AppColors.primary)),
                     ),

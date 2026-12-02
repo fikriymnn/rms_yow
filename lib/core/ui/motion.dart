@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 // ---------------------------------------------------------------- durasi
 
@@ -123,7 +124,7 @@ class _AppLoaderState extends State<AppLoader> with SingleTickerProviderStateMix
       ),
     );
     final loader = Semantics(
-      label: widget.label ?? 'Memuat',
+      label: widget.label ?? tr('Memuat'),
       child: SizedBox(height: s, child: bars),
     );
     if (widget.label == null) return loader;

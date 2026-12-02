@@ -1,3 +1,5 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 enum ChargeKind { tax, service }
 
 /// 10 -> "10", 5.5 -> "5,5"
@@ -76,7 +78,7 @@ class Charge {
   final bool onService;
   final bool active;
 
-  String get kindLabel => kind == ChargeKind.service ? 'Service' : 'Pajak';
+  String get kindLabel => kind == ChargeKind.service ? tr('Service') : tr('Pajak');
 
   ChargeLine toLine() => ChargeLine(
     id: id,

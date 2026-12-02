@@ -6,6 +6,7 @@ import '../../core/api/api_client.dart';
 import '../../core/db/meta_db.dart';
 import '../auth/auth_providers.dart';
 import 'printer_settings.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Isi struk per outlet (nama, alamat, telepon, footer). Disimpan di server sehingga
 /// semua perangkat outlet memakai isi yang sama; salinan terakhir disimpan di perangkat
@@ -99,7 +100,7 @@ class ReceiptTemplateNotifier extends AsyncNotifier<ReceiptTemplate?> {
     required String footer,
   }) async {
     final outletId = ref.read(activeOutletIdProvider);
-    if (outletId == null) throw StateError('Outlet belum dipilih');
+    if (outletId == null) throw StateError(tr('Outlet belum dipilih'));
     final res = await ref.read(apiClientProvider).put(
       '/receipt-template/$outletId',
       data: {'header': header, 'address': address, 'phone': phone, 'footer': footer},

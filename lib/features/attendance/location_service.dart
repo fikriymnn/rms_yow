@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class LocationFix {
   const LocationFix(this.lat, this.lng, this.accuracy, this.mocked);
@@ -18,16 +19,16 @@ class LocationException implements Exception {
 
 Future<void> ensureLocationReady() async {
   if (!await Geolocator.isLocationServiceEnabled()) {
-    throw LocationException('GPS/lokasi di HP belum aktif. Aktifkan dulu.');
+    throw LocationException(tr('GPS/lokasi di HP belum aktif. Aktifkan dulu.'));
   }
   var p = await Geolocator.checkPermission();
   if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
   if (p == LocationPermission.denied) {
-    throw LocationException('Izin lokasi ditolak. Izinkan agar bisa absen.');
+    throw LocationException(tr('Izin lokasi ditolak. Izinkan agar bisa absen.'));
   }
   if (p == LocationPermission.deniedForever) {
     throw LocationException(
-      'Izin lokasi diblokir. Buka pengaturan aplikasi untuk mengizinkan.',
+      tr('Izin lokasi diblokir. Buka pengaturan aplikasi untuk mengizinkan.'),
       openSettings: true,
     );
   }

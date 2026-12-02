@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/motion.dart';
 import '../../shell/app_bar.dart';
 import 'help_content.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 TextStyle _t(double size, FontWeight w, [Color? c, double h = 1.5]) =>
     GoogleFonts.plusJakartaSans(fontSize: size, fontWeight: w, color: c ?? AppColors.ink, height: h);
@@ -40,7 +41,7 @@ class _HelpPageState extends State<HelpPage> {
           HSteps(:final items) => items.join(' '),
           HRoleTable(:final rows) => rows.map((r) => '${r.$1} ${r.$2}').join(' '),
           HImage(:final caption) => caption,
-          HApprovalFlow() => 'persetujuan tingkat 1 akhir mengajukan',
+          HApprovalFlow() => tr('persetujuan tingkat 1 akhir mengajukan'),
         });
         hay.write(' ');
       }
@@ -58,15 +59,15 @@ class _HelpPageState extends State<HelpPage> {
     final q = _q.text.trim().toLowerCase();
     final list = helpTopics.where((t) => _match(t, q)).toList();
     return Scaffold(
-      appBar: const RmsAppBar(title: Text('Panduan')),
+      appBar: RmsAppBar(title: Text(tr('Panduan'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           TextField(
             controller: _q,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              hintText: 'Cari, mis. "tingkat 1", "refund", "PIN"',
+            decoration: InputDecoration(
+              hintText: tr('Cari, mis. "tingkat 1", "refund", "PIN"'),
               prefixIcon: Icon(Icons.search_rounded),
             ),
           ),
@@ -74,7 +75,7 @@ class _HelpPageState extends State<HelpPage> {
           if (list.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('Tidak ada topik yang cocok.', textAlign: TextAlign.center, style: _t(14, FontWeight.w500, AppColors.muted)),
+              child: Text(tr('Tidak ada topik yang cocok.'), textAlign: TextAlign.center, style: _t(14, FontWeight.w500, AppColors.muted)),
             ),
           for (var i = 0; i < list.length; i++)
             Entrance(
@@ -328,13 +329,13 @@ class ApprovalFlowDiagram extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       runSpacing: 8,
       children: [
-        step('1', 'Mengajukan', 'mis. Gudang membuat PO', AppColors.sunken, AppColors.ink),
+        step('1', tr('Mengajukan'), tr('mis. Gudang membuat PO'), AppColors.sunken, AppColors.ink),
         arrow,
-        step('2', 'Menyetujui tingkat 1', 'mis. Manager outlet memeriksa', AppColors.ink, Colors.white),
+        step('2', tr('Menyetujui tingkat 1'), tr('mis. Manager outlet memeriksa'), AppColors.ink, Colors.white),
         arrow,
-        step('3', 'Menyetujui akhir', 'mis. Owner memutuskan', AppColors.primary, Colors.white),
+        step('3', tr('Menyetujui akhir'), tr('mis. Owner memutuskan'), AppColors.primary, Colors.white),
         arrow,
-        step('✓', 'Berlaku', 'PO terkirim, supplier / bahan / pajak aktif', AppColors.sageSoft, AppColors.sageInk),
+        step('✓', tr('Berlaku'), tr('PO terkirim, supplier / bahan / pajak aktif'), AppColors.sageSoft, AppColors.sageInk),
       ],
     );
   }

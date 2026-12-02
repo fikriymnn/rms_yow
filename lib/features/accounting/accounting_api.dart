@@ -31,8 +31,10 @@ class AccountingApi {
     ),
   );
 
-  Future<List<AccAccount>> accounts() async => [
-    for (final a in await _api.get('/accounting/accounts') as List) AccAccount.fromJson(_m(a)),
+  /// [outletId] kosong = gabungan (owner); [at] = saldo sampai tanggal itu (kosong = semua).
+  Future<List<AccAccount>> accounts({String? outletId, String? at}) async => [
+    for (final a in await _api.get('/accounting/accounts', query: {'outlet_id': ?outletId, 'at': ?at}) as List)
+      AccAccount.fromJson(_m(a)),
   ];
 
   Future<void> saveAccount({String? id, required String code, required String name, required String type, bool isCash = false}) {

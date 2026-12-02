@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Koleksi yang hanya disimpan N hari terakhir di device (berdasarkan updatedAt).
 const kWindowDays = <String, int>{
@@ -29,8 +30,7 @@ class WindowNotice extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        'Periode ini melewati data yang tersimpan di device '
-        '(±$days hari terakhir). Angka penjualan bisa tidak lengkap.',
+        tr('Periode ini melewati data yang tersimpan di device (±{0} hari terakhir). Angka penjualan bisa tidak lengkap.', [days]),
       ),
     );
   }

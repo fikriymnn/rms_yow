@@ -1,3 +1,4 @@
+
 /// Stok opname berbasis tiket (koleksi sinkron `stock_opnames`, per outlet).
 ///
 /// Alur: buat tiket (tanggal) -> isi stok fisik tiap bahan (disimpan dulu di perangkat)
@@ -5,13 +6,16 @@
 /// mutasi "opname", lalu mengisi [OpnameItem.system]/[OpnameItem.diff] dan [StockOpname.processedAt].
 library;
 
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 enum OpnameStatus {
   open('Berjalan'),
   submitted('Selesai'),
   cancelled('Dibatalkan');
 
-  const OpnameStatus(this.label);
-  final String label;
+  const OpnameStatus(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
 double? _dn(Object? v) => v is num ? v.toDouble() : null;

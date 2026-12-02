@@ -1,3 +1,4 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
 class ApprovalRequest {
   const ApprovalRequest({
     required this.id,
@@ -44,11 +45,11 @@ class ApprovalRequest {
   bool get isPending => status == 'pending_l1' || status == 'pending_owner';
 
   String get statusLabel => switch (status) {
-    'pending_l1' => 'Menunggu ${waitingFor.isEmpty ? 'persetujuan tingkat 1' : waitingFor}',
-    'pending_owner' => 'Menunggu ${waitingFor.isEmpty ? 'owner' : waitingFor}',
-    'approved' => 'Disetujui',
-    'rejected' => 'Ditolak',
-    'withdrawn' => 'Ditarik',
+    'pending_l1' => waitingFor.isEmpty ? tr('Menunggu persetujuan tingkat 1') : tr('Menunggu {0}', [waitingFor]),
+    'pending_owner' => waitingFor.isEmpty ? tr('Menunggu owner') : tr('Menunggu {0}', [waitingFor]),
+    'approved' => tr('Disetujui'),
+    'rejected' => tr('Ditolak'),
+    'withdrawn' => tr('Ditarik'),
     _ => status,
   };
 

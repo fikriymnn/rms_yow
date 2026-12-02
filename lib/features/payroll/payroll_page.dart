@@ -15,11 +15,15 @@ import 'payroll_models.dart';
 import 'payslip_view.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Angka rupiah dari isian (abaikan titik, spasi, "Rp").
 int parseMoney(String s) => int.tryParse(s.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
-String _plain(int v) => v == 0 ? '' : v.toString();
+/// Jabatan karyawan (mis. Barista); cadangan nama role.
+String _job(PayEmployee e) => e.position.isNotEmpty ? e.position : e.roleLabel;
+
+String _plain(int v) => v == 0 ? '' : rupiahInput(v);
 
 final _digits = [FilteringTextInputFormatter.digitsOnly];
 
@@ -81,8 +85,8 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('Periode gaji'),
-          content: SingleChildScrollView(
+          title: Text(tr('Periode gaji')),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
             child: SizedBox(
               width: 380,
@@ -90,17 +94,17 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('Tanggal mulai periode gaji setiap bulan.'),
+                  Text(tr('Tanggal mulai periode gaji setiap bulan.')),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     isExpanded: true, // pilihan bernama panjang tidak overflow
                     initialValue: day,
-                    decoration: const InputDecoration(labelText: 'Mulai tanggal'),
+                    decoration: InputDecoration(labelText: tr('Mulai tanggal')),
                     items: [
                       for (var d = 1; d <= 28; d++)
                         DropdownMenuItem(
                           value: d,
-                          child: Text(d == 1 ? '1 (tgl 1 s.d. akhir bulan)' : '$d (s.d. tgl ${d - 1} bulan berikutnya)'),
+                          child: Text(d == 1 ? tr('1 (tgl 1 s.d. akhir bulan)') : tr('{0} (s.d. tgl {1} bulan berikutnya)', [d, d - 1])),
                         ),
                     ],
                     onChanged: (v) => setS(() => day = v ?? 1),
@@ -108,10 +112,10 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
                 ],
               ),
             ),
-          ),
+          )),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Simpan'))),
           ],
         ),
       ),
@@ -119,7 +123,7 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
     if (ok != true) return;
     try {
       await api.put('/payroll/settings', data: {'period_start_day': day});
-      if (mounted) _toast(context, 'Pengaturan periode disimpan');
+      if (mounted) _toast(context, tr('Pengaturan periode disimpan'));
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
     }
@@ -157,8 +161,8 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
 
           final valid = outletId != null && !end.isBefore(start);
           return AlertDialog(
-            title: const Text('Periode gaji baru'),
-            content: SingleChildScrollView(
+            title: Text(tr('Periode gaji baru')),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
               child: SizedBox(
                 width: 400,
@@ -170,7 +174,7 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
                       DropdownButtonFormField<String>(
                         isExpanded: true, // pilihan bernama panjang tidak overflow
                         initialValue: outletId,
-                        decoration: const InputDecoration(labelText: 'Outlet'),
+                        decoration: InputDecoration(labelText: tr('Outlet')),
                         items: [
                           for (final o in _outlets) DropdownMenuItem(value: o.id, child: Text(o.name)),
                         ],
@@ -181,27 +185,26 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton(onPressed: () => pick(true), child: Text('Mulai ${fmtIsoDate(isoDate(start))}')),
+                          child: OutlinedButton(onPressed: () => pick(true), child: Text(tr('Mulai {0}', [fmtIsoDate(isoDate(start))]))),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: OutlinedButton(onPressed: () => pick(false), child: Text('Akhir ${fmtIsoDate(isoDate(end))}')),
+                          child: OutlinedButton(onPressed: () => pick(false), child: Text(tr('Akhir {0}', [fmtIsoDate(isoDate(end))]))),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Slip dibuat untuk karyawan yang gajinya sudah diatur, dihitung dari absensi periode ini. '
-                      'Masih bisa diubah sebelum diterbitkan.',
+                      tr('Slip dibuat untuk karyawan yang gajinya sudah diatur, dihitung dari absensi periode ini. Masih bisa diubah sebelum diterbitkan.'),
                       style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
                     ),
                   ],
                 ),
               ),
-            ),
+            )),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-              FilledButton(onPressed: valid ? () => Navigator.pop(ctx, true) : null, child: const Text('Buat')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+              FilledButton(onPressed: valid ? () => Navigator.pop(ctx, true) : null, child: Text(tr('Buat'))),
             ],
           );
         },
@@ -236,10 +239,10 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
 
   Widget _runsTab(List<PayRun> runs) {
     if (runs.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.receipt_long_outlined,
-        title: 'Belum ada periode gaji',
-        message: 'Atur gaji karyawan di tab "Gaji karyawan", lalu buat periode gaji.',
+        title: tr('Belum ada periode gaji'),
+        message: tr('Atur gaji karyawan di tab "Gaji karyawan", lalu buat periode gaji.'),
       );
     }
     return ListView.separated(
@@ -271,12 +274,12 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
                       children: [
                         Text(periodText(r.periodStart, r.periodEnd),
                             style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700)),
-                        Text('${r.outletName} • ${r.count} karyawan • ${rupiah.format(r.totalNet)}',
+                        Text(tr('{0} • {1} karyawan • {2}', [r.outletName, r.count, rupiah.format(r.totalNet)]),
                             style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted)),
                       ],
                     ),
                   ),
-                  StatusPill(r.isDraft ? 'Draft' : 'Diterbitkan', tone: r.isDraft ? Tone.warning : Tone.success),
+                  StatusPill(r.isDraft ? tr('Draft') : tr('Diterbitkan'), tone: r.isDraft ? Tone.warning : Tone.success),
                 ],
               ),
             ),
@@ -288,13 +291,13 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
 
   Widget _employeesTab(List<PayEmployee> emps) {
     if (emps.isEmpty) {
-      return const EmptyState(icon: Icons.people_outline, title: 'Tidak ada karyawan yang bisa diatur');
+      return EmptyState(icon: Icons.people_outline, title: tr('Tidak ada karyawan yang bisa diatur'));
     }
     String summary(PayProfile p) => [
       kSchemeLabels[p.scheme] ?? p.scheme,
-      if (p.usesBase) 'pokok ${rupiah.format(p.baseSalary)}',
-      if (p.usesDaily) '${rupiah.format(p.dailyRate)}/hari',
-      if (p.components.isNotEmpty) '${p.components.length} komponen',
+      if (p.usesBase) tr('pokok {0}', [rupiah.format(p.baseSalary)]),
+      if (p.usesDaily) tr('{0}/hari', [rupiah.format(p.dailyRate)]),
+      if (p.components.isNotEmpty) tr('{0} komponen', [p.components.length]),
     ].join(' • ');
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -303,7 +306,7 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
       itemBuilder: (_, i) {
         if (i == 0) {
           return Text(
-            'Nominal gaji hanya terlihat oleh pengelola. Karyawan hanya melihat slip gaji yang sudah diterbitkan.',
+            tr('Nominal gaji hanya terlihat oleh pengelola. Karyawan hanya melihat slip gaji yang sudah diterbitkan.'),
             style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
           );
         }
@@ -316,9 +319,9 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
             side: BorderSide(color: AppColors.border),
           ),
           title: Text(e.name, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-          subtitle: Text(p == null ? e.roleLabel : '${e.roleLabel} • ${summary(p)}'),
+          subtitle: Text(p == null ? _job(e) : '${_job(e)} • ${summary(p)}'),
           trailing: p == null
-              ? const StatusPill('Belum diatur', tone: Tone.warning)
+              ? StatusPill(tr('Belum diatur'), tone: Tone.warning)
               : const Icon(Icons.chevron_right),
           onTap: () => _editProfile(e),
         );
@@ -333,12 +336,12 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
       length: 2,
       child: Scaffold(
         appBar: RmsAppBar(
-          title: const Text('Penggajian'),
+          title: Text(tr('Penggajian')),
           pageActions: [
             PageAction(
               icon: Icons.category_outlined,
-              label: 'Komponen gaji',
-              shortLabel: 'Komponen',
+              label: tr('Komponen gaji'),
+              shortLabel: tr('Komponen'),
               onPressed: () async {
                 await Navigator.push(
                   context,
@@ -349,8 +352,8 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
             ),
             PageAction(
               icon: Icons.timer_off_outlined,
-              label: 'Aturan terlambat & lembur',
-              shortLabel: 'Terlambat',
+              label: tr('Aturan terlambat & lembur'),
+              shortLabel: tr('Terlambat'),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
@@ -360,17 +363,17 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
             ),
             if (owner) PageAction(
               icon: Icons.tune,
-              label: 'Pengaturan periode',
-              shortLabel: 'Periode',
+              label: tr('Pengaturan periode'),
+              shortLabel: tr('Periode'),
               onPressed: _settings,
             ),
           ],
-          bottom: const TabBar(tabs: [Tab(text: 'Periode gaji'), Tab(text: 'Gaji karyawan')]),
+          bottom: TabBar(tabs: [Tab(text: tr('Periode gaji')), Tab(text: tr('Gaji karyawan'))]),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _newRun,
           icon: const Icon(Icons.add),
-          label: const Text('Periode baru'),
+          label: Text(tr('Periode baru')),
         ),
         body: Column(
           children: [
@@ -380,9 +383,9 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
                 child: DropdownButtonFormField<String?>(
                   isExpanded: true, // pilihan bernama panjang tidak overflow
                   initialValue: _outletId,
-                  decoration: const InputDecoration(labelText: 'Outlet', isDense: true),
+                  decoration: InputDecoration(labelText: tr('Outlet'), isDense: true),
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('Semua outlet')),
+                    DropdownMenuItem<String?>(value: null, child: Text(tr('Semua outlet'))),
                     for (final o in _outlets) DropdownMenuItem<String?>(value: o.id, child: Text(o.name)),
                   ],
                   onChanged: (v) {
@@ -396,7 +399,7 @@ class _PayrollPageState extends ConsumerState<PayrollPage> {
                 future: _future,
                 builder: (context, snap) {
                   if (snap.hasError) {
-                    return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+                    return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
                   }
                   final d = snap.data;
                   if (d == null) return const Center(child: AppLoader());
@@ -470,10 +473,10 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
   bool get _usesDaily => _scheme == 'daily' || _scheme == 'monthly_daily';
 
   String? _validate() {
-    if (_usesBase && parseMoney(_base.text) <= 0) return 'Gaji pokok wajib diisi';
-    if (_usesDaily && parseMoney(_daily.text) <= 0) return 'Tarif harian wajib diisi';
-    if (_bpjs && parseMoney(_bpjsAmt.text) <= 0) return 'Nominal potongan BPJS wajib diisi';
-    if (_pph && parseMoney(_pphAmt.text) <= 0) return 'Nominal potongan PPh 21 wajib diisi';
+    if (_usesBase && parseMoney(_base.text) <= 0) return tr('Gaji pokok wajib diisi');
+    if (_usesDaily && parseMoney(_daily.text) <= 0) return tr('Tarif harian wajib diisi');
+    if (_bpjs && parseMoney(_bpjsAmt.text) <= 0) return tr('Nominal potongan BPJS wajib diisi');
+    if (_pph && parseMoney(_pphAmt.text) <= 0) return tr('Nominal potongan PPh 21 wajib diisi');
     return null;
   }
 
@@ -529,15 +532,15 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
     child: TextField(
       controller: c,
       keyboardType: TextInputType.number,
-      inputFormatters: _digits,
-      decoration: InputDecoration(labelText: label, prefixText: 'Rp ', helperText: helper),
+      inputFormatters: const [ThousandsInputFormatter()],
+      decoration: InputDecoration(labelText: label, prefixText: tr('Rp '), helperText: helper),
     ),
   );
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Gaji ${widget.employee.name}'),
+      title: Text(tr('Gaji {0}', [widget.employee.name])),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -548,26 +551,25 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
               DropdownButtonFormField<String>(
                 isExpanded: true, // pilihan bernama panjang tidak overflow
                 initialValue: _scheme,
-                decoration: const InputDecoration(labelText: 'Skema gaji'),
+                decoration: InputDecoration(labelText: tr('Skema gaji')),
                 items: [
                   for (final e in kSchemeLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
                 onChanged: (v) => setState(() => _scheme = v ?? 'monthly'),
               ),
-              if (_usesBase) _money(_base, 'Gaji pokok per periode'),
+              if (_usesBase) _money(_base, tr('Gaji pokok per periode')),
               if (_usesDaily)
                 _money(
                   _daily,
-                  _scheme == 'daily' ? 'Upah per hari hadir' : 'Uang harian per hari hadir',
-                  helper: 'Dikali jumlah hari hadir dari absensi',
+                  _scheme == 'daily' ? tr('Upah per hari hadir') : tr('Uang harian per hari hadir'),
+                  helper: tr('Dikali jumlah hari hadir dari absensi'),
                 ),
-              _money(_allow, 'Tunjangan tetap (opsional)'),
+              _money(_allow, tr('Tunjangan tetap (opsional)')),
               const SizedBox(height: 16),
-              _heading('Komponen gaji'),
+              _heading(tr('Komponen gaji')),
               if (widget.components.isEmpty)
                 Text(
-                  'Belum ada komponen. Owner bisa menambahkannya di Penggajian → Komponen gaji '
-                  '(mis. Uang makan, Bonus bulanan, Potongan izin).',
+                  tr('Belum ada komponen. Owner bisa menambahkannya di Penggajian → Komponen gaji (mis. Uang makan, Bonus bulanan, Potongan izin).'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
                 ),
               for (final c in widget.components) ...[
@@ -576,7 +578,7 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
                   value: _on[c.id] ?? false,
                   title: Text(c.name),
                   subtitle: Text(
-                    [c.basisText, if (c.conditions.isNotEmpty) 'syarat: ${c.conditions.join(', ')}'].join(' • '),
+                    [c.basisText, if (c.conditions.isNotEmpty) tr('syarat: {0}', [c.conditions.join(', ')])].join(' • '),
                   ),
                   onChanged: (v) => setState(() => _on[c.id!] = v ?? false),
                 ),
@@ -586,10 +588,10 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
                     child: TextField(
                       controller: _amt[c.id],
                       keyboardType: TextInputType.number,
-                      inputFormatters: _digits,
+                      inputFormatters: const [ThousandsInputFormatter()],
                       decoration: InputDecoration(
-                        labelText: 'Nominal${c.rateSuffix.isEmpty ? '' : ' ${c.rateSuffix}'}',
-                        prefixText: 'Rp ',
+                        labelText: c.rateSuffix.isEmpty ? tr('Nominal') : '${tr('Nominal')} ${c.rateSuffix}',
+                        prefixText: tr('Rp '),
                         isDense: true,
                       ),
                     ),
@@ -599,50 +601,50 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _lateOn,
-                title: const Text('Potongan keterlambatan'),
-                subtitle: const Text('Nominal mengikuti aturan potongan terlambat outlet'),
+                title: Text(tr('Potongan keterlambatan')),
+                subtitle: Text(tr('Nominal mengikuti aturan potongan terlambat outlet')),
                 onChanged: (v) => setState(() => _lateOn = v),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _otOn,
-                title: const Text('Bonus lembur'),
-                subtitle: const Text('Dari lembur yang disetujui di Absensi, nominal diisi saat menyetujui'),
+                title: Text(tr('Bonus lembur')),
+                subtitle: Text(tr('Dari lembur yang disetujui di Absensi, nominal diisi saat menyetujui')),
                 onChanged: (v) => setState(() => _otOn = v),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _bpjs,
-                title: const Text('Potong BPJS'),
+                title: Text(tr('Potong BPJS')),
                 onChanged: (v) => setState(() => _bpjs = v ?? false),
               ),
-              if (_bpjs) _money(_bpjsAmt, 'Potongan BPJS (bagian karyawan)'),
+              if (_bpjs) _money(_bpjsAmt, tr('Potongan BPJS (bagian karyawan)')),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _pph,
-                title: const Text('Potong PPh 21'),
+                title: Text(tr('Potong PPh 21')),
                 onChanged: (v) => setState(() => _pph = v ?? false),
               ),
-              if (_pph) _money(_pphAmt, 'Potongan PPh 21 per periode'),
+              if (_pph) _money(_pphAmt, tr('Potongan PPh 21 per periode')),
               const SizedBox(height: 16),
-              _heading('Data di slip'),
+              _heading(tr('Data di slip')),
               OutlinedButton.icon(
                 onPressed: _pickJoin,
                 icon: const Icon(Icons.event_outlined, size: 18),
-                label: Text(_joinDate == null ? 'Tanggal join' : 'Join ${fmtIsoDate(_joinDate)}'),
+                label: Text(_joinDate == null ? tr('Tanggal join') : tr('Join {0}', [fmtIsoDate(_joinDate)])),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _bank,
                 maxLength: 40,
-                decoration: const InputDecoration(labelText: 'Bank', hintText: 'mis. BCA', counterText: ''),
+                decoration: InputDecoration(labelText: tr('Bank'), hintText: tr('mis. BCA'), counterText: ''),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _account,
                 maxLength: 40,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'No. rekening', counterText: ''),
+                decoration: InputDecoration(labelText: tr('No. rekening'), counterText: ''),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -653,8 +655,8 @@ class _ProfileDialogState extends ConsumerState<_ProfileDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Menyimpan…' : 'Simpan')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Batal'))),
+        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? tr('Menyimpan…') : tr('Simpan'))),
       ],
     );
   }
@@ -698,7 +700,7 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
           title: Text(title),
           content: Text(body),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(ok)),
           ],
         ),
@@ -710,8 +712,8 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
     final v = await showAppDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Target omzet periode'),
-        content: SingleChildScrollView(
+        title: Text(tr('Target omzet periode')),
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           child: SizedBox(
             width: 380,
             child: Column(
@@ -719,8 +721,7 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Omzet ${r.outletName} periode ini: ${rupiah.format(r.salesTotal)} (pesanan lunas, sebelum pajak & '
-                  'service). Bila mencapai target, karyawan yang punya komponen bonus target penjualan mendapat bonusnya.',
+                  tr('Omzet {0} periode ini: {1} (pesanan lunas, sebelum pajak & service). Bila mencapai target, karyawan yang punya komponen bonus target penjualan mendapat bonusnya.', [r.outletName, rupiah.format(r.salesTotal)]),
                   style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted, height: 1.4),
                 ),
                 const SizedBox(height: 12),
@@ -728,16 +729,16 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                   controller: c,
                   autofocus: true,
                   keyboardType: TextInputType.number,
-                  inputFormatters: _digits,
-                  decoration: const InputDecoration(labelText: 'Target omzet', prefixText: 'Rp ', helperText: '0 = tanpa target'),
+                  inputFormatters: const [ThousandsInputFormatter()],
+                  decoration: InputDecoration(labelText: tr('Target omzet'), prefixText: tr('Rp '), helperText: tr('0 = tanpa target')),
                 ),
               ],
             ),
           ),
-        ),
+        )),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, parseMoney(c.text)), child: const Text('Simpan')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, parseMoney(c.text)), child: Text(tr('Simpan'))),
         ],
       ),
     );
@@ -745,7 +746,7 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
     if (v == null) return;
     await _act(
       () => ref.read(apiClientProvider).put('/payroll/runs/${r.id}/sales-target', data: {'sales_target': v}),
-      'Target omzet disimpan, slip dihitung ulang',
+      tr('Target omzet disimpan, slip dihitung ulang'),
     );
   }
 
@@ -758,11 +759,11 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
         final r = snap.data;
         return Scaffold(
           appBar: RmsAppBar(
-            title: Text(r == null ? 'Periode gaji' : periodText(r.periodStart, r.periodEnd)),
+            title: Text(r == null ? tr('Periode gaji') : periodText(r.periodStart, r.periodEnd)),
             pageActions: [
               if (r != null && r.slips.isNotEmpty) PageAction(
                 icon: Icons.picture_as_pdf_outlined,
-                label: 'PDF semua slip',
+                label: tr('PDF semua slip'),
                 shortLabel: 'PDF',
                 onPressed: () => sharePayslipsPdf(
                   r.slips,
@@ -773,13 +774,13 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
               ),
               if (r != null && r.isDraft) PageAction(
                 icon: Icons.delete_outline,
-                label: 'Hapus draft',
-                shortLabel: 'Hapus',
+                label: tr('Hapus draft'),
+                shortLabel: tr('Hapus'),
                 destructive: true,
                 onPressed: _busy
                       ? null
                       : () async {
-                          if (!await _confirm('Hapus draft periode?', 'Semua slip di draft ini ikut terhapus.', 'Hapus')) return;
+                          if (!await _confirm(tr('Hapus draft periode?'), tr('Semua slip di draft ini ikut terhapus.'), tr('Hapus'))) return;
                           try {
                             await api.request('DELETE', '/payroll/runs/${r.id}');
                             if (context.mounted) Navigator.pop(context);
@@ -795,13 +796,13 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
               : SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: Row(
+                    child: Center(heightFactor: 1, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Row(
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: _busy ? null : () => _act(() => api.post('/payroll/runs/${r.id}/recalculate'), 'Dihitung ulang dari absensi'),
+                            onPressed: _busy ? null : () => _act(() => api.post('/payroll/runs/${r.id}/recalculate'), tr('Dihitung ulang dari absensi')),
                             icon: const Icon(Icons.refresh),
-                            label: const Text('Hitung ulang'),
+                            label: Text(tr('Hitung ulang')),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -811,24 +812,24 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                                 ? null
                                 : () async {
                                     if (!await _confirm(
-                                      'Terbitkan slip gaji?',
-                                      'Slip akan muncul di akun masing-masing karyawan dan tidak bisa diubah lagi.',
-                                      'Terbitkan',
+                                      tr('Terbitkan slip gaji?'),
+                                      tr('Slip akan muncul di akun masing-masing karyawan dan tidak bisa diubah lagi.'),
+                                      tr('Terbitkan'),
                                     )) {
                                       return;
                                     }
-                                    await _act(() => api.post('/payroll/runs/${r.id}/publish'), 'Slip gaji diterbitkan');
+                                    await _act(() => api.post('/payroll/runs/${r.id}/publish'), tr('Slip gaji diterbitkan'));
                                   },
                             icon: const Icon(Icons.send_rounded),
-                            label: const Text('Terbitkan'),
+                            label: Text(tr('Terbitkan')),
                           ),
                         ),
                       ],
-                    ),
+                    ))),
                   ),
                 ),
           body: snap.hasError
-              ? EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!))
+              ? EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!))
               : r == null
               ? const Center(child: AppLoader())
               : ListView(
@@ -838,9 +839,9 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                       minTileWidth: 160,
                       maxColumns: 3,
                       children: [
-                        StatTile(icon: Icons.storefront_outlined, label: 'Outlet', value: r.outletName),
-                        StatTile(icon: Icons.people_outline, label: 'Karyawan', value: '${r.count}'),
-                        StatTile(icon: Icons.payments_outlined, label: 'Total gaji diterima', value: rupiah.format(r.totalNet)),
+                        StatTile(icon: Icons.storefront_outlined, label: tr('Outlet'), value: r.outletName),
+                        StatTile(icon: Icons.people_outline, label: tr('Karyawan'), value: '${r.count}'),
+                        StatTile(icon: Icons.payments_outlined, label: tr('Total gaji diterima'), value: rupiah.format(r.totalNet)),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -858,13 +859,13 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                               : Icons.trending_up_rounded,
                           color: r.salesTarget > 0 && r.salesTotal >= r.salesTarget ? AppColors.success : AppColors.muted,
                         ),
-                        title: Text('Omzet ${rupiah.format(r.salesTotal)}'),
+                        title: Text(tr('Omzet {0}', [rupiah.format(r.salesTotal)])),
                         subtitle: Text(
                           r.salesTarget <= 0
-                              ? 'Target omzet belum diatur (untuk bonus target penjualan)'
+                              ? tr('Target omzet belum diatur (untuk bonus target penjualan)')
                               : r.salesTotal >= r.salesTarget
-                              ? 'Target ${rupiah.format(r.salesTarget)} tercapai'
-                              : 'Target ${rupiah.format(r.salesTarget)} • kurang ${rupiah.format(r.salesTarget - r.salesTotal)}',
+                              ? tr('Target {0} tercapai', [rupiah.format(r.salesTarget)])
+                              : tr('Target {0} • kurang {1}', [rupiah.format(r.salesTarget), rupiah.format(r.salesTarget - r.salesTotal)]),
                         ),
                         trailing: r.isDraft ? const Icon(Icons.edit_outlined, size: 18) : null,
                         onTap: r.isDraft && !_busy ? () => _setTarget(r) : null,
@@ -873,16 +874,16 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        StatusPill(r.isDraft ? 'Draft: belum terlihat karyawan' : 'Diterbitkan',
+                        StatusPill(r.isDraft ? tr('Draft: belum terlihat karyawan') : tr('Diterbitkan'),
                             tone: r.isDraft ? Tone.warning : Tone.success),
                       ],
                     ),
                     const SizedBox(height: 12),
                     if (r.slips.isEmpty)
-                      const EmptyState(
+                      EmptyState(
                         icon: Icons.receipt_long_outlined,
-                        title: 'Belum ada slip',
-                        message: 'Atur gaji karyawan dulu, lalu tekan "Hitung ulang".',
+                        title: tr('Belum ada slip'),
+                        message: tr('Atur gaji karyawan dulu, lalu tekan "Hitung ulang".'),
                       ),
                     for (final s in r.slips)
                       Padding(
@@ -896,10 +897,10 @@ class _PayRunPageState extends ConsumerState<PayRunPage> {
                           title: Text(s.userName, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
                           subtitle: Text(
                             [
-                              '${s.days} hari hadir',
-                              if (s.leaveDays > 0) '${s.leaveDays} izin',
-                              if (s.sickDays > 0) '${s.sickDays} sakit',
-                              if (s.alphaDays > 0) '${s.alphaDays} alpa',
+                              tr('{0} hari hadir', [s.days]),
+                              if (s.leaveDays > 0) tr('{0} hari izin', [s.leaveDays]),
+                              if (s.sickDays > 0) tr('{0} hari sakit', [s.sickDays]),
+                              if (s.alphaDays > 0) tr('{0} hari alpa', [s.alphaDays]),
                               kSchemeLabels[s.scheme] ?? s.scheme,
                             ].join(' • '),
                           ),
@@ -963,8 +964,8 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(line == null ? 'Tambah komponen' : 'Ubah komponen'),
-          content: SingleChildScrollView(
+          title: Text(line == null ? tr('Tambah komponen') : tr('Ubah komponen')),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
             child: SizedBox(
               width: 400,
@@ -973,9 +974,9 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'earning', label: Text('Pendapatan')),
-                      ButtonSegment(value: 'deduction', label: Text('Potongan')),
+                    segments: [
+                      ButtonSegment(value: 'earning', label: Text(tr('Pendapatan'))),
+                      ButtonSegment(value: 'deduction', label: Text(tr('Potongan'))),
                     ],
                     selected: {kind},
                     onSelectionChanged: (v) => setS(() => kind = v.first),
@@ -996,27 +997,27 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  TextField(controller: label, decoration: const InputDecoration(labelText: 'Nama komponen')),
+                  TextField(controller: label, decoration: InputDecoration(labelText: tr('Nama komponen'))),
                   const SizedBox(height: 12),
                   TextField(
                     controller: amount,
                     keyboardType: TextInputType.number,
-                    inputFormatters: _digits,
-                    decoration: const InputDecoration(labelText: 'Nominal', prefixText: 'Rp '),
+                    inputFormatters: const [ThousandsInputFormatter()],
+                    decoration: InputDecoration(labelText: tr('Nominal'), prefixText: tr('Rp ')),
                   ),
                 ],
               ),
             ),
-          ),
+          )),
           actions: [
             if (line != null)
               TextButton(
                 style: TextButton.styleFrom(foregroundColor: AppColors.danger),
                 onPressed: () => Navigator.pop(ctx, 'delete'),
-                child: const Text('Hapus'),
+                child: Text(tr('Hapus')),
               ),
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: const Text('Simpan')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(tr('Simpan'))),
           ],
         ),
       ),
@@ -1029,7 +1030,7 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
     } else {
       final amt = parseMoney(amount.text);
       if (label.text.trim().isEmpty || amt <= 0) {
-        if (mounted) _toast(context, 'Isi nama dan nominal komponen');
+        if (mounted) _toast(context, tr('Isi nama dan nominal komponen'));
         return;
       }
       final nl = PayLine(id: line?.id ?? '', kind: kind, label: label.text.trim(), amount: amt);
@@ -1047,11 +1048,11 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
     final v = await showAppDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Catatan di slip'),
+        title: Text(tr('Catatan di slip')),
         content: TextField(controller: c, maxLines: 3, maxLength: 500),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('Simpan')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(tr('Simpan'))),
         ],
       ),
     );
@@ -1064,12 +1065,12 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
     final period = periodText(widget.run.periodStart, widget.run.periodEnd);
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Slip gaji'),
+        title: Text(tr('Slip gaji')),
         pageActions: [
           PageAction(
             icon: Icons.ios_share,
-            label: 'Bagikan PDF',
-            shortLabel: 'Bagikan',
+            label: tr('Bagikan PDF'),
+            shortLabel: tr('Bagikan'),
             onPressed: () => sharePayslipsPdf(
               [_slip],
               period: period,
@@ -1080,12 +1081,11 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: formPagePadding(context, maxWidth: 760),
         children: [
           if (draft) ...[
             Text(
-              'Komponen dari pengaturan gaji & absensi dihitung otomatis. Tambahkan komponen lain '
-              '(service charge, bonus, kasbon, dll.) di bawah.',
+              tr('Komponen dari pengaturan gaji & absensi dihitung otomatis. Tambahkan komponen lain (service charge, bonus, kasbon, dll.) di bawah.'),
               style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
             ),
             const SizedBox(height: 10),
@@ -1096,12 +1096,12 @@ class _PayslipEditPageState extends ConsumerState<PayslipEditPage> {
                 FilledButton.tonalIcon(
                   onPressed: _saving ? null : () => _editLine(),
                   icon: const Icon(Icons.add),
-                  label: const Text('Komponen'),
+                  label: Text(tr('Komponen')),
                 ),
                 OutlinedButton.icon(
                   onPressed: _saving ? null : _editNote,
                   icon: const Icon(Icons.notes),
-                  label: const Text('Catatan'),
+                  label: Text(tr('Catatan')),
                 ),
               ],
             ),

@@ -14,6 +14,7 @@ import '../voice/order_announcer.dart';
 import '../voice/voice_service.dart';
 import 'order_models.dart';
 import 'order_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Pesanan foodcourt yang sudah dibayar dan belum diambil.
 /// [ready] = semua item siap (dipanggil), belum diambil pelanggan.
@@ -84,11 +85,11 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Antrean pesanan'),
+        title: Text(tr('Antrean pesanan')),
         pageActions: [
           PageAction(
             icon: Icons.insights_outlined,
-            label: 'Riwayat & KPI dapur',
+            label: tr('Riwayat & KPI dapur'),
             shortLabel: 'KPI',
             onPressed: () => Navigator.push(
               context,
@@ -101,8 +102,8 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
         builder: (context, c) {
           final wide = c.maxWidth >= 840;
           final cols = [
-            _column('Sedang disiapkan', waiting, false),
-            _column('Siap diambil', ready, true),
+            _column(tr('Sedang disiapkan'), waiting, false),
+            _column(tr('Siap diambil'), ready, true),
           ];
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -120,7 +121,7 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Suara panggilan mati di perangkat ini.',
+                          tr('Suara panggilan mati di perangkat ini.'),
                           style: GoogleFonts.plusJakartaSans(fontSize: 13, color: const Color(0xFF8A5A12)),
                         ),
                       ),
@@ -129,7 +130,7 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
                           final s = ref.read(voiceSettingsProvider).value;
                           if (s != null) ref.read(voiceSettingsProvider.notifier).save(s.copyWith(ready: true));
                         },
-                        child: const Text('Aktifkan'),
+                        child: Text(tr('Aktifkan')),
                       ),
                     ],
                   ),
@@ -185,7 +186,7 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
             border: Border.all(color: AppColors.border),
           ),
           child: Text(
-            ready ? 'Belum ada yang dipanggil' : 'Tidak ada pesanan menunggu',
+            ready ? tr('Belum ada yang dipanggil') : tr('Tidak ada pesanan menunggu'),
             style: GoogleFonts.plusJakartaSans(color: AppColors.faint),
           ),
         )
@@ -247,7 +248,7 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
                       ),
                     ),
                     Text(
-                      '$mins mnt',
+                      tr('{0} mnt', [mins]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
@@ -266,7 +267,7 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      '${e.readyCount}/${o.items.length} item sudah siap',
+                      tr('{0}/{1} item sudah siap', [e.readyCount, o.items.length]),
                       style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.sageInk),
                     ),
                   ),
@@ -279,19 +280,19 @@ class _QueueBoardPageState extends ConsumerState<QueueBoardPage> {
                           OutlinedButton.icon(
                             onPressed: () => _recall(o),
                             icon: const Icon(Icons.campaign_outlined, size: 18),
-                            label: const Text('Panggil ulang'),
+                            label: Text(tr('Panggil ulang')),
                           ),
                           FilledButton.icon(
                             onPressed: () => _taken(o),
                             icon: const Icon(Icons.check_rounded, size: 18),
-                            label: const Text('Sudah diambil'),
+                            label: Text(tr('Sudah diambil')),
                           ),
                         ]
                       : [
                           FilledButton.icon(
                             onPressed: () => _call(o),
                             icon: const Icon(Icons.campaign_rounded, size: 18),
-                            label: const Text('Panggil'),
+                            label: Text(tr('Panggil')),
                           ),
                         ],
                 ),
@@ -317,8 +318,8 @@ class QueueBoardButton extends ConsumerWidget {
     return PageActionButton(
       PageAction(
         icon: Icons.campaign_outlined,
-        label: 'Antrean pesanan',
-        shortLabel: 'Antrean',
+        label: tr('Antrean pesanan'),
+        shortLabel: tr('Antrean'),
         badge: n,
         onPressed: () => Navigator.push(
           context,

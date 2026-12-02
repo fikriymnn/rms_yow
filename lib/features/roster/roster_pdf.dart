@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'roster_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 PdfColor _pdfColor(String hex) {
   final v = int.tryParse(hex.replaceFirst('#', ''), radix: 16) ?? 0x7D0B1E;
@@ -21,7 +22,7 @@ PdfColor _onPdf(String hex) {
 Future<Uint8List> buildRosterPdf(RosterMonth m) async {
   final days = m.days;
   final byUser = m.byUser;
-  final title = 'Jadwal kerja ${m.outletName} • ${monthTitle(m.first)}';
+  final title = tr('Jadwal kerja {0} • {1}', [m.outletName, monthTitle(m.first)]);
   const nameW = 92.0;
   const small = pw.TextStyle(fontSize: 6.5);
   final bold = pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold);
@@ -32,7 +33,7 @@ Future<Uint8List> buildRosterPdf(RosterMonth m) async {
     color: d.weekday >= 6 ? PdfColors.grey300 : PdfColors.grey200,
     child: pw.Column(
       children: [
-        pw.Text(DateFormat('E', 'id_ID').format(d).substring(0, 2), style: small),
+        pw.Text(DateFormat('E').format(d).substring(0, 2), style: small),
         pw.Text('${d.day}', style: bold),
       ],
     ),
@@ -61,7 +62,7 @@ Future<Uint8List> buildRosterPdf(RosterMonth m) async {
         pw.Text(title, style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 4),
         pw.Text(
-          m.published ? 'Status: terbit' : 'Status: draf (belum terbit)',
+          m.published ? tr('Status: terbit') : tr('Status: draf (belum terbit)'),
           style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
         ),
         pw.SizedBox(height: 8),
@@ -72,7 +73,7 @@ Future<Uint8List> buildRosterPdf(RosterMonth m) async {
           children: [
             pw.TableRow(
               children: [
-                pw.Padding(padding: const pw.EdgeInsets.all(3), child: pw.Text('Karyawan', style: bold)),
+                pw.Padding(padding: const pw.EdgeInsets.all(3), child: pw.Text(tr('Karyawan'), style: bold)),
                 for (final d in days) head(d),
               ],
             ),
@@ -108,7 +109,7 @@ Future<Uint8List> buildRosterPdf(RosterMonth m) async {
                   pw.Text('${p.name} ${p.timeText}', style: const pw.TextStyle(fontSize: 8)),
                 ],
               ),
-            pw.Text('-  = libur', style: const pw.TextStyle(fontSize: 8)),
+            pw.Text(tr('-  = libur'), style: const pw.TextStyle(fontSize: 8)),
           ],
         ),
       ],

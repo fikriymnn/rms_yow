@@ -7,6 +7,7 @@ import '../orders/order_models.dart';
 import 'printer_service.dart';
 import 'printer_settings.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 enum _Job { receipt, kitchen }
 
@@ -26,7 +27,7 @@ Future<void> showPrintAfterPayDialog(
   context: context,
   barrierDismissible: false,
   builder: (_) => _PrintAfterPayDialog(
-    title: 'Pembayaran berhasil',
+    title: tr('Pembayaran berhasil'),
     order: order,
     settings: settings,
     tableName: tableName,
@@ -51,7 +52,7 @@ Future<void> showPrintAfterSaveDialog(
     context: context,
     barrierDismissible: false,
     builder: (_) => _PrintAfterPayDialog(
-      title: addition ? 'Pesanan tambahan disimpan' : 'Order disimpan',
+      title: addition ? tr('Pesanan tambahan disimpan') : tr('Order disimpan'),
       order: order,
       settings: settings,
       tableName: tableName,
@@ -99,7 +100,7 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
   Future<void> _print(_Job job) async {
     final s = widget.settings;
     if (s == null) {
-      setState(() => _error = 'Pengaturan printer belum dimuat. Coba lagi.');
+      setState(() => _error = tr('Pengaturan printer belum dimuat. Coba lagi.'));
       return;
     }
     setState(() {
@@ -128,7 +129,7 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
       if (!mounted) return;
       setState(() {
         _state[job] = _State.failed;
-        _error = 'Gagal mencetak: ${e.toString().replaceFirst('Exception: ', '')}';
+        _error = tr('Gagal mencetak: {0}', [tr(e.toString().replaceFirst('Exception: ', ''))]);
       });
     }
   }
@@ -137,7 +138,7 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
     final st = _state[job]!;
     final text = switch (st) {
       _State.busy => 'Mencetak…',
-      _State.done => '$label (cetak lagi)',
+      _State.done => tr('{0} (cetak lagi)', [label]),
       _ => label,
     };
     final leading = switch (st) {
@@ -173,7 +174,7 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
         child: Icon(Icons.check_rounded, size: 32, color: AppColors.success),
       ),
       title: Text(widget.title, textAlign: TextAlign.center),
-      content: SingleChildScrollView(
+      content: SizedBox(width: 420, child: SingleChildScrollView(
         // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
@@ -184,7 +185,7 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
               Text(
                 [
                   o.number,
-                  if (queue != null && queue.isNotEmpty) 'Antrean $queue',
+                  if (queue != null && queue.isNotEmpty) tr('Antrean {0}', [queue]),
                   if (queue == null && o.customerName != null) 'a.n. ${o.customerName}',
                   if (widget.tableName != null && widget.tableName!.isNotEmpty)
                     widget.tableName!,
@@ -206,7 +207,7 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
                   ),
                   child: Column(
                     children: [
-                      Text('Kembalian', style: GoogleFonts.plusJakartaSans(fontSize: 12.5)),
+                      Text(tr('Kembalian'), style: GoogleFonts.plusJakartaSans(fontSize: 12.5)),
                       Text(
                         rupiah.format(widget.change),
                         style: GoogleFonts.plusJakartaSans(fontSize: 24, fontWeight: FontWeight.w800),
@@ -217,13 +218,13 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
               ],
               const SizedBox(height: 18),
               if (widget.showReceipt) ...[
-                _button(_Job.receipt, Icons.receipt_long_outlined, 'Cetak struk order'),
+                _button(_Job.receipt, Icons.receipt_long_outlined, tr('Cetak struk order')),
                 const SizedBox(height: 10),
               ],
               _button(
                 _Job.kitchen,
                 Icons.soup_kitchen_outlined,
-                widget.kitchenAddition ? 'Cetak struk dapur (tambahan)' : 'Cetak struk dapur',
+                widget.kitchenAddition ? tr('Cetak struk dapur (tambahan)') : tr('Cetak struk dapur'),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -235,12 +236,12 @@ class _PrintAfterPayDialogState extends State<_PrintAfterPayDialog> {
             ],
           ),
         ),
-      ),
+      )),
       actions: [
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Selesai'),
+          child: Text(tr('Selesai')),
         ),
       ],
     );

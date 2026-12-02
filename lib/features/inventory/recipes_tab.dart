@@ -15,6 +15,7 @@ import 'inventory_models.dart';
 import 'inventory_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 int _marginPct(int price, double hpp) =>
     price > 0 ? ((price - hpp) / price * 100).round() : 0;
@@ -37,9 +38,9 @@ class _RecipesTabState extends ConsumerState<RecipesTab> {
     final recipes = ref.watch(recipesProvider).value ?? <String, Recipe>{};
     final hpp = ref.watch(hppProvider);
     if (menu.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.restaurant_menu,
-        title: 'Belum ada menu',
+        title: tr('Belum ada menu'),
       );
     }
     bool has(MenuItem m) => (recipes[m.id]?.lines.isNotEmpty ?? false);
@@ -87,8 +88,8 @@ class _RecipesTabState extends ConsumerState<RecipesTab> {
                       const SizedBox(height: 2),
                       Text(
                         ok
-                            ? 'HPP ${rupiah.format(h.round())} • Jual ${rupiah.format(m.price)}'
-                            : 'Jual ${rupiah.format(m.price)}',
+                            ? tr('HPP {0} • Jual {1}', [rupiah.format(h.round()), rupiah.format(m.price)])
+                            : tr('Jual {0}', [rupiah.format(m.price)]),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12.5,
                           color: AppColors.muted,
@@ -99,10 +100,10 @@ class _RecipesTabState extends ConsumerState<RecipesTab> {
                 ),
                 const SizedBox(width: 8),
                 m.noRecipe
-                    ? const StatusPill('Tanpa resep', tone: Tone.neutral)
+                    ? StatusPill(tr('Tanpa resep'), tone: Tone.neutral)
                     : ok
-                    ? StatusPill('Margin $pct%', tone: _marginTone(pct))
-                    : const StatusPill('Belum ada resep', tone: Tone.warning),
+                    ? StatusPill(tr('Margin {0}%', [pct]), tone: _marginTone(pct))
+                    : StatusPill(tr('Belum ada resep'), tone: Tone.warning),
                 Icon(
                   Icons.chevron_right,
                   size: 20,
@@ -124,19 +125,19 @@ class _RecipesTabState extends ConsumerState<RecipesTab> {
           children: [
             StatTile(
               icon: Icons.restaurant_menu,
-              label: 'Menu',
+              label: tr('Menu'),
               value: '${menu.length}',
             ),
             StatTile(
               icon: Icons.menu_book_outlined,
-              label: 'Belum ada resep',
+              label: tr('Belum ada resep'),
               value: '$noRecipe',
               tone: noRecipe > 0 ? Tone.warning : Tone.success,
             ),
             if (withoutRecipe > 0)
               StatTile(
                 icon: Icons.no_food_outlined,
-                label: 'Tanpa resep',
+                label: tr('Tanpa resep'),
                 value: '$withoutRecipe',
               ),
           ],
@@ -144,17 +145,17 @@ class _RecipesTabState extends ConsumerState<RecipesTab> {
         const SizedBox(height: 12),
         TextField(
           onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-          decoration: const InputDecoration(
-            hintText: 'Cari menu',
+          decoration: InputDecoration(
+            hintText: tr('Cari menu'),
             isDense: true,
             prefixIcon: Icon(Icons.search),
           ),
         ),
         const SizedBox(height: 12),
         if (shown.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.search_off,
-            title: 'Menu tidak ditemukan',
+            title: tr('Menu tidak ditemukan'),
           )
         else
           AdaptiveGrid(
@@ -208,7 +209,7 @@ class RecipeEditorPage extends ConsumerWidget {
             child: Column(
               children: [
                 Text(
-                  'Margin',
+                  tr('Margin'),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     color: AppColors.muted,
@@ -224,7 +225,7 @@ class RecipeEditorPage extends ConsumerWidget {
                 ),
                 Text(
                   recipe.lines.isEmpty
-                      ? 'Belum ada resep'
+                      ? tr('Belum ada resep')
                       : rupiah.format((menu.price - hpp).round()),
                   style: GoogleFonts.plusJakartaSans(fontSize: 13, color: marginTone.fg),
                 ),
@@ -232,18 +233,18 @@ class RecipeEditorPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
-          KvRow('Harga jual', rupiah.format(menu.price)),
-          KvRow('HPP per porsi', rupiah.format(hpp.round())),
+          KvRow(tr('Harga jual'), rupiah.format(menu.price)),
+          KvRow(tr('HPP per porsi'), rupiah.format(hpp.round())),
         ],
       ),
     );
 
     final lines = SectionCard(
-      title: 'Bahan per porsi (${recipe.lines.length})',
+      title: tr('Bahan per porsi ({0})', [recipe.lines.length]),
       child: recipe.lines.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.menu_book_outlined,
-              title: 'Belum ada bahan di resep',
+              title: tr('Belum ada bahan di resep'),
             )
           : Column(
               children: [
@@ -280,7 +281,7 @@ class RecipeEditorPage extends ConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        ing?.name ?? '(bahan dihapus)',
+                                        ing?.name ?? tr('(bahan dihapus)'),
                                         style: GoogleFonts.plusJakartaSans(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
@@ -295,7 +296,7 @@ class RecipeEditorPage extends ConsumerWidget {
                                       ),
                                       if (price == null)
                                         Text(
-                                          'belum ada harga beli',
+                                          tr('belum ada harga beli'),
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 12,
                                             color: AppColors.danger,
@@ -313,7 +314,7 @@ class RecipeEditorPage extends ConsumerWidget {
                                 ),
                                 if (isOwner)
                                   IconButton(
-                                    tooltip: 'Hapus bahan',
+                                    tooltip: tr('Hapus bahan'),
                                     icon: const Icon(Icons.close, size: 20),
                                     onPressed: () => _save(
                                       ref,
@@ -365,8 +366,7 @@ class RecipeEditorPage extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Menu ini ditandai tanpa resep: penjualannya tidak memotong stok bahan '
-                    'dan HPP tidak dihitung.',
+                    tr('Menu ini ditandai tanpa resep: penjualannya tidak memotong stok bahan dan HPP tidak dihitung.'),
                     style: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.4),
                   ),
                 ),
@@ -381,12 +381,12 @@ class RecipeEditorPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: Text('Resep ${menu.name}'),
+        title: Text(tr('Resep {0}', [menu.name])),
         pageActions: [
           PageAction(
             icon: Icons.history,
-            label: 'Riwayat resep',
-            shortLabel: 'Riwayat',
+            label: tr('Riwayat resep'),
+            shortLabel: tr('Riwayat'),
             onPressed: () =>
                 showRecipeHistory(context, ref, menu.id, menu.name),
           ),
@@ -394,8 +394,8 @@ class RecipeEditorPage extends ConsumerWidget {
           if (canToggle)
             PageAction(
               icon: cur.noRecipe ? Icons.receipt_long_outlined : Icons.do_not_disturb_on_outlined,
-              label: cur.noRecipe ? 'Pakai resep' : 'Tandai tanpa resep',
-              shortLabel: cur.noRecipe ? 'Pakai resep' : 'Tanpa resep',
+              label: cur.noRecipe ? tr('Pakai resep') : tr('Tandai tanpa resep'),
+              shortLabel: cur.noRecipe ? tr('Pakai resep') : tr('Tanpa resep'),
               onPressed: () => ref
                   .read(menuRepositoryProvider)
                   .save(cur.copyWith(noRecipe: !cur.noRecipe)),
@@ -406,7 +406,7 @@ class RecipeEditorPage extends ConsumerWidget {
           ? FloatingActionButton.extended(
               onPressed: () => _add(context, ref, recipe, ings.values.toList()),
               icon: const Icon(Icons.add),
-              label: const Text('Tambah bahan'),
+              label: Text(tr('Tambah bahan')),
             )
           : null,
       body: LayoutBuilder(
@@ -456,8 +456,8 @@ class RecipeEditorPage extends ConsumerWidget {
           );
     if (avail.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak ada bahan lain. Tambahkan di tab Bahan.'),
+        SnackBar(
+          content: Text(tr('Tidak ada bahan lain. Tambahkan di tab Bahan.')),
         ),
       );
       return;
@@ -465,7 +465,7 @@ class RecipeEditorPage extends ConsumerWidget {
     final ing = await showAppDialog<Ingredient>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Pilih bahan'),
+        title: Text(tr('Pilih bahan')),
         children: [
           for (final i in avail)
             SimpleDialogOption(
@@ -479,8 +479,9 @@ class RecipeEditorPage extends ConsumerWidget {
     final r = await formDialog(
       context,
       ing.name,
-      ['Takaran per porsi (${ing.unit})'],
+      [tr('Takaran per porsi')],
       numeric: {0},
+      suffixes: {0: ing.unit},
     );
     final q = r == null ? null : parseNum(r[0]);
     if (q == null || q <= 0) return;
@@ -505,10 +506,11 @@ class RecipeEditorPage extends ConsumerWidget {
   ) async {
     final r = await formDialog(
       context,
-      ing?.name ?? 'Takaran',
-      ['Takaran per porsi (${ing?.unit ?? ''})'],
+      ing?.name ?? tr('Takaran'),
+      [tr('Takaran per porsi')],
       initial: [qtyPlain(l.qty)],
       numeric: {0},
+      suffixes: {0: ing?.unit ?? ''},
     );
     final q = r == null ? null : parseNum(r[0]);
     if (q == null || q <= 0) return;

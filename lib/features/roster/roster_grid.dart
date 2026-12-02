@@ -12,6 +12,7 @@ import 'roster_api.dart';
 import 'roster_models.dart';
 import 'roster_pdf.dart';
 import 'shift_patterns_page.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 const _cellW = 46.0;
 const _cellH = 48.0;
@@ -110,8 +111,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Outlet tutup pada ${DateFormat('EEEE', 'id_ID').format(day)} (Jadwal buka-tutup), '
-          'jadi tidak bisa diberi shift.',
+          tr('Outlet tutup pada {0} (Jadwal buka-tutup), jadi tidak bisa diberi shift.', [DateFormat('EEEE').format(day)]),
         ),
       ),
     );
@@ -124,12 +124,12 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
     final usable = [for (final p in m.patterns) if (p.usableOn(day)) p];
     final hidden = m.patterns.length - usable.length;
     final notes = [
-      if (m.published) 'Jadwal sudah terbit: karyawan akan dikabari perubahan ini.',
-      if (hidden > 0) '$hidden shift tidak ditampilkan karena di luar jam buka-tutup hari ini.',
+      if (m.published) tr('Jadwal sudah terbit: karyawan akan dikabari perubahan ini.'),
+      if (hidden > 0) tr('{0} shift tidak ditampilkan karena di luar jam buka-tutup hari ini.', [hidden]),
     ];
     final v = await showChoiceSheet<String>(
       context: context,
-      title: '${e.name} • ${DateFormat('EEEE, d MMM', 'id_ID').format(day)}',
+      title: '${e.name} • ${DateFormat('EEEE, d MMM').format(day)}',
       subtitle: notes.isEmpty ? null : notes.join('\n'),
       choices: [
         for (final p in usable)
@@ -139,7 +139,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
             label: '${p.name} (${p.code})',
             subtitle: p.timeText,
           ),
-        const SheetChoice(value: '', icon: Icons.weekend_outlined, label: 'Libur', subtitle: 'Tanpa shift'),
+        SheetChoice(value: '', icon: Icons.weekend_outlined, label: tr('Libur'), subtitle: tr('Tanpa shift')),
       ],
     );
     if (v == null) return;
@@ -151,7 +151,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
   /// Isi sebulan untuk satu karyawan dari pola mingguan (Sen–Min).
   Future<void> _fillRow(RosterMonth m, RosterEmployee e) async {
     if (!m.canManage || m.patterns.isEmpty) return;
-    const names = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    final names = weekdayNames;
     // usulan awal: pola terbanyak di baris ini per hari dalam minggu
     final row = m.byUser[e.id] ?? {};
     final week = List<String?>.filled(7, null);
@@ -171,8 +171,8 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text('Pola mingguan ${e.name}'),
-          content: SingleChildScrollView(
+          title: Text(tr('Pola mingguan {0}', [e.name])),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             child: SizedBox(
               width: 380,
               child: Column(
@@ -180,8 +180,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Diterapkan ke semua tanggal ${monthTitle(_month)}. Sel yang sudah diisi ikut diganti. '
-                    'Hari outlet tutup otomatis libur.',
+                    tr('Diterapkan ke semua tanggal {0}. Sel yang sudah diisi ikut diganti. Hari outlet tutup otomatis libur.', [monthTitle(_month)]),
                     style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted, height: 1.4),
                   ),
                   const SizedBox(height: 12),
@@ -193,7 +192,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
                         initialValue: week[w] ?? '',
                         decoration: InputDecoration(labelText: names[w], isDense: true),
                         items: [
-                          const DropdownMenuItem(value: '', child: Text('Libur')),
+                          DropdownMenuItem(value: '', child: Text(tr('Libur'))),
                           // hanya shift yang muat di jam buka-tutup hari itu
                           for (final p in m.patterns)
                             if (!p.outsideDays.contains(weekdayShort[w]))
@@ -208,10 +207,10 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
                 ],
               ),
             ),
-          ),
+          )),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Terapkan')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Terapkan'))),
           ],
         ),
       ),
@@ -237,19 +236,19 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
     final open = [for (final s in m.openShifts) if (s.date == ymd(day)) s];
     final v = await showChoiceSheet<String>(
       context: context,
-      title: 'Shift terbuka • ${DateFormat('EEEE, d MMM', 'id_ID').format(day)}',
-      subtitle: 'Shift tanpa orang yang bisa diambil karyawan yang libur (disetujui owner).',
+      title: '${tr('Shift terbuka')} • ${DateFormat('EEEE, d MMM').format(day)}',
+      subtitle: tr('Shift tanpa orang yang bisa diambil karyawan yang libur (disetujui owner).'),
       choices: [
         for (final s in open)
           SheetChoice(
             value: 'del:${s.id}',
             icon: Icons.delete_outline_rounded,
-            label: 'Hapus ${s.name} ${s.start}–${s.end}',
+            label: tr('Hapus {0} {1}–{2}', [s.name, s.start, s.end]),
             destructive: true,
           ),
         for (final p in m.patterns)
           if (p.usableOn(day))
-            SheetChoice(value: 'add:${p.id}', icon: Icons.add_rounded, label: 'Tambah ${p.name}', subtitle: p.timeText),
+            SheetChoice(value: 'add:${p.id}', icon: Icons.add_rounded, label: tr('Tambah {0}', [p.name]), subtitle: p.timeText),
       ],
     );
     if (v == null) return;
@@ -275,20 +274,20 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
     final hasData = m.shifts.isNotEmpty;
     final mode = await showChoiceSheet<String>(
       context: context,
-      title: 'Ambil dari ${monthTitle(DateTime(_month.year, _month.month - 1))}',
-      subtitle: hasData ? 'Jadwal yang sudah ada di bulan ini akan diganti.' : null,
-      choices: const [
+      title: tr('Ambil dari {0}', [monthTitle(DateTime(_month.year, _month.month - 1))]),
+      subtitle: hasData ? tr('Jadwal yang sudah ada di bulan ini akan diganti.') : null,
+      choices: [
         SheetChoice(
           value: 'weekday',
           icon: Icons.view_week_outlined,
-          label: 'Ikuti pola hari (disarankan)',
-          subtitle: 'Senin ikut Senin, libur rutin tetap di hari yang sama',
+          label: tr('Ikuti pola hari (disarankan)'),
+          subtitle: tr('Senin ikut Senin, libur rutin tetap di hari yang sama'),
         ),
         SheetChoice(
           value: 'date',
           icon: Icons.calendar_today_outlined,
-          label: 'Ikuti tanggal',
-          subtitle: 'Tanggal 1 ikut tanggal 1, dan seterusnya',
+          label: tr('Ikuti tanggal'),
+          subtitle: tr('Tanggal 1 ikut tanggal 1, dan seterusnya'),
         ),
       ],
     );
@@ -298,7 +297,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
       await _load(scrollToday: false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$n shift disalin. Periksa lalu terbitkan.')),
+          SnackBar(content: Text(tr('{0} shift disalin. Periksa lalu terbitkan.', [n]))),
         );
       }
     });
@@ -308,18 +307,16 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Terbitkan jadwal ${monthTitle(_month)}?'),
-        content: SingleChildScrollView(
+        title: Text(tr('Terbitkan jadwal {0}?', [monthTitle(_month)])),
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           child: Text(
-            '${m.warnings.isEmpty ? '' : 'Masih ada ${m.warnings.length} peringatan susunan.\n\n'}'
-            'Setelah terbit, karyawan dikabari dan hanya bisa absen saat punya shift '
-            '(paling cepat 30 menit sebelum mulai). Perubahan selanjutnya tetap bisa dilakukan '
-            'per sel atau lewat pengajuan tukar shift.',
+            (m.warnings.isEmpty ? '' : '${tr('Masih ada {0} peringatan susunan.', [m.warnings.length])}\n\n') +
+                tr('Setelah terbit, karyawan dikabari dan hanya bisa absen saat punya shift (paling cepat 30 menit sebelum mulai). Perubahan selanjutnya tetap bisa dilakukan per sel atau lewat pengajuan tukar shift.'),
           ),
-        ),
+        )),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Terbitkan')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Terbitkan'))),
         ],
       ),
     );
@@ -327,7 +324,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
     await _run(() async {
       final d = await _api.publish(widget.outletId, ym(_month));
       if (mounted) setState(() => _data = d);
-    }, ok: 'Jadwal terbit. Karyawan sudah dikabari.');
+    }, ok: tr('Jadwal terbit. Karyawan sudah dikabari.'));
   }
 
   Future<void> _pdf(RosterMonth m) => _run(() async {
@@ -344,7 +341,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       child: Row(
         children: [
-          IconButton(tooltip: 'Bulan sebelumnya', onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
+          IconButton(tooltip: tr('Bulan sebelumnya'), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left_rounded)),
           Expanded(
             child: Column(
               children: [
@@ -358,9 +355,9 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
                     padding: const EdgeInsets.only(top: 2),
                     child: StatusPill(
                       switch (m.status) {
-                        'published' => 'Terbit',
-                        'draft' => 'Draf (belum terlihat karyawan)',
-                        _ => 'Belum disusun',
+                        'published' => tr('Terbit'),
+                        'draft' => tr('Draf (belum terlihat karyawan)'),
+                        _ => tr('Belum disusun'),
                       },
                       tone: m.published ? Tone.success : Tone.warning,
                     ),
@@ -368,7 +365,7 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
               ],
             ),
           ),
-          IconButton(tooltip: 'Bulan berikutnya', onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded)),
+          IconButton(tooltip: tr('Bulan berikutnya'), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right_rounded)),
         ],
       ),
     );
@@ -380,9 +377,9 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
             child: _error != null
                 ? EmptyState(
                     icon: Icons.cloud_off_rounded,
-                    title: 'Jadwal belum bisa dimuat',
+                    title: tr('Jadwal belum bisa dimuat'),
                     message: _error,
-                    actionLabel: 'Coba lagi',
+                    actionLabel: tr('Coba lagi'),
                     actionIcon: Icons.refresh_rounded,
                     onAction: _load,
                   )
@@ -391,17 +388,21 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
         ],
       );
     }
-    final actions = <Widget>[
-      if (m.canManage) ...[
-        _ToolButton(icon: Icons.tune_rounded, label: 'Pola shift', onTap: _openPatterns),
-        _ToolButton(icon: Icons.content_copy_rounded, label: 'Ambil bulan lalu', onTap: () => _copy(m)),
-        if (m.shifts.isNotEmpty)
-          _ToolButton(
+    final publish = m.canManage && m.shifts.isNotEmpty
+        ? _ToolButton(
             icon: Icons.campaign_outlined,
-            label: m.published ? 'Sudah terbit' : 'Terbitkan',
+            label: m.published ? tr('Sudah terbit') : tr('Terbitkan'),
             primary: !m.published,
             onTap: m.published ? null : () => _publish(m),
-          ),
+          )
+        : null;
+    final actions = <Widget>[
+      // aksi utama (Terbitkan) paling depan: di HP baris ini digeser, tombol di ujung kanan tidak terlihat
+      if (publish != null && !m.published) publish,
+      if (m.canManage) ...[
+        _ToolButton(icon: Icons.tune_rounded, label: tr('Pola shift'), onTap: _openPatterns),
+        _ToolButton(icon: Icons.content_copy_rounded, label: tr('Ambil bulan lalu'), onTap: () => _copy(m)),
+        if (publish != null && m.published) publish,
       ],
       if (m.shifts.isNotEmpty) _ToolButton(icon: Icons.picture_as_pdf_outlined, label: 'PDF', onTap: () => _pdf(m)),
     ];
@@ -428,10 +429,10 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
               padding: const EdgeInsets.all(16),
               child: EmptyState(
                 icon: Icons.schedule_rounded,
-                title: 'Belum ada pola shift',
+                title: tr('Belum ada pola shift'),
                 message: m.canManage
-                    ? 'Buat shift tetap outlet dulu lewat tombol Pola shift di atas.'
-                    : 'Owner/manager belum menyusun jadwal outlet ini.',
+                    ? tr('Buat shift tetap outlet dulu lewat tombol Pola shift di atas.')
+                    : tr('Owner/manager belum menyusun jadwal outlet ini.'),
               ),
             )
           else ...[
@@ -440,9 +441,11 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
                 m.hoursSummary.isEmpty
-                    ? 'Jam buka-tutup outlet belum diatur (Absensi → Jadwal buka-tutup).'
-                    : 'Jam operasional: ${m.hoursSummary}'
-                          '${m.leadMin > 0 || m.tailMin > 0 ? ' (datang ${m.leadMin} mnt sebelum buka, pulang ${m.tailMin} mnt setelah tutup)' : ''}',
+                    ? tr('Jam buka-tutup outlet belum diatur (Absensi → Jadwal buka-tutup).')
+                    : tr('Jam operasional: {0}', [m.hoursSummary]) +
+                          (m.leadMin > 0 || m.tailMin > 0
+                              ? tr(' (datang {0} mnt sebelum buka, pulang {1} mnt setelah tutup)', [m.leadMin, m.tailMin])
+                              : ''),
                 style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted, height: 1.4),
               ),
             ),
@@ -455,20 +458,20 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  'Ketuk sel untuk memilih shift • ketuk nama untuk isi pola mingguan sebulan',
+                  tr('Ketuk sel untuk memilih shift • ketuk nama untuk isi pola mingguan sebulan'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
                 ),
               ),
             if (m.employees.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.people_outline,
-                title: 'Belum ada karyawan di outlet ini',
-                message: 'Tambahkan di Data Master → Karyawan.',
+                title: tr('Belum ada karyawan di outlet ini'),
+                message: tr('Tambahkan di Data Master → Karyawan.'),
               )
             else if (!m.canManage && !m.published)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.event_busy_outlined,
-                title: 'Jadwal bulan ini belum terbit',
+                title: tr('Jadwal bulan ini belum terbit'),
               )
             else
               _grid(m),
@@ -557,12 +560,12 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
           child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(DateFormat('E', 'id_ID').format(d).substring(0, 3),
+            Text(DateFormat('E').format(d).substring(0, 3),
                 style: small(isToday ? Colors.white : (weekend ? AppColors.primary : AppColors.muted))),
             Text('${d.day}', style: GoogleFonts.plusJakartaSans(
               fontSize: 14, fontWeight: FontWeight.w800,
               color: isToday ? Colors.white : (closed ? AppColors.faint : AppColors.ink))),
-            if (closed) Text('Tutup', style: small(isToday ? Colors.white : AppColors.faint)),
+            if (closed) Text(tr('Tutup'), style: small(isToday ? Colors.white : AppColors.faint)),
           ],
           ),
         ),
@@ -626,9 +629,9 @@ class _RosterGridTabState extends ConsumerState<RosterGridTab> {
         children: [
           Column(
             children: [
-              label('Karyawan'),
+              label(tr('Karyawan')),
               for (final e in m.employees) nameCell(e),
-              label('Jumlah orang', bg: AppColors.surfaceAlt),
+              label(tr('Jumlah orang'), bg: AppColors.surfaceAlt),
             ],
           ),
           Expanded(
@@ -734,9 +737,9 @@ class _WarningsState extends State<_Warnings> {
     final shown = _open ? widget.items : widget.items.take(3).toList();
     return InfoBanner(
       shown.join('\n'),
-      title: '${widget.items.length} peringatan susunan',
+      title: tr('{0} peringatan susunan', [widget.items.length]),
       tone: Tone.warning,
-      actionLabel: widget.items.length > 3 ? (_open ? 'Ringkas' : 'Lihat semua') : null,
+      actionLabel: widget.items.length > 3 ? (_open ? tr('Ringkas') : tr('Lihat semua')) : null,
       onAction: widget.items.length > 3 ? () => setState(() => _open = !_open) : null,
     );
   }

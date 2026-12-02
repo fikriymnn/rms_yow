@@ -8,16 +8,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/ui_kit.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
-const _dayNames = [
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
-];
+List<String> get _dayNames => weekdayNames;
 const _zones = {
   'Asia/Jakarta': 'WIB (Jakarta)',
   'Asia/Makassar': 'WITA (Makassar)',
@@ -161,15 +154,15 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
     final tail = int.tryParse(_tail.text.trim());
     final grace = int.tryParse(_grace.text.trim());
     if (lead == null || lead < 0 || lead > 240) {
-      _toast('Lead harus 0–240 menit');
+      _toast(tr('Lead harus 0–240 menit'));
       return;
     }
     if (tail == null || tail < 0 || tail > 240) {
-      _toast('Tail harus 0–240 menit');
+      _toast(tr('Tail harus 0–240 menit'));
       return;
     }
     if (grace == null || grace < 0 || grace > 120) {
-      _toast('Toleransi harus 0–120 menit');
+      _toast(tr('Toleransi harus 0–120 menit'));
       return;
     }
     final days = <Map<String, dynamic>>[];
@@ -181,7 +174,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
         continue;
       }
       if (d.open == d.close) {
-        _toast('${_dayNames[i]}: jam buka dan tutup tidak boleh sama');
+        _toast(tr('{0}: jam buka dan tutup tidak boleh sama', [_dayNames[i]]));
         return;
       }
       days.add({
@@ -206,7 +199,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
               'days': days,
             },
           );
-      _toast('Jadwal disimpan');
+      _toast(tr('Jadwal disimpan'));
       if (mounted) Navigator.pop(context);
     } catch (e) {
       _toast(errorText(e));
@@ -217,17 +210,14 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
 
   String _example() {
     final i = _days.indexWhere((d) => d.mode == _Mode.open);
-    if (i < 0) return 'Atur minimal satu hari buka agar absensi bisa dinilai.';
+    if (i < 0) return tr('Atur minimal satu hari buka agar absensi bisa dinilai.');
     final d = _days[i];
     final lead = int.tryParse(_lead.text.trim()) ?? 0;
     final tail = int.tryParse(_tail.text.trim()) ?? 0;
     final grace = int.tryParse(_grace.text.trim()) ?? 0;
     final inAt = d.open - lead;
     final outAt = d.close + tail;
-    return 'Contoh (${_dayNames[i]}): wajib hadir ${_fmt(inAt)}, terlambat bila lewat '
-        '${_fmt(inAt + grace)}. Pulang normal ${_fmt(outAt)}; lebih awal dari '
-        '${_fmt(outAt - grace)} dihitung pulang cepat, lebih lambat dari '
-        '${_fmt(outAt + grace)} dihitung lembur.';
+    return tr('Contoh ({0}): wajib hadir {1}, terlambat bila lewat {2}. Pulang normal {3}; lebih awal dari {4} dihitung pulang cepat, lebih lambat dari {5} dihitung lembur.', [_dayNames[i], _fmt(inAt), _fmt(inAt + grace), _fmt(outAt), _fmt(outAt - grace), _fmt(outAt + grace)]);
   }
 
   Widget _numField(String label, TextEditingController c, String hint) =>
@@ -239,7 +229,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
           labelText: label,
           helperText: hint,
           helperMaxLines: 2,
-          suffixText: 'menit',
+          suffixText: tr('menit'),
         ),
       );
 
@@ -268,10 +258,10 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
             width: double.infinity,
             child: SegmentedButton<_Mode>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: _Mode.open, label: Text('Buka')),
-                ButtonSegment(value: _Mode.closed, label: Text('Libur')),
-                ButtonSegment(value: _Mode.off, label: Text('Tidak dinilai')),
+              segments: [
+                ButtonSegment(value: _Mode.open, label: Text(tr('Buka'))),
+                ButtonSegment(value: _Mode.closed, label: Text(tr('Libur'))),
+                ButtonSegment(value: _Mode.off, label: Text(tr('Tidak dinilai'))),
               ],
               selected: {d.mode},
               onSelectionChanged: (s) => setState(() => d.mode = s.first),
@@ -284,7 +274,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.login, size: 18),
-                    label: Text('Buka ${_fmt(d.open)}'),
+                    label: Text(tr('Buka {0}', [_fmt(d.open)])),
                     onPressed: () => _pick(i, true),
                   ),
                 ),
@@ -292,16 +282,16 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.logout, size: 18),
-                    label: Text('Tutup ${_fmt(d.close)}'),
+                    label: Text(tr('Tutup {0}', [_fmt(d.close)])),
                     onPressed: () => _pick(i, false),
                   ),
                 ),
               ],
             ),
             if (d.close <= d.open)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 8),
-                child: StatusPill('Tutup keesokan harinya', tone: Tone.info),
+                child: StatusPill(tr('Tutup keesokan harinya'), tone: Tone.info),
               ),
           ],
         ],
@@ -315,7 +305,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
     return Scaffold(
       appBar: RmsAppBar(
         title: Text(
-          'Jadwal${widget.outletName.isEmpty ? '' : ' • ${widget.outletName}'}',
+          widget.outletName.isEmpty ? tr('Jadwal') : '${tr('Jadwal')} • ${widget.outletName}',
         ),
       ),
       body: _loading
@@ -329,7 +319,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _load,
-                    child: const Text('Coba lagi'),
+                    child: Text(tr('Coba lagi')),
                   ),
                 ],
               ),
@@ -338,15 +328,15 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
                 SectionCard(
-                  title: 'Aturan penilaian',
+                  title: tr('Aturan penilaian'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       DropdownButtonFormField<String>(
                         isExpanded: true, // pilihan bernama panjang tidak overflow
                         initialValue: _tz,
-                        decoration: const InputDecoration(
-                          labelText: 'Zona waktu outlet',
+                        decoration: InputDecoration(
+                          labelText: tr('Zona waktu outlet'),
                         ),
                         items: [
                           for (final e in zones.entries)
@@ -359,21 +349,21 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
                       ),
                       const SizedBox(height: 12),
                       _numField(
-                        'Hadir sebelum buka',
+                        tr('Hadir sebelum buka'),
                         _lead,
-                        'Karyawan wajib hadir sekian menit sebelum jam buka',
+                        tr('Karyawan wajib hadir sekian menit sebelum jam buka'),
                       ),
                       const SizedBox(height: 12),
                       _numField(
-                        'Pulang setelah tutup',
+                        tr('Pulang setelah tutup'),
                         _tail,
-                        'Waktu bersih-bersih sesudah jam tutup',
+                        tr('Waktu bersih-bersih sesudah jam tutup'),
                       ),
                       const SizedBox(height: 12),
                       _numField(
-                        'Toleransi',
+                        tr('Toleransi'),
                         _grace,
-                        'Terlambat atau pulang cepat dalam batas ini tetap tepat waktu',
+                        tr('Terlambat atau pulang cepat dalam batas ini tetap tepat waktu'),
                       ),
                     ],
                   ),
@@ -398,7 +388,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Jam buka-tutup per hari',
+                        tr('Jam buka-tutup per hari'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -407,7 +397,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
                     ),
                     TextButton(
                       onPressed: _copyMonday,
-                      child: const Text('Samakan dengan Senin'),
+                      child: Text(tr('Samakan dengan Senin')),
                     ),
                   ],
                 ),
@@ -416,7 +406,7 @@ class _OutletSchedulePageState extends ConsumerState<OutletSchedulePage> {
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _saving ? null : _save,
-                  child: Text(_saving ? 'Menyimpan...' : 'Simpan jadwal'),
+                  child: Text(_saving ? tr('Menyimpan...') : tr('Simpan jadwal')),
                 ),
               ],
             ),

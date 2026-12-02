@@ -19,6 +19,7 @@ import 'shift.dart';
 import 'shift_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 typedef ShiftTotals = ({
   int cash,
@@ -77,7 +78,7 @@ class ShiftPage extends ConsumerStatefulWidget {
 
 class _ShiftPageState extends ConsumerState<ShiftPage> {
   final _opening = TextEditingController();
-  static final _fmt = DateFormat('d MMM HH:mm');
+  static DateFormat get _fmt => DateFormat('d MMM HH:mm');
 
   String _t(int ms) => _fmt.format(DateTime.fromMillisecondsSinceEpoch(ms));
 
@@ -98,7 +99,7 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
             cashierId: user.uid,
             cashierName: user.name,
             openedAt: DateTime.now().millisecondsSinceEpoch,
-            openingCash: int.tryParse(_opening.text) ?? 0,
+            openingCash: parseRupiah(_opening.text),
           ),
         );
     _opening.clear();
@@ -115,11 +116,11 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) {
-          final v = int.tryParse(c.text);
+          final v = c.text.trim().isEmpty ? null : parseRupiah(c.text);
           final diff = v == null ? 0 : v - expected;
           return AlertDialog(
-            title: const Text('Tutup shift'),
-            content: SingleChildScrollView(
+            title: Text(tr('Tutup shift')),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
               child: SizedBox(
                 width: 360,
@@ -136,7 +137,7 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
                       child: Column(
                         children: [
                           Text(
-                            'Kas seharusnya',
+                            tr('Kas seharusnya'),
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 12.5,
                               color: AppColors.muted,
@@ -158,9 +159,10 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
                       controller: c,
                       autofocus: true,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Uang fisik di laci',
-                        prefixText: 'Rp ',
+                      inputFormatters: const [ThousandsInputFormatter()],
+                      decoration: InputDecoration(
+                        labelText: tr('Uang fisik di laci'),
+                        prefixText: tr('Rp '),
                       ),
                       onChanged: (_) => setS(() {}),
                     ),
@@ -179,7 +181,7 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
                         child: Row(
                           children: [
                             Text(
-                              diff == 0 ? 'Pas' : (diff < 0 ? 'Kurang' : 'Lebih'),
+                              diff == 0 ? tr('Pas') : (diff < 0 ? tr('Kurang') : tr('Lebih')),
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
@@ -200,15 +202,15 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
                   ],
                 ),
               ),
-            ),
+            )),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Batal'),
+                child: Text(tr('Batal')),
               ),
               FilledButton(
                 onPressed: v == null ? null : () => Navigator.pop(ctx, v),
-                child: const Text('Tutup shift'),
+                child: Text(tr('Tutup shift')),
               ),
             ],
           );
@@ -254,9 +256,9 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
 
     final main = shift == null ? _openCard() : _activeCard(shift, orders);
     final historyCard = SectionCard(
-      title: 'Riwayat shift',
+      title: tr('Riwayat shift'),
       child: history.isEmpty
-          ? const EmptyState(icon: Icons.history, title: 'Belum ada riwayat')
+          ? EmptyState(icon: Icons.history, title: tr('Belum ada riwayat'))
           : Theme(
               data: Theme.of(
                 context,
@@ -269,12 +271,12 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Kas & Shift'),
+        title: Text(tr('Kas & Shift')),
         pageActions: [
           PageAction(
             icon: Icons.print_outlined,
-            label: 'Printer & struk',
-            shortLabel: 'Printer',
+            label: tr('Printer & struk'),
+            shortLabel: tr('Printer'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const PrinterSettingsPage()),
@@ -306,8 +308,7 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Ada lebih dari satu shift terbuka di outlet ini (kemungkinan '
-                          'dibuka bersamaan saat offline). Tutup satu per satu, mulai dari yang tertua.',
+                          tr('Ada lebih dari satu shift terbuka di outlet ini (kemungkinan dibuka bersamaan saat offline). Tutup satu per satu, mulai dari yang tertua.'),
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13,
                             color: AppColors.primary,
@@ -372,31 +373,31 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
           style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
         ),
         trailing: d == 0
-            ? const StatusPill('Pas', tone: Tone.success)
+            ? StatusPill(tr('Pas'), tone: Tone.success)
             : d < 0
-            ? StatusPill('Kurang ${rupiah.format(-d)}', tone: Tone.danger)
-            : StatusPill('Lebih ${rupiah.format(d)}', tone: Tone.warning),
+            ? StatusPill(tr('Kurang {0}', [rupiah.format(-d)]), tone: Tone.danger)
+            : StatusPill(tr('Lebih {0}', [rupiah.format(d)]), tone: Tone.warning),
         children: [
-          KvRow('Dibuka', _t(s.openedAt)),
-          if (s.closedAt != null) KvRow('Ditutup', _t(s.closedAt!)),
-          KvRow('Modal awal', rupiah.format(s.openingCash)),
-          KvRow('Penjualan tunai', rupiah.format(t.cash)),
-          KvRow('Penjualan non-tunai', rupiah.format(t.other)),
+          KvRow(tr('Dibuka'), _t(s.openedAt)),
+          if (s.closedAt != null) KvRow(tr('Ditutup'), _t(s.closedAt!)),
+          KvRow(tr('Modal awal'), rupiah.format(s.openingCash)),
+          KvRow(tr('Penjualan tunai'), rupiah.format(t.cash)),
+          KvRow(tr('Penjualan non-tunai'), rupiah.format(t.other)),
           ..._methodRows(t.byMethod),
-          KvRow('Total penjualan', rupiah.format(t.cash + t.other), bold: true),
+          KvRow(tr('Total penjualan'), rupiah.format(t.cash + t.other), bold: true),
           if (t.refundCash + t.refundOther > 0)
             KvRow(
-              'Refund',
+              tr('Refund'),
               '-${rupiah.format(t.refundCash + t.refundOther)}',
               color: AppColors.danger,
             ),
           if ((s.cashExpense ?? 0) > 0)
-            KvRow('Pengeluaran kas', '-${rupiah.format(s.cashExpense!)}'),
-          KvRow('Jumlah order', '${t.count}'),
+            KvRow(tr('Pengeluaran kas'), '-${rupiah.format(s.cashExpense!)}'),
+          KvRow(tr('Jumlah order'), '${t.count}'),
           const Divider(height: 20),
-          KvRow('Kas seharusnya', rupiah.format(s.expectedCash ?? 0)),
-          KvRow('Uang fisik', rupiah.format(s.closingCash ?? 0)),
-          KvRow('Selisih', rupiah.format(d), bold: true),
+          KvRow(tr('Kas seharusnya'), rupiah.format(s.expectedCash ?? 0)),
+          KvRow(tr('Uang fisik'), rupiah.format(s.closingCash ?? 0)),
+          KvRow(tr('Selisih'), rupiah.format(d), bold: true),
         ],
       ),
     );
@@ -431,14 +432,14 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Belum ada shift aktif',
+                    tr('Belum ada shift aktif'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    'Buka shift untuk mulai menerima pembayaran',
+                    tr('Buka shift untuk mulai menerima pembayaran'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       color: AppColors.muted,
@@ -453,16 +454,17 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
         TextField(
           controller: _opening,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Modal awal laci (Rp)',
-            prefixText: 'Rp ',
+          inputFormatters: const [ThousandsInputFormatter()],
+          decoration: InputDecoration(
+            labelText: tr('Modal awal laci (Rp)'),
+            prefixText: tr('Rp '),
           ),
         ),
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _open,
           icon: const Icon(Icons.lock_open_rounded),
-          label: const Text('Buka shift'),
+          label: Text(tr('Buka shift')),
         ),
       ],
     ),
@@ -490,7 +492,7 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
         children: [
           Row(
             children: [
-              const StatusPill('Shift aktif', tone: Tone.success),
+              StatusPill(tr('Shift aktif'), tone: Tone.success),
               const Spacer(),
               Flexible(
                 child: Text(
@@ -514,7 +516,7 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
             child: Column(
               children: [
                 Text(
-                  'Kas seharusnya',
+                  tr('Kas seharusnya'),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     color: AppColors.muted,
@@ -533,24 +535,24 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
             ),
           ),
           const SizedBox(height: 12),
-          KvRow('Modal awal', rupiah.format(s.openingCash)),
-          KvRow('Penjualan tunai', rupiah.format(t.cash)),
-          KvRow('Penjualan non-tunai', rupiah.format(t.other)),
+          KvRow(tr('Modal awal'), rupiah.format(s.openingCash)),
+          KvRow(tr('Penjualan tunai'), rupiah.format(t.cash)),
+          KvRow(tr('Penjualan non-tunai'), rupiah.format(t.other)),
           ..._methodRows(t.byMethod),
           if (t.refundCash + t.refundOther > 0)
             KvRow(
-              'Refund',
+              tr('Refund'),
               '-${rupiah.format(t.refundCash + t.refundOther)}',
               color: AppColors.danger,
             ),
-          if (out > 0) KvRow('Pengeluaran kas', '-${rupiah.format(out)}'),
-          KvRow('Jumlah order', '${t.count}'),
+          if (out > 0) KvRow(tr('Pengeluaran kas'), '-${rupiah.format(out)}'),
+          KvRow(tr('Jumlah order'), '${t.count}'),
           const SizedBox(height: 14),
           if (ref.watch(appUserProvider).value?.can('expenses.create') ?? false) ...[
             OutlinedButton.icon(
               onPressed: () => showExpenseDialog(context, ref, drawerOnly: true),
               icon: const Icon(Icons.payments_outlined),
-              label: const Text('Catat pengeluaran kas'),
+              label: Text(tr('Catat pengeluaran kas')),
             ),
             const SizedBox(height: 8),
           ],
@@ -558,13 +560,13 @@ class _ShiftPageState extends ConsumerState<ShiftPage> {
             style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
             onPressed: canClose ? () => _close(s, expected, t, out) : null,
             icon: const Icon(Icons.lock_outline_rounded),
-            label: const Text('Tutup shift & hitung uang'),
+            label: Text(tr('Tutup shift & hitung uang')),
           ),
           if (!canClose)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Hanya ${s.cashierName} (pembuka shift) atau manager yang dapat menutup shift ini.',
+                tr('Hanya {0} (pembuka shift) atau manager yang dapat menutup shift ini.', [s.cashierName]),
                 style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
               ),
             ),

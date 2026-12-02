@@ -10,6 +10,7 @@ import 'role_models.dart';
 import 'role_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 final _keyRe = RegExp(r'^[a-z][a-z0-9_]{1,19}$');
 
@@ -121,7 +122,7 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -168,9 +169,9 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
 
   Future<void> _reset() async {
     final ok = await _confirm(
-      'Kembalikan ke template?',
-      'Nama, deskripsi, dan seluruh izin role ini dikembalikan ke template aplikasi.',
-      'Kembalikan',
+      tr('Kembalikan ke template?'),
+      tr('Nama, deskripsi, dan seluruh izin role ini dikembalikan ke template aplikasi.'),
+      tr('Kembalikan'),
     );
     if (ok)
       await _run(
@@ -184,23 +185,22 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
       await showAppDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Role masih dipakai'),
+          title: Text(tr('Role masih dipakai')),
           content: Text(
-            'Role "${r.name}" dipakai ${r.userCount} pengguna. Pindahkan mereka ke role lain '
-            'di Data Master → Pengguna, lalu hapus role ini.',
+            tr('Role "{0}" dipakai {1} pengguna. Pindahkan mereka ke role lain di Data Master → Pengguna, lalu hapus role ini.', [r.name, r.userCount]),
           ),
           actions: [
-            FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Mengerti')),
+            FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Mengerti'))),
           ],
         ),
       );
       return;
     }
     final ok = await _confirm(
-      'Hapus role?',
-      'Role "${r.name}" dihapus permanen dan tidak bisa dipilih lagi untuk pengguna. '
-          '${r.isSystem ? 'Role bawaan ini bisa dibuat lagi kapan saja dari template di form Role baru.' : ''}',
-      'Hapus',
+      tr('Hapus role?'),
+      tr('Role "{0}" dihapus permanen dan tidak bisa dipilih lagi untuk pengguna.', [localRoleName(r.key, r.name)]) +
+          (r.isSystem ? ' ${tr('Role bawaan ini bisa dibuat lagi kapan saja dari template di form Role baru.')}' : ''),
+      tr('Hapus'),
     );
     if (ok)
       await _run(
@@ -217,21 +217,21 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
     final fromTemplate = role != null && templates.any((t) => t.key == role.key);
     return Scaffold(
       appBar: RmsAppBar(
-        title: Text(_isNew ? 'Role baru' : role!.name),
+        title: Text(_isNew ? tr('Role baru') : role!.name),
         // dulu menu titik-tiga tersembunyi; kini tombol berlabel
         pageActions: [
           if (!_isNew && !_readOnly && fromTemplate)
             PageAction(
               icon: Icons.restart_alt_rounded,
-              label: 'Kembalikan ke template',
-              shortLabel: 'Reset',
+              label: tr('Kembalikan ke template'),
+              shortLabel: tr('Reset'),
               onPressed: _reset,
             ),
           if (!_isNew && !_readOnly)
             PageAction(
               icon: Icons.delete_outline_rounded,
-              label: 'Hapus role',
-              shortLabel: 'Hapus',
+              label: tr('Hapus role'),
+              shortLabel: tr('Hapus'),
               destructive: true,
               onPressed: _delete,
             ),
@@ -239,20 +239,16 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
       ),
       bottomNavigationBar: _readOnly
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton(
+          : BottomActionBar(
+              children: [
+                FilledButton.icon(
                   onPressed: (_valid && !_saving) ? _save : null,
-                  child: _saving
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Simpan'),
+                  icon: _saving
+                      ? const SizedBox(width: 16, height: 16, child: AppLoader(size: 16, onDark: true))
+                      : const Icon(Icons.save_outlined),
+                  label: Text(_saving ? tr('Menyimpan…') : tr('Simpan')),
                 ),
-              ),
+              ],
             ),
       body: Center(
         child: ConstrainedBox(
@@ -261,10 +257,10 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
             padding: const EdgeInsets.all(16),
             children: [
               if (_readOnly)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 12),
                   child: StatusPill(
-                    'Owner selalu punya akses penuh dan tidak bisa diubah',
+                    tr('Owner selalu punya akses penuh dan tidak bisa diubah'),
                     tone: Tone.success,
                   ),
                 ),
@@ -273,13 +269,13 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                 const SizedBox(height: 16),
               ],
               SectionCard(
-                title: 'Informasi role',
+                title: tr('Informasi role'),
                 child: Column(
                   children: [
                     TextField(
                       controller: _name,
                       enabled: !_readOnly,
-                      decoration: const InputDecoration(labelText: 'Nama role'),
+                      decoration: InputDecoration(labelText: tr('Nama role')),
                       onChanged: (v) => setState(() {
                         if (_isNew && !_keyTouched)
                           _key.text = slugifyRoleKey(v);
@@ -291,15 +287,15 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                       enabled: _isNew,
                       autocorrect: false,
                       decoration: InputDecoration(
-                        labelText: 'Kode role',
+                        labelText: tr('Kode role'),
                         helperText: _isNew
-                            ? 'Huruf kecil/angka/_ , 2-20 karakter. Tidak bisa diubah lagi.'
+                            ? tr('Huruf kecil/angka/_ , 2-20 karakter. Tidak bisa diubah lagi.')
                             : null,
                         errorText:
                             _isNew &&
                                 _key.text.isNotEmpty &&
                                 !_keyRe.hasMatch(_key.text)
-                            ? 'Format kode tidak valid'
+                            ? tr('Format kode tidak valid')
                             : null,
                       ),
                       onChanged: (_) => setState(() => _keyTouched = true),
@@ -308,13 +304,13 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                     TextField(
                       controller: _desc,
                       enabled: !_readOnly,
-                      decoration: const InputDecoration(labelText: 'Deskripsi'),
+                      decoration: InputDecoration(labelText: tr('Deskripsi')),
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Dikelola manager outlet'),
-                      subtitle: const Text(
-                        'Manager boleh membuat dan mengubah akun dengan role ini.',
+                      title: Text(tr('Dikelola manager outlet')),
+                      subtitle: Text(
+                        tr('Manager boleh membuat dan mengubah akun dengan role ini.'),
                       ),
                       value: _isStaff,
                       onChanged: _readOnly
@@ -329,20 +325,19 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Hak akses',
+                      tr('Hak akses'),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  StatusPill('${_perms.length} izin aktif', tone: Tone.info),
+                  StatusPill(tr('{0} izin aktif', [_perms.length]), tone: Tone.info),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
-                'Buka tiap fitur lalu centang aksi yang boleh dilakukan role ini. Setiap aksi ada '
-                'penjelasan singkatnya. Perubahan berlaku di perangkat pengguna dalam sekitar 1 menit.',
+                tr('Buka tiap fitur lalu centang aksi yang boleh dilakukan role ini. Setiap aksi ada penjelasan singkatnya. Perubahan berlaku di perangkat pengguna dalam sekitar 1 menit.'),
                 style: TextStyle(color: AppColors.muted, fontSize: 12.5),
               ),
               const SizedBox(height: 10),
@@ -365,8 +360,7 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Bingung memilih? Baca panduan hak akses, termasuk beda '
-                            '"Menyetujui tingkat 1" dan "Menyetujui akhir".',
+                            tr('Bingung memilih? Baca panduan hak akses, termasuk beda "Menyetujui tingkat 1" dan "Menyetujui akhir".'),
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 13,
                               height: 1.4,
@@ -458,13 +452,12 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Pilih template hak akses',
+          tr('Pilih template hak akses'),
           style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 4),
         Text(
-          'Isi otomatis dari template, atau pilih Custom untuk mengatur sendiri. '
-          'Centang dari template tetap bisa diubah sebelum disimpan.',
+          tr('Isi otomatis dari template, atau pilih Custom untuk mengatur sendiri. Centang dari template tetap bisa diubah sebelum disimpan.'),
           style: TextStyle(color: AppColors.muted, fontSize: 12.5),
         ),
         const SizedBox(height: 10),
@@ -474,8 +467,8 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
             scrollDirection: Axis.horizontal,
             children: [
               option(
-                label: 'Custom',
-                sub: 'Kosong, atur izin sendiri',
+                label: tr('Custom'),
+                sub: tr('Kosong, atur izin sendiri'),
                 icon: Icons.tune_rounded,
                 selected: _template == null,
                 onTap: () => _applyTemplate(null, existing),
@@ -484,7 +477,7 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                 const SizedBox(width: 10),
                 option(
                   label: t.name,
-                  sub: '${t.permissions.length} izin · ${t.description}',
+                  sub: tr('{0} izin · {1}', [t.permissions.length, t.description]),
                   selected: _template == t.key,
                   onTap: () => _applyTemplate(t, existing),
                 ),
@@ -546,7 +539,7 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              f.description.isEmpty ? '$on dari ${f.actions.length} aksi aktif' : f.description,
+              f.description.isEmpty ? tr('{0} dari {1} aksi aktif', [on, f.actions.length]) : f.description,
               style: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.4, color: AppColors.muted),
             ),
           ),
@@ -557,7 +550,7 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
               if (!_readOnly)
                 TextButton(
                   onPressed: () => _toggleAll(f, !all),
-                  child: Text(all ? 'Kosongkan' : 'Semua'),
+                  child: Text(all ? tr('Kosongkan') : tr('Semua')),
                 ),
             ],
           ),

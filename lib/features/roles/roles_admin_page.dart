@@ -10,6 +10,7 @@ import 'role_models.dart';
 import 'role_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Master data role (hanya owner). Daftar role + jumlah pengguna dan izinnya.
 class RolesAdminPage extends ConsumerWidget {
@@ -24,11 +25,11 @@ class RolesAdminPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final roles = ref.watch(rolesProvider);
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Master role')),
+      appBar: RmsAppBar(title: Text(tr('Master role'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _open(context, null),
         icon: const Icon(Icons.add),
-        label: const Text('Role baru'),
+        label: Text(tr('Role baru')),
       ),
       body: roles.when(
         loading: () => const SkeletonList(),
@@ -86,7 +87,7 @@ class _RoleCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      role.name,
+                      localRoleName(role.key, role.name), // nama bawaan diterjemahkan; DB tetap
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
@@ -94,7 +95,7 @@ class _RoleCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${role.key} • ${role.userCount} pengguna',
+                      tr('{0} • {1} pengguna', [role.key, role.userCount]),
                       style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 12.5,
@@ -106,16 +107,16 @@ class _RoleCard extends StatelessWidget {
                       runSpacing: 4,
                       children: [
                         StatusPill(
-                          role.isSystem ? 'Bawaan' : 'Kustom',
+                          role.isSystem ? tr('Bawaan') : tr('Kustom'),
                           tone: role.isSystem ? Tone.neutral : Tone.info,
                         ),
                         StatusPill(
                           role.locked
-                              ? 'Akses penuh'
-                              : '${role.permissions.length} izin',
+                              ? tr('Akses penuh')
+                              : tr('{0} izin', [role.permissions.length]),
                           tone: role.locked ? Tone.success : Tone.neutral,
                         ),
-                        if (role.isStaff) const StatusPill('Dikelola manager'),
+                        if (role.isStaff) StatusPill(tr('Dikelola manager')),
                       ],
                     ),
                   ],

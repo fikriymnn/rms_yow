@@ -9,6 +9,7 @@ import 'recipes_tab.dart';
 import 'stock_history_page.dart';
 import 'stock_tab.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class InventoryPage extends ConsumerWidget {
   const InventoryPage({super.key});
@@ -26,13 +27,13 @@ class InventoryPage extends ConsumerWidget {
       child: Scaffold(
         appBar: RmsAppBar(
           // sama dengan nama menu di navigasi agar tidak membingungkan
-          title: const Text('Stok'),
+          title: Text(tr('Stok')),
           // tombol berlabel (bukan ikon saja) agar mudah ditemukan pengguna baru
           pageActions: [
             if (user?.can('stock.read') ?? false)
               PageAction(
                 icon: Icons.shopping_cart_outlined,
-                label: 'Belanja',
+                label: tr('Belanja'),
                 primary: true,
                 onPressed: () => Navigator.push(
                   context,
@@ -41,8 +42,8 @@ class InventoryPage extends ConsumerWidget {
               ),
             PageAction(
               icon: Icons.history_rounded,
-              label: 'Riwayat stok',
-              shortLabel: 'Riwayat',
+              label: tr('Riwayat stok'),
+              shortLabel: tr('Riwayat'),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const StockHistoryPage()),
@@ -51,8 +52,8 @@ class InventoryPage extends ConsumerWidget {
             if (showPurchasing)
               PageAction(
                 icon: Icons.local_shipping_outlined,
-                label: 'Pembelian (PO)',
-                shortLabel: 'Pembelian',
+                label: tr('Pembelian (PO)'),
+                shortLabel: tr('Pembelian'),
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const PurchasingPage()),
@@ -61,9 +62,9 @@ class InventoryPage extends ConsumerWidget {
           ],
           bottom: TabBar(
             tabs: [
-              const Tab(text: 'Stok'),
-              const Tab(text: 'Bahan'),
-              if (showRecipes) const Tab(text: 'Resep'),
+              Tab(text: tr('Stok')),
+              Tab(text: tr('Bahan')),
+              if (showRecipes) Tab(text: tr('Resep')),
             ],
           ),
         ),

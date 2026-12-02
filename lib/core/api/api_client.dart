@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+
+import '../l10n/l10n.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/auth_providers.dart';
@@ -56,7 +58,8 @@ class ApiClient {
     options: Options(
       method: method,
       responseType: responseType,
-      headers: {'Authorization': 'Bearer ${s.accessToken}'},
+      // server menerjemahkan pesan error / notifikasi sesuai bahasa perangkat
+      headers: {'Authorization': 'Bearer ${s.accessToken}', 'Accept-Language': currentLang.name},
     ),
   );
 

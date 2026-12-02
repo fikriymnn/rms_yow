@@ -10,6 +10,7 @@ import '../../core/ui/ui_kit.dart';
 import 'auth_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class OutletPickerPage extends ConsumerStatefulWidget {
   const OutletPickerPage({super.key, this.canPop = false});
@@ -40,13 +41,13 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
 
   /// Owner bisa membuat outlet langsung dari sini (penting: /docs dimatikan di produksi).
   Future<void> _create() async {
-    final r = await formDialog(context, 'Outlet baru', [
-      'Nama outlet',
-      'Alamat',
-    ], okLabel: 'Buat');
+    final r = await formDialog(context, tr('Outlet baru'), [
+      tr('Nama outlet'),
+      tr('Alamat'),
+    ], okLabel: tr('Buat'));
     if (r == null) return;
     if (r[0].trim().isEmpty) {
-      _toast('Nama outlet wajib diisi');
+      _toast(tr('Nama outlet wajib diisi'));
       return;
     }
     try {
@@ -63,7 +64,7 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
             },
           );
       _reload();
-      _toast('Outlet dibuat. Atur lokasinya di Akun → Kelola outlet.');
+      _toast(tr('Outlet dibuat. Atur lokasinya di Akun → Kelola outlet.'));
     } catch (e) {
       _toast(errorText(e));
     }
@@ -127,9 +128,9 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
                       runSpacing: 4,
                       children: [
                         if (active)
-                          const StatusPill('Aktif', tone: Tone.success),
+                          StatusPill(tr('Aktif'), tone: Tone.success),
                         StatusPill(
-                          hasLoc ? 'Lokasi diatur' : 'Lokasi belum diatur',
+                          hasLoc ? tr('Lokasi diatur') : tr('Lokasi belum diatur'),
                           tone: hasLoc ? Tone.neutral : Tone.warning,
                         ),
                       ],
@@ -151,11 +152,11 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
     final name = ref.watch(sessionProvider).value?.user.name ?? '';
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Pilih outlet'),
+        title: Text(tr('Pilih outlet')),
         pageActions: [
           if (!widget.canPop) PageAction(
             icon: Icons.logout,
-            label: 'Keluar',
+            label: tr('Keluar'),
             onPressed: () => ref.read(sessionProvider.notifier).logout(),
           ),
         ],
@@ -163,7 +164,7 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
         icon: const Icon(Icons.add_business_outlined),
-        label: const Text('Tambah outlet'),
+        label: Text(tr('Tambah outlet')),
       ),
       body: FutureBuilder<List<OutletInfo>>(
         future: _future,
@@ -185,13 +186,13 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Gagal memuat outlet: ${errorText(snap.error!)}',
+                      tr('Gagal memuat outlet: {0}', [errorText(snap.error!)]),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: _reload,
-                      child: const Text('Coba lagi'),
+                      child: Text(tr('Coba lagi')),
                     ),
                   ],
                 ),
@@ -206,17 +207,17 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const EmptyState(
+                    EmptyState(
                       icon: Icons.storefront_outlined,
-                      title: 'Belum ada outlet',
+                      title: tr('Belum ada outlet'),
                       message:
-                          'Buat outlet pertama untuk mulai memakai aplikasi.',
+                          tr('Buat outlet pertama untuk mulai memakai aplikasi.'),
                     ),
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       onPressed: _create,
                       icon: const Icon(Icons.add_business_outlined),
-                      label: const Text('Buat outlet'),
+                      label: Text(tr('Buat outlet')),
                     ),
                   ],
                 ),
@@ -240,7 +241,7 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      name.isEmpty ? 'Selamat datang' : 'Halo, $name',
+                      name.isEmpty ? tr('Selamat datang') : tr('Halo, {0}', [name]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
@@ -249,7 +250,7 @@ class _OutletPickerPageState extends ConsumerState<OutletPickerPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Pilih outlet yang ingin Anda kelola. Anda bisa menggantinya kapan saja di menu Akun.',
+                      tr('Pilih outlet yang ingin Anda kelola. Anda bisa menggantinya kapan saja di menu Akun.'),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         color: Colors.white70,

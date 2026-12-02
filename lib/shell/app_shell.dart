@@ -8,6 +8,7 @@ import '../core/theme/app_colors.dart';
 import '../core/ui/motion.dart';
 import '../features/auth/auth_providers.dart';
 import 'app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ShellItem {
   const ShellItem({
@@ -179,7 +180,7 @@ class _OfflineBar extends StatelessWidget {
         const SizedBox(width: 8),
         Flexible(
           child: Text(
-            'Offline. Perubahan disimpan di perangkat dan dikirim saat tersambung.',
+            tr('Offline. Perubahan disimpan di perangkat dan dikirim saat tersambung.'),
             textAlign: TextAlign.center,
             style: _jk(12, FontWeight.w600, const Color(0xFFE9E4DD)),
           ),
@@ -252,7 +253,7 @@ class _PhoneShell extends StatelessWidget {
                   Expanded(
                     child: _BarItem(
                       icon: Icons.grid_view_rounded,
-                      label: inMore ? items[selectedIndex].label : 'Lainnya',
+                      label: inMore ? items[selectedIndex].label : tr('Lainnya'),
                       badge: moreBadge,
                       selected: inMore,
                       onTap: () => _openMore(context, more),
@@ -339,7 +340,7 @@ class _MoreSheet extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
                 child: Text(
-                  g.key.toUpperCase(),
+                  tr(g.key).toUpperCase(),
                   style: _jk(11.5, FontWeight.w800, AppColors.muted, ls: 1.1),
                 ),
               ),
@@ -399,10 +400,10 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (sync) {
-      SyncState.idle => ('Tersinkron', AppColors.sageOnInk),
-      SyncState.syncing => ('Menyinkronkan…', const Color(0xFFE8C77A)),
+      SyncState.idle => (tr('Tersinkron'), AppColors.sageOnInk),
+      SyncState.syncing => (tr('Menyinkronkan…'), const Color(0xFFE8C77A)),
       SyncState.offline => ('Offline', const Color(0xFFE59AA6)),
-      SyncState.error => ('Gagal sinkron', const Color(0xFFE59AA6)),
+      SyncState.error => (tr('Gagal sinkron'), const Color(0xFFE59AA6)),
     };
     final open = onOpenAccount;
     return Container(
@@ -457,7 +458,7 @@ class _ProfileCard extends StatelessWidget {
                   dot: color,
                   label: label,
                   trailing: Icons.refresh_rounded,
-                  tooltip: 'Ketuk untuk sinkron sekarang',
+                  tooltip: tr('Ketuk untuk sinkron sekarang'),
                   onTap: onSync,
                 ),
               ),
@@ -466,7 +467,7 @@ class _ProfileCard extends StatelessWidget {
                 Expanded(
                   child: _InkPill(
                     icon: Icons.person_outline_rounded,
-                    label: 'Akun saya',
+                    label: tr('Akun saya'),
                     trailing: Icons.chevron_right_rounded,
                     highlighted: accountSelected,
                     onTap: open,
@@ -735,7 +736,7 @@ class _Sidebar extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(24, last == null ? 4 : 20, 24, 8),
               child: Text(
-                it.group.toUpperCase(),
+                tr(it.group).toUpperCase(),
                 style: _jk(11, FontWeight.w800, const Color(0xFF7D7670), ls: 1.3),
               ),
             ),
@@ -776,10 +777,10 @@ class _Sidebar extends ConsumerWidget {
 
   Widget _syncTile(WidgetRef ref, SyncState s) {
     final (label, color, live) = switch (s) {
-      SyncState.idle => ('Tersinkron', AppColors.sageOnInk, false),
-      SyncState.syncing => ('Menyinkronkan…', const Color(0xFFE8C77A), true),
+      SyncState.idle => (tr('Tersinkron'), AppColors.sageOnInk, false),
+      SyncState.syncing => (tr('Menyinkronkan…'), const Color(0xFFE8C77A), true),
       SyncState.offline => ('Offline', const Color(0xFFE59AA6), false),
-      SyncState.error => ('Gagal sinkron', const Color(0xFFE59AA6), false),
+      SyncState.error => (tr('Gagal sinkron'), const Color(0xFFE59AA6), false),
     };
     void sync() => ref.read(syncControllerProvider.notifier).syncNow();
     final dot = live
@@ -796,7 +797,7 @@ class _Sidebar extends ConsumerWidget {
             ),
           );
     return Tooltip(
-      message: '$label (ketuk untuk sinkron)',
+      message: tr('{0} (ketuk untuk sinkron)', [label]),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: sync,
@@ -858,7 +859,7 @@ class _Sidebar extends ConsumerWidget {
             children: [
               Icon(Icons.logout_rounded, size: 18, color: AppColors.primary),
               SizedBox(width: 10),
-              Text('Keluar'),
+              Text(tr('Keluar')),
             ],
           ),
         ),
@@ -926,7 +927,7 @@ class _Brand extends StatelessWidget {
                 ),
               ),
               Text(
-                subtitle ?? 'Restaurant Management',
+                subtitle ?? tr('Restaurant Management'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: _jk(12, FontWeight.w500, AppColors.onInkMuted),

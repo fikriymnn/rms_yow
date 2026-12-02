@@ -1,26 +1,27 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
 String durationText(int minutes) =>
     '${minutes ~/ 60}j ${(minutes % 60).toString().padLeft(2, '0')}m';
 
 String minText(int m) {
-  if (m < 60) return '$m menit';
+  if (m < 60) return tr('{0} menit', [m]);
   final h = m ~/ 60;
   final r = m % 60;
-  return r == 0 ? '$h jam' : '$h jam $r menit';
+  return r == 0 ? tr('{0} jam', [h]) : tr('{0} jam {1} menit', [h, r]);
 }
 
 /// Ketepatan waktu satu catatan (null = outlet belum punya jadwal hari itu).
 String? punctualityText(AttendanceRecord r, {required bool out}) {
   if (!out) {
     return switch (r.inStatus) {
-      'late' => 'Terlambat ${minText(r.lateMin)}',
-      'on_time' => 'Tepat waktu',
+      'late' => tr('Terlambat {0}', [minText(r.lateMin)]),
+      'on_time' => tr('Tepat waktu'),
       _ => null,
     };
   }
   return switch (r.outStatus) {
-    'early' => 'Pulang lebih awal ${minText(r.earlyOutMin)}',
-    'overtime' => 'Lembur ${minText(r.overtimeMin)}',
-    'on_time' => 'Tepat waktu',
+    'early' => tr('Pulang lebih awal {0}', [minText(r.earlyOutMin)]),
+    'overtime' => tr('Lembur {0}', [minText(r.overtimeMin)]),
+    'on_time' => tr('Tepat waktu'),
     _ => null,
   };
 }
@@ -67,9 +68,9 @@ class AttendanceRecord {
   List<String> get anomalyLabels => [
     for (final a in anomalies)
       switch (a) {
-        'early_in' => 'Masuk jauh sebelum jadwal',
-        'early_out' => 'Pulang sebelum jam kerja selesai',
-        'long_after' => 'Pulang jauh melewati jadwal',
+        'early_in' => tr('Masuk jauh sebelum jadwal'),
+        'early_out' => tr('Pulang sebelum jam kerja selesai'),
+        'long_after' => tr('Pulang jauh melewati jadwal'),
         _ => a,
       },
   ];

@@ -11,6 +11,7 @@ import 'payroll_models.dart';
 import 'payslip_view.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Slip gaji milik karyawan sendiri (hanya yang sudah diterbitkan).
 class MyPayslipsPage extends ConsumerStatefulWidget {
@@ -30,20 +31,20 @@ class _MyPayslipsPageState extends ConsumerState<MyPayslipsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Slip gaji')),
+      appBar: RmsAppBar(title: Text(tr('Slip gaji'))),
       body: FutureBuilder<List<Payslip>>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
-            return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+            return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
           }
           final list = snap.data;
           if (list == null) return const Center(child: AppLoader());
           if (list.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.receipt_long_outlined,
-              title: 'Belum ada slip gaji',
-              message: 'Slip gaji muncul di sini setelah diterbitkan oleh owner atau manager.',
+              title: tr('Belum ada slip gaji'),
+              message: tr('Slip gaji muncul di sini setelah diterbitkan oleh owner atau manager.'),
             );
           }
           return ListView.separated(
@@ -84,12 +85,12 @@ class _SlipPage extends StatelessWidget {
     final period = periodText(slip.periodStart, slip.periodEnd);
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Slip gaji'),
+        title: Text(tr('Slip gaji')),
         pageActions: [
           PageAction(
             icon: Icons.ios_share,
-            label: 'Bagikan PDF',
-            shortLabel: 'Bagikan',
+            label: tr('Bagikan PDF'),
+            shortLabel: tr('Bagikan'),
             onPressed: () => sharePayslipPdf(slip, period: period, outlet: slip.outletName),
           ),
         ],

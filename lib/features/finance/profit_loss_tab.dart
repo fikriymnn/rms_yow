@@ -17,6 +17,7 @@ import '../orders/order_providers.dart';
 import 'expense.dart';
 import 'finance_providers.dart';
 import 'profit_loss.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ProfitLossTab extends ConsumerStatefulWidget {
   const ProfitLossTab({super.key});
@@ -25,7 +26,7 @@ class ProfitLossTab extends ConsumerStatefulWidget {
 }
 
 class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
-  static final _fmt = DateFormat('d MMM yyyy');
+  static DateFormat get _fmt => DateFormat('d MMM yyyy');
 
   static DateTimeRange _today() {
     final n = DateTime.now();
@@ -84,12 +85,15 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
     final moves = movesAsync.value ?? <StockMove>[];
     final avg = ref.watch(avgCostProvider);
     final expenses = ref.watch(expensesProvider).value ?? <Expense>[];
+    final iso = DateFormat('yyyy-MM-dd');
+    final payrollAsync = ref.watch(payrollCostProvider((iso.format(_range.start), iso.format(_range.end))));
 
     final p = computeProfitLoss(
       orders: orders,
       moves: moves,
       avgCost: avg,
       expenses: expenses,
+      payroll: payrollAsync.value ?? 0,
       start: start,
       end: end,
     );
@@ -120,7 +124,7 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
           Row(
             children: [
               Text(
-                'Laba bersih',
+                tr('Laba bersih'),
                 style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: Colors.white70),
               ),
               const Spacer(),
@@ -135,7 +139,7 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    'Margin $netMargin%',
+                    tr('Margin {0}%', [netMargin]),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -162,7 +166,7 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
           ),
           const SizedBox(height: 4),
           Text(
-            '${_fmt.format(_range.start)} – ${_fmt.format(_range.end)} • ${p.orderCount} order',
+            tr('{0} – {1} • {2} order', [_fmt.format(_range.start), _fmt.format(_range.end), p.orderCount]),
             style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: Colors.white54),
           ),
         ],
@@ -173,25 +177,25 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
       children: [
         StatTile(
           icon: Icons.payments_outlined,
-          label: 'Penjualan bersih',
+          label: tr('Penjualan bersih'),
           value: rupiah.format(p.netRevenue),
         ),
         StatTile(
           icon: Icons.trending_up,
-          label: 'Laba kotor',
+          label: tr('Laba kotor'),
           value: rupiah.format(p.grossProfit),
-          caption: '${p.grossMarginPct.toStringAsFixed(1)}% dari penjualan',
+          caption: tr('{0}% dari penjualan', [p.grossMarginPct.toStringAsFixed(1).replaceAll('.', ',')]),
           tone: Tone.success,
         ),
         StatTile(
           icon: Icons.restaurant_outlined,
-          label: 'HPP (bahan terjual)',
+          label: tr('HPP (bahan terjual)'),
           value: rupiah.format(p.cogs),
           tone: Tone.warning,
         ),
         StatTile(
           icon: Icons.receipt_long_outlined,
-          label: 'Waste + biaya operasional',
+          label: tr('Waste + biaya operasional'),
           value: rupiah.format(p.shrink + p.opexTotal),
           tone: Tone.danger,
         ),
@@ -199,17 +203,17 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
     );
 
     final grossCard = SectionCard(
-      title: 'Laba kotor',
+      title: tr('Laba kotor'),
       child: Column(
         children: [
-          KvRow('Penjualan (sebelum pajak)', rupiah.format(p.revenue)),
+          KvRow(tr('Penjualan (sebelum pajak)'), rupiah.format(p.revenue)),
           if (p.refunds > 0)
-            KvRow('Refund', _neg(p.refunds), color: AppColors.danger),
-          KvRow('Penjualan bersih', rupiah.format(p.netRevenue), bold: true),
-          KvRow('HPP (bahan terjual)', _neg(p.cogs)),
+            KvRow(tr('Refund'), _neg(p.refunds), color: AppColors.danger),
+          KvRow(tr('Penjualan bersih'), rupiah.format(p.netRevenue), bold: true),
+          KvRow(tr('HPP (bahan terjual)'), _neg(p.cogs)),
           const Divider(height: 20),
           KvRow(
-            'Laba kotor (${p.grossMarginPct.toStringAsFixed(1)}%)',
+            tr('Laba kotor ({0}%)', [p.grossMarginPct.toStringAsFixed(1).replaceAll('.', ',')]),
             rupiah.format(p.grossProfit),
             bold: true,
             color: AppColors.success,
@@ -219,11 +223,11 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
     );
 
     final costCard = SectionCard(
-      title: 'Biaya dan laba bersih',
+      title: tr('Biaya dan laba bersih'),
       child: Column(
         children: [
-          KvRow('Waste & selisih stok', _neg(p.shrink)),
-          KvRow('Biaya operasional', _neg(p.opexTotal), bold: true),
+          KvRow(tr('Waste & selisih stok'), _neg(p.shrink)),
+          KvRow(tr('Biaya operasional'), _neg(p.opexTotal), bold: true),
           for (final e in opex)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 0, 4),
@@ -234,7 +238,7 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
                     children: [
                       Expanded(
                         child: Text(
-                          e.key,
+                          tr(e.key),
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 13,
                             color: AppColors.muted,
@@ -265,7 +269,7 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
             ),
           const Divider(height: 20),
           KvRow(
-            'Laba bersih',
+            tr('Laba bersih'),
             rupiah.format(profit),
             bold: true,
             color: positive ? AppColors.success : AppColors.danger,
@@ -287,8 +291,13 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Pajak (PB1) tidak dihitung sebagai pendapatan. HPP memakai harga beli '
-              'rata-rata saat ini. Biaya dicatat sesuai tanggal input (basis kas).',
+              [
+                tr('Pajak (PB1) tidak dihitung sebagai pendapatan. HPP memakai harga beli rata-rata saat ini. Biaya dicatat sesuai tanggal input (basis kas).'),
+                if (payrollAsync.hasValue && payrollAsync.value != null)
+                  tr('Gaji karyawan diambil dari slip gaji yang sudah diterbitkan (periode berakhir di rentang ini).'),
+                if (payrollAsync.hasError)
+                  tr('Gaji dari slip belum ikut dihitung karena tidak terhubung ke server. Coba lagi saat online.'),
+              ].join('\n\n'),
               style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.ink),
             ),
           ),
@@ -304,19 +313,26 @@ class _ProfitLossTabState extends ConsumerState<ProfitLossTab> {
           children: [
             if (movesAsync.isLoading) const LinearProgressIndicator(),
             WindowNotice(rangeStart: _range.start),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                _chip('Hari ini', _today()),
-                _chip('Bulan ini', _thisMonth()),
-                _chip('Bulan lalu', _lastMonth()),
-                ChoiceChip(
-                  label: const Text('Kustom'),
-                  selected: !preset,
-                  onSelected: (_) => _custom(),
-                ),
-              ],
+            // satu baris yang bisa digeser (di HP tidak menyisakan "Kustom" sendirian di baris kedua)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final w in [
+                    _chip(tr('Hari ini'), _today()),
+                    _chip(tr('Bulan ini'), _thisMonth()),
+                    _chip(tr('Bulan lalu'), _lastMonth()),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.date_range_rounded, size: 18),
+                      showCheckmark: false,
+                      label: Text(tr('Kustom')),
+                      selected: !preset,
+                      onSelected: (_) => _custom(),
+                    ),
+                  ])
+                    Padding(padding: const EdgeInsets.only(right: 8), child: w),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             hero,

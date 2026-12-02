@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../orders/order_models.dart';
 import 'printer_settings.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class RLine {
   const RLine(this.text, {this.bold = false});
@@ -79,7 +80,7 @@ List<RLine> buildReceipt({
   final queue = order.queueNo;
   final hasQueue = queue != null && queue.isNotEmpty;
   final type = hasQueue || (order.customerName != null && order.tableId == null && order.type == OrderType.dineIn)
-      ? (order.type == OrderType.takeaway ? 'Takeaway' : 'Makan di sini')
+      ? (order.type == OrderType.takeaway ? tr('Takeaway') : tr('Makan di sini'))
       : order.type == OrderType.takeaway
       ? 'Takeaway'
       : 'Dine-in ${tableName ?? ''}'.trim();
@@ -89,19 +90,19 @@ List<RLine> buildReceipt({
   if (s.shopPhone.trim().isNotEmpty) center('Telp. ${s.shopPhone}');
   add(line);
   if (hasQueue) {
-    center('NOMOR ANTRIAN', bold: true);
+    center(tr('NOMOR ANTRIAN'), bold: true);
     center('>>> $queue <<<', bold: true);
     add(line);
   } else if (order.customerName != null && order.tableId == null) {
-    center('ATAS NAMA', bold: true);
+    center(tr('ATAS NAMA'), bold: true);
     center('>>> ${order.customerName} <<<', bold: true);
     add(line);
   }
   add('No   : ${order.number}');
-  add('Tgl  : ${DateFormat('dd/MM/yy HH:mm').format(d)}');
-  add('Tipe : $type');
+  add(tr('Tgl  : {0}', [DateFormat('dd/MM/yy HH:mm').format(d)]));
+  add(tr('Tipe : {0}', [type]));
   if (order.source.isOnline) add('${order.source.label}: ${order.externalNo ?? '-'}');
-  if (cashier != null && cashier.isNotEmpty) add('Kasir: $cashier');
+  if (cashier != null && cashier.isNotEmpty) add(tr('Kasir: {0}', [cashier]));
   add(line);
 
   for (final it in order.items) {
@@ -118,7 +119,7 @@ List<RLine> buildReceipt({
   add(line);
 
   add(_lr('Subtotal', _n(order.subtotal), w));
-  if (order.discount > 0) add(_lr('Diskon', '-${_n(order.discount)}', w));
+  if (order.discount > 0) add(_lr(tr('Diskon'), '-${_n(order.discount)}', w));
   for (final a in order.appliedCharges) {
     if (a.amount > 0) add(_lr(a.line.label, _n(a.amount), w));
   }
@@ -126,13 +127,13 @@ List<RLine> buildReceipt({
   if (order.payMethod != null) {
     add(
       _lr(
-        'Bayar (${order.payMethod!.label.toUpperCase()})',
+        tr('Bayar ({0})', [order.payMethod!.label.toUpperCase()]),
         _n(order.paidAmount),
         w,
       ),
     );
     if (order.payMethod == PayMethod.cash && order.paidAmount > order.total) {
-      add(_lr('Kembali', _n(order.paidAmount - order.total), w));
+      add(_lr(tr('Kembali'), _n(order.paidAmount - order.total), w));
     }
   }
   add(line);
@@ -172,11 +173,11 @@ List<RLine> buildKitchenSlip({
   );
 
   final hasQueue = queue != null && queue.isNotEmpty;
-  center('*** DAPUR ***', bold: true);
-  if (addition) center('+ PESANAN TAMBAHAN +', bold: true);
+  center(tr('*** DAPUR ***'), bold: true);
+  if (addition) center(tr('+ PESANAN TAMBAHAN +'), bold: true);
   final byName = !hasQueue && order.customerName != null && order.tableId == null;
   if (hasQueue || byName) {
-    center(hasQueue ? 'NOMOR ANTRIAN' : 'ATAS NAMA', bold: true);
+    center(hasQueue ? tr('NOMOR ANTRIAN') : tr('ATAS NAMA'), bold: true);
     center('>>> ${hasQueue ? queue : order.customerName} <<<', bold: true);
     if (order.source.isOnline) {
       center('${order.source.label.toUpperCase()} ${order.externalNo ?? ''}'.trim(), bold: true);
@@ -188,12 +189,12 @@ List<RLine> buildKitchenSlip({
   } else if (order.type == OrderType.takeaway) {
     center('TAKEAWAY', bold: true);
   } else if (tableName != null && tableName.isNotEmpty) {
-    center('MEJA $tableName', bold: true);
+    center(tr('MEJA {0}', [tableName]), bold: true);
   }
   add(line);
   add('No   : ${order.number}');
-  add('Jam  : ${DateFormat('dd/MM/yy HH:mm').format(addition ? DateTime.now() : d)}');
-  if (cashier != null && cashier.isNotEmpty) add('Kasir: $cashier');
+  add(tr('Jam  : {0}', [DateFormat('dd/MM/yy HH:mm').format(addition ? DateTime.now() : d)]));
+  if (cashier != null && cashier.isNotEmpty) add(tr('Kasir: {0}', [cashier]));
   add(line);
   for (final it in list) {
     for (final l in _wrap('${it.qty} x ${it.name}', w)) {
@@ -206,7 +207,7 @@ List<RLine> buildKitchenSlip({
     }
   }
   add(line);
-  add('Total item: ${list.fold<int>(0, (s, i) => s + i.qty)}');
+  add(tr('Total item: {0}', [list.fold<int>(0, (s, i) => s + i.qty)]));
   return out;
 }
 
@@ -215,7 +216,7 @@ List<RLine> testLines(PrinterSettings s) {
   final w = s.cols;
   final ruler = List.generate(w, (i) => '${(i + 1) % 10}').join();
   return [
-    for (final l in _centerWrap('TES CETAK', w)) RLine(l, bold: true),
+    for (final l in _centerWrap(tr('TES CETAK'), w)) RLine(l, bold: true),
     for (final l in _centerWrap(s.shopName, w)) RLine(_ascii(l)),
     if (s.shopAddress.trim().isNotEmpty)
       for (final l in _centerWrap(s.shopAddress, w)) RLine(_ascii(l)),
@@ -224,9 +225,9 @@ List<RLine> testLines(PrinterSettings s) {
     RLine('-' * w),
     RLine(ruler),
     RLine('-' * w),
-    RLine(_lr('Contoh item', '10.000', w)),
+    RLine(_lr(tr('Contoh item'), '10.000', w)),
     RLine(_lr('TOTAL', '10.000', w), bold: true),
-    RLine('Lebar: $w karakter'),
+    RLine(tr('Lebar: {0} karakter', [w])),
     if (s.footer.trim().isNotEmpty)
       for (final l in _centerWrap(s.footer, w)) RLine(_ascii(l)),
   ];

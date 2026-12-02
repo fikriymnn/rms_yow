@@ -13,8 +13,9 @@ import '../auth/auth_providers.dart';
 import 'direct_purchase.dart';
 import 'inventory_models.dart';
 import 'inventory_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
-final _dateFmt = DateFormat('d MMM yyyy', 'id_ID');
+DateFormat get _dateFmt => DateFormat('d MMM yyyy');
 
 /// Satu baris yang sedang diisi.
 class _Line {
@@ -122,12 +123,12 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
       await ref.read(directPurchaseRepositoryProvider).save(p);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Belanja ${p.number} dicatat (${_lines.length} bahan)')),
+        SnackBar(content: Text(tr('Belanja {0} dicatat ({1} bahan)', [p.number, _lines.length]))),
       );
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Gagal menyimpan: {0}', [e]))));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -137,7 +138,7 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Belanja langsung')),
+      appBar: AppBar(title: Text(tr('Belanja langsung'))),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(
@@ -146,7 +147,7 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
             color: AppColors.surface,
             border: Border(top: BorderSide(color: AppColors.border)),
           ),
-          child: Row(
+          child: Center(heightFactor: 1, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Row(
             children: [
               Expanded(
                 child: Column(
@@ -154,7 +155,7 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${_lines.length} bahan',
+                      tr('{0} bahan', [_lines.length]),
                       style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
                     ),
                     Text(
@@ -173,25 +174,25 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                 icon: _saving
                     ? const SizedBox(width: 16, height: 16, child: AppLoader(size: 16, onDark: true))
                     : const Icon(Icons.check_rounded, size: 18),
-                label: const Text('Simpan belanja'),
+                label: Text(tr('Simpan belanja')),
               ),
             ],
-          ),
+          ))),
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: formPagePadding(context, vertical: 8),
         children: [
           SectionCard(
-            title: 'Belanja',
+            title: tr('Belanja'),
             child: Column(
               children: [
                 TextField(
                   controller: _place,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Tempat belanja',
-                    hintText: 'mis. Pasar Baru, Toko Sinar Jaya',
+                  decoration: InputDecoration(
+                    labelText: tr('Tempat belanja'),
+                    hintText: tr('mis. Pasar Baru, Toko Sinar Jaya'),
                     prefixIcon: Icon(Icons.storefront_outlined),
                   ),
                 ),
@@ -209,8 +210,8 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                     if (d != null) setState(() => _date = d);
                   },
                   child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Tanggal belanja',
+                    decoration: InputDecoration(
+                      labelText: tr('Tanggal belanja'),
                       prefixIcon: Icon(Icons.calendar_today_outlined),
                     ),
                     child: Text(_dateFmt.format(_date)),
@@ -220,9 +221,9 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                 TextField(
                   controller: _note,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Catatan (opsional)',
-                    hintText: 'mis. belanja mingguan, dibayar tunai',
+                  decoration: InputDecoration(
+                    labelText: tr('Catatan (opsional)'),
+                    hintText: tr('mis. belanja mingguan, dibayar tunai'),
                   ),
                 ),
               ],
@@ -233,13 +234,13 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
           OutlinedButton.icon(
             onPressed: _addIngredient,
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Tambah bahan'),
+            label: Text(tr('Tambah bahan')),
           ),
           if (_lines.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                'Tambahkan semua bahan yang dibeli dalam satu belanja. Stok bertambah otomatis setelah disimpan.',
+                tr('Tambahkan semua bahan yang dibeli dalam satu belanja. Stok bertambah otomatis setelah disimpan.'),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.faint, height: 1.4),
               ),
@@ -282,7 +283,7 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                   onSelectionChanged: (v) => setState(() => l.useBuyUnit = v.first),
                 ),
               IconButton(
-                tooltip: 'Hapus baris',
+                tooltip: tr('Hapus baris'),
                 onPressed: () => setState(() => _lines.removeAt(i).dispose()),
                 icon: Icon(Icons.close_rounded, size: 20, color: AppColors.muted),
               ),
@@ -301,7 +302,7 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                         controller: l.qty,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                        decoration: InputDecoration(labelText: 'Jumlah', suffixText: l.unit, isDense: true),
+                        decoration: InputDecoration(labelText: tr('Jumlah'), suffixText: l.unit, isDense: true),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -310,8 +311,8 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                       child: TextField(
                         controller: l.price,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        decoration: const InputDecoration(labelText: 'Total harga', prefixText: 'Rp ', isDense: true),
+                        inputFormatters: const [ThousandsInputFormatter()],
+                        decoration: InputDecoration(labelText: tr('Total harga'), prefixText: tr('Rp '), isDense: true),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -320,8 +321,8 @@ class _DirectPurchasePageState extends ConsumerState<DirectPurchasePage> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: l.note,
-                  decoration: const InputDecoration(
-                    hintText: 'Catatan bahan, mis. merek / kualitas',
+                  decoration: InputDecoration(
+                    hintText: tr('Catatan bahan, mis. merek / kualitas'),
                     isDense: true,
                   ),
                 ),
@@ -372,8 +373,8 @@ class _IngredientPickerState extends State<_IngredientPicker> {
             child: TextField(
               autofocus: true,
               onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
-              decoration: const InputDecoration(
-                hintText: 'Cari bahan',
+              decoration: InputDecoration(
+                hintText: tr('Cari bahan'),
                 isDense: true,
                 prefixIcon: Icon(Icons.search),
               ),
@@ -381,7 +382,7 @@ class _IngredientPickerState extends State<_IngredientPicker> {
           ),
           Expanded(
             child: list.isEmpty
-                ? const EmptyState(icon: Icons.inventory_2_outlined, title: 'Bahan tidak ditemukan')
+                ? EmptyState(icon: Icons.inventory_2_outlined, title: tr('Bahan tidak ditemukan'))
                 : ListView.builder(
                     controller: scroll,
                     itemCount: list.length,
@@ -391,7 +392,7 @@ class _IngredientPickerState extends State<_IngredientPicker> {
                       return ListTile(
                         title: Text(i.name),
                         subtitle: Text(i.buyUnit.isEmpty ? i.unit : '${i.buyUnit} (1 = ${qtyText(i.buyFactor)} ${i.unit})'),
-                        trailing: taken ? const StatusPill('Sudah ditambah') : null,
+                        trailing: taken ? StatusPill(tr('Sudah ditambah')) : null,
                         onTap: () => Navigator.pop(context, i),
                       );
                     },

@@ -14,9 +14,10 @@ import '../inventory/inventory_providers.dart';
 import 'opname_detail_page.dart';
 import 'opname_models.dart';
 import 'opname_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
-final _dateFmt = DateFormat('d MMM yyyy', 'id_ID');
-final _isoFmt = DateFormat('yyyy-MM-dd');
+DateFormat get _dateFmt => DateFormat('d MMM yyyy');
+DateFormat get _isoFmt => DateFormat('yyyy-MM-dd');
 
 String opnameDateText(String iso) {
   final d = DateTime.tryParse(iso);
@@ -55,14 +56,14 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
   Future<void> _create(List<StockOpname> all) async {
     final running = all.where((o) => o.isOpen).firstOrNull;
     if (running != null) {
-      _toast('Selesaikan atau batalkan ${running.number} dulu');
+      _toast(tr('Selesaikan atau batalkan {0} dulu', [running.number]));
       _openDetail(running.id);
       return;
     }
     final outlet = ref.read(activeOutletProvider);
     final user = ref.read(appUserProvider).value;
     if (outlet == null || user == null) {
-      _toast('Pilih outlet terlebih dahulu');
+      _toast(tr('Pilih outlet terlebih dahulu'));
       return;
     }
     final note = TextEditingController();
@@ -71,8 +72,8 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('Opname baru'),
-          content: SingleChildScrollView(
+          title: Text(tr('Opname baru')),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
             child: SizedBox(
               width: 420,
@@ -81,13 +82,12 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Semua bahan beserta stok sistemnya masuk ke tiket ini. '
-                    'Isi stok fisik tiap bahan, lalu kirim.',
+                    tr('Semua bahan beserta stok sistemnya masuk ke tiket ini. Isi stok fisik tiap bahan, lalu kirim.'),
                     style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.4, color: AppColors.muted),
                   ),
                   const SizedBox(height: 14),
                   InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Outlet'),
+                    decoration: InputDecoration(labelText: tr('Outlet')),
                     child: Text(
                       outlet.name,
                       style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
@@ -107,8 +107,8 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
                       if (d != null) setS(() => date = d);
                     },
                     child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Tanggal opname',
+                      decoration: InputDecoration(
+                        labelText: tr('Tanggal opname'),
                         suffixIcon: Icon(Icons.calendar_today_outlined, size: 18),
                       ),
                       child: Text(
@@ -121,18 +121,18 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
                   TextField(
                     controller: note,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Catatan (opsional)',
-                      hintText: 'mis. Opname akhir bulan',
+                    decoration: InputDecoration(
+                      labelText: tr('Catatan (opsional)'),
+                      hintText: tr('mis. Opname akhir bulan'),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
+          )),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Buat tiket')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Buat tiket'))),
           ],
         ),
       ),
@@ -174,11 +174,11 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Stok opname'),
+        title: Text(tr('Stok opname')),
         pageActions: [
           PageAction(
             icon: Icons.menu_book_outlined,
-            label: 'Panduan',
+            label: tr('Panduan'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute<void>(builder: (_) => const HelpPage(initialTopic: 'opname')),
@@ -190,7 +190,7 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
           ? FloatingActionButton.extended(
               onPressed: () => _create(all),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Opname baru'),
+              label: Text(tr('Opname baru')),
             )
           : null,
       body: async.isLoading && all.isEmpty
@@ -213,7 +213,7 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
                       ),
                     ),
                     Text(
-                      '${all.length} tiket',
+                      tr('{0} tiket', [all.length]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -227,11 +227,11 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final (f, label) in const [
-                        (_Filter.all, 'Semua'),
-                        (_Filter.open, 'Berjalan'),
-                        (_Filter.submitted, 'Selesai'),
-                        (_Filter.cancelled, 'Dibatalkan'),
+                      for (final (f, label) in [
+                        (_Filter.all, tr('Semua')),
+                        (_Filter.open, tr('Berjalan')),
+                        (_Filter.submitted, tr('Selesai')),
+                        (_Filter.cancelled, tr('Dibatalkan')),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
@@ -247,8 +247,8 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
                 const SizedBox(height: 10),
                 TextField(
                   onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-                  decoration: const InputDecoration(
-                    hintText: 'Cari nomor opname',
+                  decoration: InputDecoration(
+                    hintText: tr('Cari nomor opname'),
                     isDense: true,
                     prefixIcon: Icon(Icons.search),
                   ),
@@ -257,9 +257,9 @@ class _StockOpnamePageState extends ConsumerState<StockOpnamePage> {
                 if (shown.isEmpty)
                   EmptyState(
                     icon: Icons.fact_check_outlined,
-                    title: all.isEmpty ? 'Belum ada opname' : 'Tidak ada yang cocok',
+                    title: all.isEmpty ? tr('Belum ada opname') : tr('Tidak ada yang cocok'),
                     message: all.isEmpty && canCreate
-                        ? 'Buat tiket opname untuk menghitung stok fisik semua bahan.'
+                        ? tr('Buat tiket opname untuk menghitung stok fisik semua bahan.')
                         : null,
                   )
                 else
@@ -354,14 +354,14 @@ class _OpnameCard extends ConsumerWidget {
             const SizedBox(height: 12),
             if (o.status == OpnameStatus.cancelled)
               Text(
-                'Dibatalkan${o.cancelledByName.isEmpty ? '' : ' oleh ${o.cancelledByName}'}',
+                o.cancelledByName.isEmpty ? tr('Dibatalkan') : tr('Dibatalkan oleh {0}', [o.cancelledByName]),
                 style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.faint),
               )
             else ...[
               Row(
                 children: [
                   Text(
-                    o.isOpen ? '$filled/$total bahan terisi' : '${o.items.length} bahan · ${o.diffCount} selisih',
+                    o.isOpen ? tr('{0}/{1} bahan terisi', [filled, total]) : tr('{0} bahan · {1} selisih', [o.items.length, o.diffCount]),
                     style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const Spacer(),
@@ -376,7 +376,7 @@ class _OpnameCard extends ConsumerWidget {
                     )
                   else if (o.awaitingServer)
                     Text(
-                      'Menunggu server',
+                      tr('Menunggu server'),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

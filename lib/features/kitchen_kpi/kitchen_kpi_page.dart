@@ -14,6 +14,7 @@ import '../tables/dining_table.dart';
 import '../tables/tables_providers.dart';
 import '../voice/order_announcer.dart';
 import 'kitchen_kpi.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 enum _Range {
   today('Hari ini'),
@@ -22,12 +23,13 @@ enum _Range {
   month('30 hari'),
   quarter('90 hari');
 
-  const _Range(this.label);
-  final String label;
+  const _Range(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
-final _hm = DateFormat('HH.mm');
-final _day = DateFormat('d MMM', 'id_ID');
+DateFormat get _hm => DateFormat('HH.mm');
+DateFormat get _day => DateFormat('d MMM');
 
 /// Riwayat & KPI dapur: seberapa cepat pesanan disiapkan, dari data status item di perangkat.
 class KitchenKpiPage extends ConsumerStatefulWidget {
@@ -88,7 +90,7 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat & KPI dapur')),
+      appBar: AppBar(title: Text(tr('Riwayat & KPI dapur'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
@@ -114,11 +116,11 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
           const SizedBox(height: 10),
           Row(
             children: [
-              Text('Target siap', style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted)),
+              Text(tr('Target siap'), style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted)),
               const SizedBox(width: 10),
               SegmentedButton<int>(
                 showSelectedIcon: false,
-                segments: [for (final m in const [10, 15, 20, 30]) ButtonSegment(value: m, label: Text('$m mnt'))],
+                segments: [for (final m in const [10, 15, 20, 30]) ButtonSegment(value: m, label: Text(tr('{0} mnt', [m])))],
                 selected: {_target},
                 onSelectionChanged: (v) => _setTarget(v.first),
               ),
@@ -126,10 +128,10 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
           ),
           const SizedBox(height: 14),
           if (kpi.records.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.soup_kitchen_outlined,
-              title: 'Belum ada item selesai di periode ini',
-              message: 'Data terisi saat dapur menekan Mulai / Siap di layar Dapur, atau kasir menekan Panggil di Antrean.',
+              title: tr('Belum ada item selesai di periode ini'),
+              message: tr('Data terisi saat dapur menekan Mulai / Siap di layar Dapur, atau kasir menekan Panggil di Antrean.'),
             )
           else ...[
             _summary(kpi),
@@ -140,8 +142,8 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
             const SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, c) {
-                final a = _groups('Menu paling lama', kpi.slowestMenus.take(5).toList(), 'Belum cukup data (min. 2 per menu)');
-                final b = _groups('Per petugas dapur', kpi.byCook, 'Belum ada nama petugas');
+                final a = _groups(tr('Menu paling lama'), kpi.slowestMenus.take(5).toList(), tr('Belum cukup data (min. 2 per menu)'));
+                final b = _groups(tr('Per petugas dapur'), kpi.byCook, tr('Belum ada nama petugas'));
                 return c.maxWidth >= 760
                     ? Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,29 +165,29 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
     final tiles = [
       StatTile(
         icon: Icons.restaurant_rounded,
-        label: 'Porsi selesai',
+        label: tr('Porsi selesai'),
         value: '${k.portions}',
-        caption: '${k.records.length} item',
+        caption: tr('{0} item', [k.records.length]),
       ),
       StatTile(
         icon: Icons.timer_outlined,
-        label: 'Rata-rata sampai siap',
+        label: tr('Rata-rata sampai siap'),
         value: minutesText(k.total.avg),
         caption: '90% ≤ ${minutesText(k.total.p90)}',
       ),
       StatTile(
         icon: Icons.verified_outlined,
-        label: 'Tepat waktu (≤ $_target mnt)',
+        label: tr('Tepat waktu (≤ {0} mnt)', [_target]),
         value: pct,
         tone: Tone.success,
-        caption: k.lateCount == 0 ? 'Tidak ada yang telat' : '${k.lateCount} item telat',
+        caption: k.lateCount == 0 ? tr('Tidak ada yang telat') : tr('{0} item telat', [k.lateCount]),
         captionTone: k.lateCount == 0 ? Tone.success : Tone.danger,
       ),
       StatTile(
         icon: Icons.room_service_outlined,
-        label: 'Rata-rata antar / ambil',
+        label: tr('Rata-rata antar / ambil'),
         value: minutesText(k.deliver.avg),
-        caption: 'Siap → diantar',
+        caption: tr('Siap → diantar'),
       ),
     ];
     return AdaptiveGrid(minTileWidth: 200, maxColumns: 4, children: tiles);
@@ -193,14 +195,14 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
 
   Widget _stages(KitchenKpi k) {
     final rows = [
-      ('Antre', 'Masuk → mulai dimasak', k.wait),
-      ('Masak', 'Mulai → siap', k.cook),
-      ('Total', 'Masuk → siap', k.total),
-      ('Antar', 'Siap → diantar / diambil', k.deliver),
+      (tr('Antre'), tr('Masuk → mulai dimasak'), k.wait),
+      (tr('Masak'), tr('Mulai → siap'), k.cook),
+      (tr('Total'), tr('Masuk → siap'), k.total),
+      (tr('Antar'), tr('Siap → diantar / diambil'), k.deliver),
     ];
     final maxAvg = rows.map((r) => r.$3.avg ?? 0).fold(1, (a, b) => a > b ? a : b);
     return SectionCard(
-      title: 'Waktu tiap tahap',
+      title: tr('Waktu tiap tahap'),
       child: Column(
         children: [
           for (final (name, sub, s) in rows)
@@ -237,7 +239,7 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
                   SizedBox(
                     width: 92,
                     child: Text(
-                      s.count == 0 ? 'belum ada' : minutesText(s.avg),
+                      s.count == 0 ? tr('belum ada') : minutesText(s.avg),
                       textAlign: TextAlign.right,
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13.5,
@@ -253,7 +255,7 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Tahap Antre & Masak butuh tombol Mulai di layar Dapur. Tanpa layar Dapur hanya Total & Antar yang terukur.',
+                tr('Tahap Antre & Masak butuh tombol Mulai di layar Dapur. Tanpa layar Dapur hanya Total & Antar yang terukur.'),
                 style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.faint, height: 1.4),
               ),
             ),
@@ -270,9 +272,9 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
     final maxV = h.fold(1, (a, b) => a > b ? a : b);
     final peak = h.indexOf(maxV);
     return SectionCard(
-      title: 'Jam sibuk',
+      title: tr('Jam sibuk'),
       trailing: Text(
-        'Puncak ${peak.toString().padLeft(2, '0')}.00 · $maxV porsi',
+        tr('Puncak {0}.00 · {1} porsi', [peak.toString().padLeft(2, '0'), maxV]),
         style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.primary),
       ),
       child: SizedBox(
@@ -339,7 +341,7 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
                               style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w700),
                             ),
                             Text(
-                              '${g.portions} porsi · masak ${minutesText(g.cook.avg)}',
+                              tr('{0} porsi · masak {1}', [g.portions, minutesText(g.cook.avg)]),
                               style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
                             ),
                           ],
@@ -354,7 +356,7 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
                           ),
                           if (g.onTime != null)
                             Text(
-                              '${(g.onTime! * 100).round()}% tepat',
+                              tr('{0}% tepat', [(g.onTime! * 100).round()]),
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11.5,
                                 color: g.onTime! >= 0.9 ? AppColors.sageInk : AppColors.danger,
@@ -380,7 +382,7 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
     String t(int? ms) => ms == null ? '—' : _hm.format(DateTime.fromMillisecondsSinceEpoch(ms));
 
     return SectionCard(
-      title: 'Riwayat (${orders.length} pesanan)',
+      title: tr('Riwayat ({0} pesanan)', [orders.length]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -426,9 +428,11 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
                                   style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600),
                                 ),
                                 Text(
-                                  'masuk ${t(r.enteredAt)} · mulai ${t(r.status.preparingAt)} · siap ${t(r.status.readyAt)}'
-                                  ' · diantar ${t(r.status.servedAt)}'
-                                  '${r.cookName.isEmpty ? '' : ' · ${r.cookName}'}',
+                                  [
+                                    tr('masuk {0} · mulai {1} · siap {2} · diantar {3}',
+                                        [t(r.enteredAt), t(r.status.preparingAt), t(r.status.readyAt), t(r.status.servedAt)]),
+                                    if (r.cookName.isNotEmpty) r.cookName,
+                                  ].join(' · '),
                                   style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: AppColors.muted),
                                 ),
                               ],
@@ -452,7 +456,7 @@ class _KitchenKpiPageState extends ConsumerState<KitchenKpiPage> {
           if (orders.length > shown.length)
             TextButton(
               onPressed: () => setState(() => _historyLimit += 30),
-              child: Text('Tampilkan lagi (${orders.length - shown.length})'),
+              child: Text(tr('Tampilkan lagi ({0})', [orders.length - shown.length])),
             ),
         ],
       ),

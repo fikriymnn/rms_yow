@@ -1,3 +1,5 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
 
 enum StockMoveType {
@@ -8,8 +10,9 @@ enum StockMoveType {
   adjust('Koreksi'),
   initial('Stok awal'); // diisi saat menambah bahan baru
 
-  const StockMoveType(this.label);
-  final String label;
+  const StockMoveType(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
 class Ingredient {
@@ -90,8 +93,9 @@ enum StockMoveKind {
   adjust('Koreksi'),
   initial('Stok awal');
 
-  const StockMoveKind(this.label);
-  final String label;
+  const StockMoveKind(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
 class StockMove {

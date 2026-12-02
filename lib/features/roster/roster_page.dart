@@ -12,6 +12,7 @@ import 'roster_api.dart';
 import 'roster_grid.dart';
 import 'roster_models.dart';
 import 'roster_request_page.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Menu "Jadwal": Jadwal saya (karyawan), Jadwal outlet (lihat / susun), Pengajuan (penyusun &
 /// akun bersama outlet).
@@ -28,19 +29,19 @@ class RosterPage extends ConsumerWidget {
     final manage = user.can('roster.manage');
     final tabs = <(String, Widget)>[
       if (user.outletId != null && user.canAny(const ['roster.request', 'roster.read']))
-        ('Jadwal saya', const MyRosterTab()),
+        (tr('Jadwal saya'), const MyRosterTab()),
       if (manage || user.can('roster.read'))
-        (manage ? 'Susun jadwal' : 'Jadwal outlet', RosterGridTab(outletId: outletId)),
+        (manage ? tr('Susun jadwal') : tr('Jadwal outlet'), RosterGridTab(outletId: outletId)),
       if (manage || user.can('roster.request_others'))
-        ('Pengajuan', OutletRequestsTab(outletId: outletId)),
+        (tr('Pengajuan'), OutletRequestsTab(outletId: outletId)),
     ];
     if (tabs.isEmpty) {
       return Scaffold(
-        appBar: RmsAppBar(title: const Text('Jadwal kerja')),
-        body: const EmptyState(
+        appBar: RmsAppBar(title: Text(tr('Jadwal kerja'))),
+        body: EmptyState(
           icon: Icons.lock_outline,
-          title: 'Tidak ada akses',
-          message: 'Minta owner memberi izin Jadwal kerja di Master role.',
+          title: tr('Tidak ada akses'),
+          message: tr('Minta owner memberi izin Jadwal kerja di Master role.'),
         ),
       );
     }
@@ -49,7 +50,7 @@ class RosterPage extends ConsumerWidget {
       length: tabs.length,
       child: Scaffold(
         appBar: RmsAppBar(
-          title: const Text('Jadwal kerja'),
+          title: Text(tr('Jadwal kerja')),
           bottom: tabs.length > 1 ? TabBar(tabs: [for (final t in tabs) Tab(text: t.$1)]) : null,
         ),
         body: tabs.length > 1 ? TabBarView(children: [for (final t in tabs) t.$2]) : tabs.first.$2,
@@ -129,18 +130,18 @@ class _MyRosterTabState extends ConsumerState<MyRosterTab> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Ambil shift ini?'),
-        content: Text('${s.label}\n\nPengajuan dikirim ke owner untuk disetujui.'),
+        title: Text(tr('Ambil shift ini?')),
+        content: Text(tr('{0}\n\nPengajuan dikirim ke owner untuk disetujui.', [s.label])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Ajukan')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Ajukan'))),
         ],
       ),
     );
     if (ok != true) return;
     await _act(
       () => ref.read(rosterApiProvider).createRequest(kind: 'claim', shiftId: s.id),
-      'Pengajuan ambil shift dikirim ke owner',
+      tr('Pengajuan ambil shift dikirim ke owner'),
     );
   }
 
@@ -151,9 +152,9 @@ class _MyRosterTabState extends ConsumerState<MyRosterTab> {
       return _error != null
           ? EmptyState(
               icon: Icons.cloud_off_rounded,
-              title: 'Jadwal belum bisa dimuat',
+              title: tr('Jadwal belum bisa dimuat'),
               message: _error,
-              actionLabel: 'Coba lagi',
+              actionLabel: tr('Coba lagi'),
               actionIcon: Icons.refresh_rounded,
               onAction: _load,
             )
@@ -170,30 +171,30 @@ class _MyRosterTabState extends ConsumerState<MyRosterTab> {
         children: [
           if (_busy) const LinearProgressIndicator(),
           if (me.enforcedToday)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 12),
               child: InfoBanner(
-                'Absen masuk hanya bisa saat Anda punya shift, paling cepat 30 menit sebelum mulai.',
-                title: 'Jadwal kerja berlaku',
+                tr('Absen masuk hanya bisa saat Anda punya shift, paling cepat 30 menit sebelum mulai.'),
+                title: tr('Jadwal kerja berlaku'),
               ),
             ),
           if (waiting.isNotEmpty) ...[
-            const SectionTitle('Perlu jawaban Anda', subtitle: 'Rekan mengajak tukar / oper shift'),
+            SectionTitle(tr('Perlu jawaban Anda'), subtitle: tr('Rekan mengajak tukar / oper shift')),
             for (final r in waiting) _RequestCard(r: r, onRespond: (a) => _act(
               () => ref.read(rosterApiProvider).respond(r.id, a),
-              a ? 'Disetujui, menunggu keputusan owner' : 'Ajakan ditolak',
+              a ? tr('Disetujui, menunggu keputusan owner') : tr('Ajakan ditolak'),
             )),
             const SizedBox(height: 8),
           ],
           SectionTitle(
-            'Shift saya',
-            subtitle: me.shifts.isEmpty ? null : 'Ketuk shift untuk tukar, oper, atau izin',
+            tr('Shift saya'),
+            subtitle: me.shifts.isEmpty ? null : tr('Ketuk shift untuk tukar, oper, atau izin'),
           ),
           if (me.shifts.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.event_busy_outlined,
-              title: 'Belum ada jadwal terbit',
-              message: 'Jadwal muncul di sini setelah owner/manager menerbitkannya.',
+              title: tr('Belum ada jadwal terbit'),
+              message: tr('Jadwal muncul di sini setelah owner/manager menerbitkannya.'),
             )
           else
             for (final s in me.shifts)
@@ -204,25 +205,25 @@ class _MyRosterTabState extends ConsumerState<MyRosterTab> {
               ),
           if (me.openShifts.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const SectionTitle('Shift terbuka', subtitle: 'Shift kosong yang bisa Anda ambil (disetujui owner)'),
+            SectionTitle(tr('Shift terbuka'), subtitle: tr('Shift kosong yang bisa Anda ambil (disetujui owner)')),
             for (final s in me.openShifts)
               _ShiftTile(
                 s: s,
                 trailing: FilledButton.tonal(
                   onPressed: _busy ? null : () => _claim(s),
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                  child: const Text('Ambil'),
+                  child: Text(tr('Ambil')),
                 ),
               ),
           ],
           if (mine.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const SectionTitle('Pengajuan saya'),
+            SectionTitle(tr('Pengajuan saya')),
             for (final r in mine)
               _RequestCard(
                 r: r,
                 onCancel: r.canCancel
-                    ? () => _act(() => ref.read(rosterApiProvider).cancel(r.id), 'Pengajuan dibatalkan')
+                    ? () => _act(() => ref.read(rosterApiProvider).cancel(r.id), tr('Pengajuan dibatalkan'))
                     : null,
               ),
           ],
@@ -274,7 +275,7 @@ class _ShiftTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        today ? 'Hari ini • ${s.dayText}' : s.dayText,
+                        today ? tr('Hari ini • {0}', [s.dayText]) : s.dayText,
                         style: GoogleFonts.plusJakartaSans(fontSize: 14.5, fontWeight: FontWeight.w700),
                       ),
                       Text(
@@ -306,9 +307,9 @@ class _RequestCard extends StatelessWidget {
     final lines = <String>[
       if (r.shift != null) r.shift!.label,
       if (r.peerShift != null) '⇄ ${r.peerShift!.label}',
-      if (r.reason.isNotEmpty) 'Alasan: ${r.reason}',
-      if (r.note.isNotEmpty) 'Catatan: ${r.note}',
-      if (r.requesterId != r.userId) 'Diajukan oleh ${r.requesterName}',
+      if (r.reason.isNotEmpty) tr('Alasan: {0}', [r.reason]),
+      if (r.note.isNotEmpty) tr('Catatan: {0}', [r.note]),
+      if (r.requesterId != r.userId) tr('Diajukan oleh {0}', [r.requesterName]),
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -328,8 +329,8 @@ class _RequestCard extends StatelessWidget {
               ButtonRow(
                 minButtonWidth: 120,
                 children: [
-                  OutlinedButton(onPressed: () => onRespond!(false), child: const Text('Tolak')),
-                  FilledButton(onPressed: () => onRespond!(true), child: const Text('Setuju')),
+                  OutlinedButton(onPressed: () => onRespond!(false), child: Text(tr('Tolak'))),
+                  FilledButton(onPressed: () => onRespond!(true), child: Text(tr('Setuju'))),
                 ],
               ),
             ],
@@ -339,7 +340,7 @@ class _RequestCard extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onCancel,
                   icon: const Icon(Icons.close_rounded, size: 18),
-                  label: const Text('Batalkan pengajuan'),
+                  label: Text(tr('Batalkan pengajuan')),
                 ),
               ),
           ],
@@ -415,16 +416,16 @@ class _OutletRequestsTabState extends ConsumerState<OutletRequestsTab> {
           ? FloatingActionButton.extended(
               onPressed: _new,
               icon: const Icon(Icons.swap_horiz_rounded),
-              label: const Text('Ajukan perubahan'),
+              label: Text(tr('Ajukan perubahan')),
             )
           : null,
       body: list == null
           ? (_error != null
                 ? EmptyState(
                     icon: Icons.cloud_off_rounded,
-                    title: 'Pengajuan belum bisa dimuat',
+                    title: tr('Pengajuan belum bisa dimuat'),
                     message: _error,
-                    actionLabel: 'Coba lagi',
+                    actionLabel: tr('Coba lagi'),
                     actionIcon: Icons.refresh_rounded,
                     onAction: _load,
                   )
@@ -434,18 +435,17 @@ class _OutletRequestsTabState extends ConsumerState<OutletRequestsTab> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                 children: [
-                  const InfoBanner(
-                    'Pengajuan dari perangkat bersama outlet langsung diputuskan owner di menu Persetujuan. '
-                    'Pengajuan dari akun karyawan sendiri menunggu persetujuan rekannya dulu.',
+                  InfoBanner(
+                    tr('Pengajuan dari perangkat bersama outlet langsung diputuskan owner di menu Persetujuan. Pengajuan dari akun karyawan sendiri menunggu persetujuan rekannya dulu.'),
                   ),
                   const SizedBox(height: 12),
                   if (list.isEmpty)
                     EmptyState(
                       icon: Icons.swap_horiz_rounded,
-                      title: 'Belum ada pengajuan',
+                      title: tr('Belum ada pengajuan'),
                       message: canNew
-                          ? 'Tukar shift, oper shift, dan izin karyawan muncul di sini. Buat lewat tombol Ajukan perubahan.'
-                          : 'Tukar shift, oper shift, dan izin karyawan muncul di sini.',
+                          ? tr('Tukar shift, oper shift, dan izin karyawan muncul di sini. Buat lewat tombol Ajukan perubahan.')
+                          : tr('Tukar shift, oper shift, dan izin karyawan muncul di sini.'),
                     )
                   else
                     for (final r in list)

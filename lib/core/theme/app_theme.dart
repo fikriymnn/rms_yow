@@ -245,6 +245,9 @@ abstract final class AppTheme {
         labelStyle: _t(14, FontWeight.w500, AppColors.muted),
         floatingLabelStyle: _t(14, FontWeight.w700, AppColors.ink),
         hintStyle: _t(14, FontWeight.w400, AppColors.faint),
+        // teks bantu/error boleh 3 baris: di HP penjelasan tidak terpotong "..."
+        helperMaxLines: 3,
+        errorMaxLines: 3,
         prefixIconColor: AppColors.faint,
         suffixIconColor: AppColors.faint,
       ),

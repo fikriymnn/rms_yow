@@ -19,6 +19,7 @@ import 'consent.dart';
 import 'face_check_page.dart';
 import 'location_service.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 const _maxAccuracyM = 80;
 const _toleranceM = 10;
@@ -35,8 +36,8 @@ class _ClockPageState extends ConsumerState<ClockPage> {
   LocationFix? _fix;
   LocationException? _locError;
   bool _busy = false;
-  static final _hm = DateFormat('HH:mm');
-  static final _day = DateFormat('EEE, d MMM');
+  static DateFormat get _hm => DateFormat('HH:mm');
+  static DateFormat get _day => DateFormat('EEE, d MMM');
 
   @override
   void initState() {
@@ -113,7 +114,7 @@ class _ClockPageState extends ConsumerState<ClockPage> {
           !area.inArea ||
           fix.accuracy > _maxAccuracyM ||
           fix.mocked) {
-        _toast('Lokasi tidak lagi memenuhi syarat. Coba lagi.');
+        _toast(tr('Lokasi tidak lagi memenuhi syarat. Coba lagi.'));
         return;
       }
       final queue = ref.read(attendanceQueueProvider);
@@ -133,17 +134,17 @@ class _ClockPageState extends ConsumerState<ClockPage> {
       );
       final done = await queue.flushWithResults();
       final rec = done[eventId];
-      final label = kind == 'in' ? 'masuk' : 'pulang';
+      final label = kind == 'in' ? tr('Absen masuk') : tr('Absen pulang');
       final note = rec == null
           ? null
           : punctualityText(rec, out: kind == 'out');
       _toast(
         rec != null
-            ? 'Absen $label tercatat${note == null ? '' : ' • $note'}'
-            : 'Absen $label disimpan. Akan dikirim otomatis saat online.',
+            ? (note == null ? tr('{0} tercatat', [label]) : '${tr('{0} tercatat', [label])} • $note')
+            : tr('{0} disimpan. Akan dikirim otomatis saat online.', [label]),
       );
     } catch (e) {
-      _toast('Gagal: $e');
+      _toast(tr('Gagal: {0}', [e]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -179,10 +180,10 @@ class _ClockPageState extends ConsumerState<ClockPage> {
   Widget build(BuildContext context) {
     if (kIsWeb) {
       return Scaffold(
-        appBar: RmsAppBar(title: const Text('Absensi')),
-        body: const EmptyState(
+        appBar: RmsAppBar(title: Text(tr('Absensi'))),
+        body: EmptyState(
           icon: Icons.phone_android,
-          title: 'Absensi hanya tersedia di aplikasi Android',
+          title: tr('Absensi hanya tersedia di aplikasi Android'),
         ),
       );
     }
@@ -211,11 +212,11 @@ class _ClockPageState extends ConsumerState<ClockPage> {
     String locText;
     Tone locTone = Tone.info;
     if (outlet == null) {
-      locText = 'Akun ini tidak terikat outlet.';
+      locText = tr('Akun ini tidak terikat outlet.');
       locTone = Tone.neutral;
     } else if (!hasOutletLoc) {
       locText =
-          'Lokasi outlet belum diatur. Minta owner mengaturnya di Kelola outlet.';
+          tr('Lokasi outlet belum diatur. Minta owner mengaturnya di Kelola outlet.');
       locTone = Tone.danger;
     } else if (_locError != null) {
       locText = _locError!.message;
@@ -225,18 +226,18 @@ class _ClockPageState extends ConsumerState<ClockPage> {
       locTone = Tone.neutral;
     } else if (mocked) {
       locText =
-          'Lokasi palsu (mock location) terdeteksi. Matikan aplikasi lokasi palsu.';
+          tr('Lokasi palsu (mock location) terdeteksi. Matikan aplikasi lokasi palsu.');
       locTone = Tone.danger;
     } else if (!accuracyOk) {
       locText =
-          'Akurasi GPS kurang (±${fix.accuracy.round()} m). Pindah ke tempat terbuka.';
+          tr('Akurasi GPS kurang (±{0} m). Pindah ke tempat terbuka.', [fix.accuracy.round()]);
       locTone = Tone.danger;
     } else if (area.inArea) {
-      locText = 'Dalam area outlet (±${area.distance!.round()} m dari titik)';
+      locText = tr('Dalam area outlet (±{0} m dari titik)', [area.distance!.round()]);
       locTone = Tone.success;
     } else {
       locText =
-          'Di luar area outlet (±${area.distance!.round()} m, batas ${outlet.radiusM} m)';
+          tr('Di luar area outlet (±{0} m, batas {1} m)', [area.distance!.round(), outlet.radiusM]);
       locTone = Tone.danger;
     }
     final locColors = toneColors(locTone);
@@ -244,14 +245,14 @@ class _ClockPageState extends ConsumerState<ClockPage> {
     String statusText;
     final open = me?.open;
     if (pending.isNotEmpty && pending.last.kind == 'in' && open == null) {
-      statusText = 'Sedang bekerja (absen masuk menunggu dikirim)';
+      statusText = tr('Sedang bekerja (absen masuk menunggu dikirim)');
     } else if (open != null && isOpen) {
       final mins = ((now.millisecondsSinceEpoch - open.clockInAt) / 60000)
           .round();
       statusText =
-          'Sedang bekerja sejak ${_hm.format(DateTime.fromMillisecondsSinceEpoch(open.clockInAt))} • ${durationText(mins)}';
+          tr('Sedang bekerja sejak {0} • {1}', [_hm.format(DateTime.fromMillisecondsSinceEpoch(open.clockInAt)), durationText(mins)]);
     } else {
-      statusText = isOpen ? 'Sedang bekerja' : 'Belum absen masuk';
+      statusText = isOpen ? tr('Sedang bekerja') : tr('Belum absen masuk');
     }
 
     final staleRecords = (me?.recent ?? const <AttendanceRecord>[]).where(
@@ -358,7 +359,7 @@ class _ClockPageState extends ConsumerState<ClockPage> {
                 ),
                 if (fix != null)
                   Text(
-                    'Akurasi GPS ±${fix.accuracy.round()} m',
+                    tr('Akurasi GPS ±{0} m', [fix.accuracy.round()]),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       color: AppColors.muted,
@@ -370,7 +371,7 @@ class _ClockPageState extends ConsumerState<ClockPage> {
           if (_locError?.openSettings ?? false)
             TextButton(
               onPressed: Geolocator.openAppSettings,
-              child: const Text('Pengaturan'),
+              child: Text(tr('Pengaturan')),
             ),
         ],
       ),
@@ -397,7 +398,7 @@ class _ClockPageState extends ConsumerState<ClockPage> {
                 ),
               )
             : Icon(isOpen ? Icons.logout : Icons.login),
-        label: Text(isOpen ? 'Absen pulang' : 'Absen masuk'),
+        label: Text(isOpen ? tr('Absen pulang') : tr('Absen masuk')),
       ),
     );
 
@@ -406,19 +407,19 @@ class _ClockPageState extends ConsumerState<ClockPage> {
         if (pending.isNotEmpty)
           _banner(
             Icons.schedule_send,
-            '${pending.length} absen menunggu dikirim ke server',
+            tr('{0} absen menunggu dikirim ke server', [pending.length]),
             const Color(0xFFF7EBD6),
             const Color(0xFF8A5A12),
           ),
         for (final q in rejected)
           _banner(
             Icons.cancel_outlined,
-            'Absen ${q.kind == 'in' ? 'masuk' : 'pulang'} '
-            '${_hm.format(DateTime.fromMillisecondsSinceEpoch(q.clientTime))} ditolak: ${q.error}',
+            tr(q.kind == 'in' ? 'Absen masuk {0} ditolak: {1}' : 'Absen pulang {0} ditolak: {1}',
+                [_hm.format(DateTime.fromMillisecondsSinceEpoch(q.clientTime)), q.error]),
             AppColors.roseSoft,
             AppColors.primary,
             trailing: IconButton(
-              tooltip: 'Tutup',
+              tooltip: tr('Tutup'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close, size: 18),
               onPressed: () =>
@@ -428,8 +429,7 @@ class _ClockPageState extends ConsumerState<ClockPage> {
         for (final r in staleRecords)
           _banner(
             Icons.warning_amber,
-            'Lupa absen pulang (${_day.format(DateTime.fromMillisecondsSinceEpoch(r.clockInAt))}). '
-            'Hubungi manager untuk mengoreksi jam pulang.',
+            tr('Lupa absen pulang ({0}). Hubungi manager untuk mengoreksi jam pulang.', [_day.format(DateTime.fromMillisecondsSinceEpoch(r.clockInAt))]),
             AppColors.roseSoft,
             AppColors.primary,
           ),
@@ -437,9 +437,9 @@ class _ClockPageState extends ConsumerState<ClockPage> {
     );
 
     final history = SectionCard(
-      title: '14 hari terakhir',
+      title: tr('14 hari terakhir'),
       child: (me == null || me.recent.isEmpty)
-          ? const EmptyState(icon: Icons.history, title: 'Belum ada catatan')
+          ? EmptyState(icon: Icons.history, title: tr('Belum ada catatan'))
           : Column(
               children: [
                 for (final r in me.recent)
@@ -503,32 +503,32 @@ class _ClockPageState extends ConsumerState<ClockPage> {
                                 children: [
                                   if (r.inStatus == 'late')
                                     StatusPill(
-                                      'Terlambat ${minText(r.lateMin)}',
+                                      tr('Terlambat {0}', [minText(r.lateMin)]),
                                       tone: Tone.warning,
                                     ),
                                   if (r.outStatus == 'early')
                                     StatusPill(
-                                      'Pulang cepat ${minText(r.earlyOutMin)}',
+                                      tr('Pulang cepat {0}', [minText(r.earlyOutMin)]),
                                       tone: Tone.warning,
                                     ),
                                   if (r.outStatus == 'overtime')
                                     StatusPill(
-                                      'Lembur ${minText(r.overtimeMin)}',
+                                      tr('Lembur {0}', [minText(r.overtimeMin)]),
                                       tone: Tone.info,
                                     ),
                                   if (r.edited)
-                                    const StatusPill(
-                                      'Dikoreksi',
+                                    StatusPill(
+                                      tr('Dikoreksi'),
                                       tone: Tone.info,
                                     ),
                                   if (r.inFlags.contains('late_sync'))
-                                    const StatusPill(
-                                      'Dikirim terlambat',
+                                    StatusPill(
+                                      tr('Dikirim terlambat'),
                                       tone: Tone.warning,
                                     ),
                                   if (r.reviewStatus == 'suspicious')
-                                    const StatusPill(
-                                      'Ditandai manager',
+                                    StatusPill(
+                                      tr('Ditandai manager'),
                                       tone: Tone.danger,
                                     ),
                                 ],
@@ -545,12 +545,12 @@ class _ClockPageState extends ConsumerState<ClockPage> {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Absensi'),
+        title: Text(tr('Absensi')),
         pageActions: [
           PageAction(
             icon: Icons.my_location,
-            label: 'Segarkan lokasi',
-            shortLabel: 'Lokasi',
+            label: tr('Segarkan lokasi'),
+            shortLabel: tr('Lokasi'),
             onPressed: _startLocation,
           ),
         ],

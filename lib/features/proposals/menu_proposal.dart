@@ -1,4 +1,5 @@
 import '../inventory/inventory_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 enum ProposalStatus {
   pending('Menunggu'),
@@ -6,8 +7,9 @@ enum ProposalStatus {
   rejected('Ditolak'),
   withdrawn('Ditarik');
 
-  const ProposalStatus(this.label);
-  final String label;
+  const ProposalStatus(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
 class MenuProposal {

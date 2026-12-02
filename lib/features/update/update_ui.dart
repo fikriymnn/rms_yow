@@ -10,16 +10,16 @@ import '../../core/theme/app_colors.dart';
 import 'update_models.dart';
 import 'update_service.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 String _otaError(String status) => switch (status) {
   'PERMISSION_NOT_GRANTED_ERROR' =>
-    'Izin memasang aplikasi belum diberikan. Aktifkan "Izinkan dari sumber ini" '
-        'di layar yang muncul, lalu tekan Perbarui lagi.',
-  'CHECKSUM_ERROR' => 'Berkas unduhan rusak. Coba lagi.',
-  'DOWNLOAD_ERROR' => 'Unduhan gagal. Periksa koneksi internet lalu coba lagi.',
-  'ALREADY_RUNNING_ERROR' => 'Pembaruan sedang berjalan.',
-  'CANCELED' => 'Pembaruan dibatalkan.',
-  _ => 'Pembaruan gagal ($status). Coba lagi.',
+    tr('Izin memasang aplikasi belum diberikan. Aktifkan "Izinkan dari sumber ini" di layar yang muncul, lalu tekan Perbarui lagi.'),
+  'CHECKSUM_ERROR' => tr('Berkas unduhan rusak. Coba lagi.'),
+  'DOWNLOAD_ERROR' => tr('Unduhan gagal. Periksa koneksi internet lalu coba lagi.'),
+  'ALREADY_RUNNING_ERROR' => tr('Pembaruan sedang berjalan.'),
+  'CANCELED' => tr('Pembaruan dibatalkan.'),
+  _ => tr('Pembaruan gagal ({0}). Coba lagi.', [status]),
 };
 
 /// Dialog pembaruan: catatan versi, unduh dengan progres, lalu buka pemasang Android.
@@ -50,7 +50,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       _busy = true;
       _error = null;
       _progress = 0;
-      _phase = 'Mengunduh...';
+      _phase = tr('Mengunduh...');
     });
     try {
       _sub = OtaUpdate()
@@ -69,7 +69,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 } else if (s == 'INSTALLING') {
                   _phase = 'Membuka pemasang Android...';
                 } else if (s == 'INSTALLATION_DONE') {
-                  _phase = 'Selesai';
+                  _phase = tr('Selesai');
                 } else if (s.endsWith('ERROR') || s == 'CANCELED') {
                   _busy = false;
                   _error = _otaError(s);
@@ -99,15 +99,15 @@ class _UpdateDialogState extends State<UpdateDialog> {
       canPop: !widget.mandatory && !_busy,
       child: AlertDialog(
         title: Text(
-          widget.mandatory ? 'Pembaruan wajib' : 'Pembaruan tersedia',
+          widget.mandatory ? tr('Pembaruan wajib') : tr('Pembaruan tersedia'),
         ),
-        content: SingleChildScrollView(
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Versi ${i.version} • ${i.sizeText}',
+                tr('Versi {0} • {1}', [i.version, i.sizeText]),
                 style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
               ),
               if (i.notes.isNotEmpty) ...[
@@ -117,8 +117,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               if (widget.mandatory) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'Versi aplikasi ini sudah tidak didukung server. Perbarui untuk '
-                  'melanjutkan.',
+                  tr('Versi aplikasi ini sudah tidak didukung server. Perbarui untuk melanjutkan.'),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     color: AppColors.danger,
@@ -151,16 +150,16 @@ class _UpdateDialogState extends State<UpdateDialog> {
               ],
             ],
           ),
-        ),
+        )),
         actions: [
           if (!widget.mandatory && !_busy)
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Nanti'),
+              child: Text(tr('Nanti')),
             ),
           FilledButton(
             onPressed: _busy ? null : _start,
-            child: Text(_error == null ? 'Perbarui' : 'Coba lagi'),
+            child: Text(_error == null ? tr('Perbarui') : tr('Coba lagi')),
           ),
         ],
       ),
@@ -199,10 +198,10 @@ Future<void> checkForUpdateManually(BuildContext context, WidgetRef ref) async {
         mandatory: info.isMandatoryFor(v.build),
       );
     } else {
-      say('Aplikasi sudah versi terbaru (v${v.name}).');
+      say(tr('Aplikasi sudah versi terbaru (v{0}).', [v.name]));
     }
   } catch (_) {
-    say('Tidak bisa terhubung ke server untuk memeriksa pembaruan.');
+    say(tr('Tidak bisa terhubung ke server untuk memeriksa pembaruan.'));
   }
 }
 
@@ -227,7 +226,7 @@ class UpdateRequiredPage extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'Pembaruan diperlukan',
+                tr('Pembaruan diperlukan'),
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -235,8 +234,7 @@ class UpdateRequiredPage extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Versi ${info.version} (${info.sizeText}) harus dipasang sebelum '
-                'aplikasi bisa dipakai.',
+                tr('Versi {0} ({1}) harus dipasang sebelum aplikasi bisa dipakai.', [info.version, info.sizeText]),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
@@ -244,11 +242,11 @@ class UpdateRequiredPage extends ConsumerWidget {
                 onPressed: () =>
                     showUpdateDialog(context, info, mandatory: true),
                 icon: const Icon(Icons.download),
-                label: const Text('Perbarui sekarang'),
+                label: Text(tr('Perbarui sekarang')),
               ),
               TextButton(
                 onPressed: () => ref.invalidate(latestUpdateProvider),
-                child: const Text('Periksa lagi'),
+                child: Text(tr('Periksa lagi')),
               ),
             ],
           ),

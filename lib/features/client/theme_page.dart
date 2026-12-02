@@ -10,6 +10,7 @@ import '../../core/ui/motion.dart';
 import '../../core/ui/ui_kit.dart';
 import 'client_models.dart';
 import 'client_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Owner memilih tema warna aplikasi. Berlaku untuk seluruh klien: semua outlet & perangkat.
 class ThemePage extends ConsumerStatefulWidget {
@@ -32,7 +33,7 @@ class _ThemePageState extends ConsumerState<ThemePage> {
       if (!mounted) return;
       setState(() => _picked = null);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tema diterapkan. Perangkat lain ikut berubah dalam ±1 menit.')),
+        SnackBar(content: Text(tr('Tema diterapkan. Perangkat lain ikut berubah dalam ±1 menit.'))),
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
@@ -46,20 +47,20 @@ class _ThemePageState extends ConsumerState<ThemePage> {
     final current = ref.watch(clientProvider).value?.info.theme ?? AppPalette.kovalen.key;
     final selected = _picked ?? current;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tema warna')),
+      appBar: AppBar(title: Text(tr('Tema warna'))),
       bottomNavigationBar: _picked == null || _picked == current
           ? null
           : SafeArea(
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton.icon(
+                child: Center(heightFactor: 1, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: SizedBox(width: double.infinity, child: FilledButton.icon(
                   onPressed: _saving ? null : () => _apply(_picked!),
                   icon: _saving
                       ? const SizedBox(width: 16, height: 16, child: AppLoader(size: 16, onDark: true))
                       : const Icon(Icons.check_rounded),
-                  label: Text('Terapkan tema ${AppPalette.byKey(_picked).name}'),
-                ),
+                  label: Text(tr('Terapkan tema {0}', [tr(AppPalette.byKey(_picked).name)])),
+                ),)))
               ),
             ),
       body: LayoutBuilder(
@@ -69,8 +70,7 @@ class _ThemePageState extends ConsumerState<ThemePage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
               Text(
-                'Tema berlaku untuk seluruh restoran: semua outlet dan semua perangkat. '
-                'Pilih tema lalu ketuk Terapkan.',
+                tr('Tema berlaku untuk seluruh restoran: semua outlet dan semua perangkat. Pilih tema lalu ketuk Terapkan.'),
                 style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.45, color: AppColors.muted),
               ),
               const SizedBox(height: 14),
@@ -160,16 +160,16 @@ class _ThemeCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Expanded(child: Text(p.name, style: t(16, FontWeight.w800, p.ink))),
+                        Expanded(child: Text(tr(p.name), style: t(16, FontWeight.w800, p.ink))),
                         if (active)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(color: p.sageSoft, borderRadius: BorderRadius.circular(999)),
-                            child: Text('Dipakai', style: t(11, FontWeight.w700, p.sageInk)),
+                            child: Text(tr('Dipakai'), style: t(11, FontWeight.w700, p.sageInk)),
                           ),
                       ],
                     ),
-                    Text(p.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: t(11.5, FontWeight.w500, p.muted)),
+                    Text(tr(p.description), maxLines: 2, overflow: TextOverflow.ellipsis, style: t(11.5, FontWeight.w500, p.muted)),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.all(10),
@@ -184,15 +184,15 @@ class _ThemeCard extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Penjualan', style: t(10.5, FontWeight.w500, p.muted)),
-                                Text('Rp 2.450.000', style: t(13, FontWeight.w800, p.ink)),
+                                Text(tr('Penjualan'), style: t(10.5, FontWeight.w500, p.muted)),
+                                Text(tr('Rp 2.450.000'), style: t(13, FontWeight.w800, p.ink)),
                               ],
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(color: p.sageSoft, borderRadius: BorderRadius.circular(999)),
-                            child: Text('Siap', style: t(11, FontWeight.w700, p.sageInk)),
+                            child: Text(tr('Siap'), style: t(11, FontWeight.w700, p.sageInk)),
                           ),
                         ],
                       ),
@@ -202,7 +202,7 @@ class _ThemeCard extends StatelessWidget {
                       height: 30,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: p.primary, borderRadius: BorderRadius.circular(10)),
-                      child: Text('Bayar', style: t(12.5, FontWeight.w800, Colors.white)),
+                      child: Text(tr('Bayar'), style: t(12.5, FontWeight.w800, Colors.white)),
                     ),
                   ],
                 ),

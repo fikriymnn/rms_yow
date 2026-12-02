@@ -29,6 +29,7 @@ import '../orders/order_models.dart';
 import '../orders/order_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ReportsPage extends ConsumerStatefulWidget {
   const ReportsPage({super.key});
@@ -40,8 +41,8 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
   DateTime _day = DateTime.now();
   OrderSource? _source; // null = semua sumber
   String _search = ''; // cari no. order / no. pesanan online / nomor antrean
-  static final _dateFmt = DateFormat('EEE, d MMM yyyy');
-  static final _timeFmt = DateFormat('HH:mm');
+  static DateFormat get _dateFmt => DateFormat('EEE, d MMM yyyy');
+  static DateFormat get _timeFmt => DateFormat('HH:mm');
 
   bool get _isToday {
     final n = DateTime.now();
@@ -67,12 +68,12 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final end = DateTime(_day.year, _day.month, _day.day + 1);
     final stamp = DateFormat('yyyyMMdd').format(start);
     final tag = _source == null ? '' : '_${_source!.name}';
-    final label = DateFormat('d MMM yyyy', 'id_ID').format(start);
+    final label = DateFormat('d MMM yyyy').format(start);
     try {
       final d = await loadExportData(ref, start.millisecondsSinceEpoch, end.millisecondsSinceEpoch, _source);
       if (d.soldOrders.isEmpty && kind != 'pdf') {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tidak ada transaksi pada tanggal ini')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Tidak ada transaksi pada tanggal ini'))));
         }
         return;
       }
@@ -90,11 +91,11 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               XlsxSheet('Info', [
                 ['Laporan RMS'],
                 ['Tanggal', label],
-                ['Sumber pesanan', d.sourceLabel],
+                [tr('Sumber pesanan'), d.sourceLabel],
               ], headerRows: 0, boldRows: {0}),
-              sheet('Sumber pesanan', sourceRows(d)),
+              sheet(tr('Sumber pesanan'), sourceRows(d)),
               sheet('Penjualan per order', ordersRows(d)),
-              sheet('Penjualan per item', itemsRows(d)),
+              sheet(tr('Penjualan per item'), itemsRows(d)),
             ], headerArgb: AppColors.primaryHex),
           );
         case 'pdf':
@@ -103,7 +104,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           await shareBytes('rms_transaksi${tag}_$stamp.pdf', 'application/pdf', await buildTransactionsPdf(d, label));
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal mengunduh: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Gagal mengunduh: {0}', [e]))));
     }
   }
 
@@ -134,7 +135,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     ],
                     if (refunded) ...[
                       const SizedBox(width: 6),
-                      const StatusPill('Refund', tone: Tone.danger),
+                      StatusPill(tr('Refund'), tone: Tone.danger),
                     ],
                     const Spacer(),
                     Text(
@@ -152,13 +153,13 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   const SizedBox(height: 10),
                   if (o.externalNo != null)
                     Text(
-                      'No. pesanan ${o.source.label}: ${o.externalNo}',
+                      tr('No. pesanan {0}: {1}', [o.source.label, o.externalNo]),
                       style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700),
                     ),
                   if (o.callLabel != null)
                     Text(
-                      '${o.queueNo != null ? 'Nomor antrean ${o.queueNo}' : 'Atas nama ${o.customerName}'}'
-                      ' · ${o.type == OrderType.takeaway ? 'Takeaway' : 'Makan di sini'}',
+                      '${o.queueNo != null ? tr('Nomor antrean {0}', [o.queueNo]) : tr('Atas nama {0}', [o.customerName])}'
+                      ' · ${o.type == OrderType.takeaway ? tr('Takeaway') : tr('Makan di sini')}',
                       style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted),
                     ),
                 ],
@@ -188,13 +189,13 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     ),
                   ),
                 const Divider(height: 24),
-                KvRow('Subtotal', rupiah.format(o.subtotal)),
+                KvRow(tr('Subtotal'), rupiah.format(o.subtotal)),
                 if (o.discount > 0)
-                  KvRow('Diskon', '-${rupiah.format(o.discount)}'),
-                if (o.tax > 0) KvRow('Pajak', rupiah.format(o.tax)),
-                if (o.service > 0) KvRow('Service', rupiah.format(o.service)),
+                  KvRow(tr('Diskon'), '-${rupiah.format(o.discount)}'),
+                if (o.tax > 0) KvRow(tr('Pajak'), rupiah.format(o.tax)),
+                if (o.service > 0) KvRow(tr('Service'), rupiah.format(o.service)),
                 KvRow(
-                  'Total',
+                  tr('Total'),
                   rupiah.format(o.total),
                   bold: true,
                   color: AppColors.primary,
@@ -209,7 +210,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      'Alasan refund: ${o.refundReason ?? '-'}',
+                      tr('Alasan refund: {0}', [o.refundReason ?? '-']),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         color: AppColors.primary,
@@ -223,17 +224,17 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup'),
+            child: Text(tr('Tutup')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'print'),
-            child: const Text('Cetak struk'),
+            child: Text(tr('Cetak struk')),
           ),
           if (isManager && o.status == OrderStatus.paid)
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
               onPressed: () => Navigator.pop(ctx, 'refund'),
-              child: const Text('Refund'),
+              child: Text(tr('Refund')),
             ),
         ],
       ),
@@ -257,7 +258,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         copy: true,
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Gagal cetak: $e')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Gagal cetak: {0}', [e]))));
     }
   }
 
@@ -265,13 +266,13 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final shift = await resolveCurrentShift(ref);
     if (shift == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Buka shift dulu di tab Kas untuk melakukan refund'),
+        SnackBar(
+          content: Text(tr('Buka shift dulu di tab Kas untuk melakukan refund')),
         ),
       );
       return;
     }
-    final reason = await askReason(context, 'Refund ${o.number}');
+    final reason = await askReason(context, tr('Refund {0}', [o.number]));
     if (reason == null) return;
     await ref
         .read(orderRepositoryProvider)
@@ -383,50 +384,50 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final tiles = <Widget>[
       StatTile(
         icon: Icons.payments_outlined,
-        label: 'Penjualan bersih',
+        label: tr('Penjualan bersih'),
         value: rupiah.format(net),
         caption: refundTotal > 0
-            ? 'Setelah refund ${rupiah.format(refundTotal)}'
+            ? tr('Setelah refund {0}', [rupiah.format(refundTotal)])
             : null,
         captionTone: Tone.danger,
       ),
       StatTile(
         icon: Icons.receipt_long_outlined,
-        label: 'Jumlah order',
+        label: tr('Jumlah order'),
         value: '${paid.length}',
       ),
       StatTile(
         icon: Icons.analytics_outlined,
-        label: 'Rata-rata/order',
+        label: tr('Rata-rata/order'),
         value: rupiah.format(avg),
       ),
       if (disc > 0)
         StatTile(
           icon: Icons.sell_outlined,
-          label: 'Total diskon',
+          label: tr('Total diskon'),
           value: rupiah.format(disc),
           tone: Tone.warning,
         ),
     ];
 
     final rincian = SectionCard(
-      title: 'Rincian',
+      title: tr('Rincian'),
       child: Column(
         children: [
-          KvRow('Subtotal', rupiah.format(sub)),
-          if (disc > 0) KvRow('Diskon', '-${rupiah.format(disc)}'),
-          KvRow('Pajak', rupiah.format(tax)),
-          if (svc > 0) KvRow('Service', rupiah.format(svc)),
-          KvRow('Total penjualan', rupiah.format(total)),
+          KvRow(tr('Subtotal'), rupiah.format(sub)),
+          if (disc > 0) KvRow(tr('Diskon'), '-${rupiah.format(disc)}'),
+          KvRow(tr('Pajak'), rupiah.format(tax)),
+          if (svc > 0) KvRow(tr('Service'), rupiah.format(svc)),
+          KvRow(tr('Total penjualan'), rupiah.format(total)),
           if (refundTotal > 0)
             KvRow(
-              'Refund',
+              tr('Refund'),
               '-${rupiah.format(refundTotal)}',
               color: AppColors.danger,
             ),
           const Divider(height: 20),
           KvRow(
-            'Penjualan bersih',
+            tr('Penjualan bersih'),
             rupiah.format(net),
             bold: true,
             color: AppColors.primary,
@@ -436,7 +437,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
 
     final metodeCard = SectionCard(
-      title: 'Metode pembayaran',
+      title: tr('Metode pembayaran'),
       child: Column(
         children: [
           for (final e in methods)
@@ -491,7 +492,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
 
     final topCard = SectionCard(
-      title: 'Menu terlaris',
+      title: tr('Menu terlaris'),
       child: Column(
         children: [
           for (var i = 0; i < top.length; i++)
@@ -549,13 +550,13 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
 
     final trxCard = SectionCard(
-      title: 'Transaksi (${paid.length})',
+      title: tr('Transaksi ({0})', [paid.length]),
       child: Column(
         children: [
           TextField(
             onChanged: (v) => setState(() => _search = v),
-            decoration: const InputDecoration(
-              hintText: 'Cari no. order / no. online / atas nama',
+            decoration: InputDecoration(
+              hintText: tr('Cari no. order / no. online / atas nama'),
               isDense: true,
               prefixIcon: Icon(Icons.search),
             ),
@@ -625,7 +626,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
 
     final logCard = SectionCard(
-      title: 'Void, refund & diskon',
+      title: tr('Void, refund & diskon'),
       child: Column(
         children: [
           for (final l in logs)
@@ -669,7 +670,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final sources = bySource.entries.toList()..sort((a, b) => b.value.total.compareTo(a.value.total));
     final sourceTotal = max(1, sources.fold<int>(0, (s, e) => s + e.value.total));
     final sourceCard = SectionCard(
-      title: 'Sumber pesanan',
+      title: tr('Sumber pesanan'),
       child: Column(
         children: [
           for (final e in sources)
@@ -682,7 +683,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${e.key.label} · ${e.value.n} order',
+                          tr('{0} · {1} order', [e.key.label, e.value.n]),
                           style: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -728,35 +729,35 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Laporan'),
+        title: Text(tr('Laporan')),
         pageActions: [
           PageAction(
             icon: Icons.download_rounded,
-            label: 'Unduh laporan',
-            shortLabel: 'Unduh',
+            label: tr('Unduh laporan'),
+            shortLabel: tr('Unduh'),
             onPressed: () async {
               final kind = await showChoiceSheet<String>(
                 context: context,
-                title: 'Unduh laporan',
+                title: tr('Unduh laporan'),
                 subtitle: _dateFmt.format(_day),
-                choices: const [
+                choices: [
                   SheetChoice(
                     value: 'xlsx',
                     icon: Icons.table_chart_outlined,
-                    label: 'Excel (.xlsx)',
-                    subtitle: 'Semua data tanggal ini, bisa diolah lagi',
+                    label: tr('Excel (.xlsx)'),
+                    subtitle: tr('Semua data tanggal ini, bisa diolah lagi'),
                   ),
                   SheetChoice(
                     value: 'pdf',
                     icon: Icons.picture_as_pdf_outlined,
-                    label: 'PDF ringkasan',
-                    subtitle: 'Ringkasan penjualan untuk dicetak/dibagikan',
+                    label: tr('PDF ringkasan'),
+                    subtitle: tr('Ringkasan penjualan untuk dicetak/dibagikan'),
                   ),
                   SheetChoice(
                     value: 'trx',
                     icon: Icons.receipt_long_outlined,
-                    label: 'PDF daftar transaksi',
-                    subtitle: 'Setiap transaksi beserta sumber pesanannya',
+                    label: tr('PDF daftar transaksi'),
+                    subtitle: tr('Setiap transaksi beserta sumber pesanannya'),
                   ),
                 ],
               );
@@ -791,7 +792,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                         child: ChoiceChip(
                           label: Text(
                             src == null
-                                ? 'Semua sumber'
+                                ? tr('Semua sumber')
                                 : '${src.label}${bySource[src] == null ? '' : ' · ${bySource[src]!.n}'}',
                           ),
                           selected: _source == src,
@@ -806,11 +807,11 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
               AdaptiveGrid(children: tiles),
               const SizedBox(height: 12),
               if (paid.isEmpty && logs.isEmpty)
-                const SectionCard(
-                  title: 'Transaksi',
+                SectionCard(
+                  title: tr('Transaksi'),
                   child: EmptyState(
                     icon: Icons.receipt_long_outlined,
-                    title: 'Belum ada transaksi pada tanggal ini',
+                    title: tr('Belum ada transaksi pada tanggal ini'),
                   ),
                 )
               else if (wide)

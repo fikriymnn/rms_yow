@@ -10,6 +10,7 @@ import '../../shell/app_bar.dart';
 import '../auth/auth_providers.dart';
 import 'roster_api.dart';
 import 'roster_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Form pengajuan tukar / oper / izin. [onBehalf] = dari perangkat bersama outlet: pilih
 /// karyawannya dulu, langsung diputuskan owner.
@@ -86,12 +87,12 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
       _shifts.any((s) => s.userId == userId && s.date == date && s.id != except);
 
   String? get _problem {
-    if (_subject == null) return 'Pilih karyawan';
+    if (_subject == null) return tr('Pilih karyawan');
     final s = _byId(_shiftId);
-    if (s == null) return 'Pilih shift yang diubah';
+    if (s == null) return tr('Pilih shift yang diubah');
     if (_kind == 'leave') return null;
-    if (_peerId == null) return 'Pilih rekan';
-    if (_kind == 'swap' && _byId(_peerShiftId) == null) return 'Pilih shift rekan';
+    if (_peerId == null) return tr('Pilih rekan');
+    if (_kind == 'swap' && _byId(_peerShiftId) == null) return tr('Pilih shift rekan');
     return null;
   }
 
@@ -111,7 +112,7 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
       final peerFirst = !widget.onBehalf && _kind != 'leave';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(peerFirst ? 'Terkirim. Menunggu persetujuan rekan, lalu owner.' : 'Terkirim ke owner untuk disetujui.'),
+          content: Text(peerFirst ? tr('Terkirim. Menunggu persetujuan rekan, lalu owner.') : tr('Terkirim ke owner untuk disetujui.')),
         ),
       );
       Navigator.pop(context, true);
@@ -127,7 +128,7 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
   Widget build(BuildContext context) {
     final problem = _problem;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Ajukan perubahan jadwal')),
+      appBar: RmsAppBar(title: Text(tr('Ajukan perubahan jadwal'))),
       bottomNavigationBar: _loading || _error != null
           ? null
           : BottomActionBar(
@@ -138,15 +139,15 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
                 FilledButton.icon(
                   onPressed: problem == null && !_saving ? _submit : null,
                   icon: const Icon(Icons.send_rounded),
-                  label: Text(_saving ? 'Mengirim…' : 'Kirim pengajuan'),
+                  label: Text(_saving ? tr('Mengirim…') : tr('Kirim pengajuan')),
                 ),
               ],
             ),
       body: _loading
           ? const Center(child: AppLoader())
           : _error != null
-          ? EmptyState(icon: Icons.cloud_off_rounded, title: 'Jadwal belum bisa dimuat', message: _error,
-              actionLabel: 'Coba lagi', actionIcon: Icons.refresh_rounded, onAction: _load)
+          ? EmptyState(icon: Icons.cloud_off_rounded, title: tr('Jadwal belum bisa dimuat'), message: _error,
+              actionLabel: tr('Coba lagi'), actionIcon: Icons.refresh_rounded, onAction: _load)
           : _form(),
     );
   }
@@ -175,15 +176,15 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
       children: [
         InfoBanner(
           widget.onBehalf
-              ? 'Dari perangkat bersama outlet: pengajuan langsung diputuskan owner di menu Persetujuan.'
-              : 'Tukar & oper shift perlu persetujuan rekan dulu, lalu owner. Izin langsung ke owner.',
+              ? tr('Dari perangkat bersama outlet: pengajuan langsung diputuskan owner di menu Persetujuan.')
+              : tr('Tukar & oper shift perlu persetujuan rekan dulu, lalu owner. Izin langsung ke owner.'),
         ),
         const SizedBox(height: 16),
         if (widget.onBehalf) ...[
           DropdownButtonFormField<String>(
             isExpanded: true,
             initialValue: _subject,
-            decoration: const InputDecoration(labelText: 'Karyawan yang mengajukan'),
+            decoration: InputDecoration(labelText: tr('Karyawan yang mengajukan')),
             items: [for (final e in _emps) DropdownMenuItem(value: e.id, child: Text(e.name, overflow: TextOverflow.ellipsis))],
             onChanged: (v) => setState(() {
               _subject = v;
@@ -192,7 +193,7 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
           ),
           const SizedBox(height: 16),
         ],
-        Text('Jenis perubahan', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
+        Text(tr('Jenis perubahan'), style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 8,
@@ -212,24 +213,24 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
         const SizedBox(height: 6),
         Text(
           switch (_kind) {
-            'swap' => 'Shift Anda ditukar dengan shift rekan (tanggal boleh berbeda).',
-            'give' => 'Shift Anda diberikan ke rekan yang sedang libur di tanggal itu.',
-            _ => 'Shift Anda dikosongkan dan menjadi shift terbuka yang bisa diambil rekan.',
+            'swap' => tr('Shift Anda ditukar dengan shift rekan (tanggal boleh berbeda).'),
+            'give' => tr('Shift Anda diberikan ke rekan yang sedang libur di tanggal itu.'),
+            _ => tr('Shift Anda dikosongkan dan menjadi shift terbuka yang bisa diambil rekan.'),
           },
           style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted, height: 1.4),
         ),
         const SizedBox(height: 16),
         if (subject != null && mine.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.event_busy_outlined,
-            title: 'Tidak ada shift mendatang',
-            message: 'Hanya shift dari jadwal yang sudah terbit dan belum dimulai yang bisa diubah.',
+            title: tr('Tidak ada shift mendatang'),
+            message: tr('Hanya shift dari jadwal yang sudah terbit dan belum dimulai yang bisa diubah.'),
           )
         else if (subject != null) ...[
           DropdownButtonFormField<String>(
             isExpanded: true,
             initialValue: mine.any((s) => s.id == _shiftId) ? _shiftId : null,
-            decoration: const InputDecoration(labelText: 'Shift yang diubah'),
+            decoration: InputDecoration(labelText: tr('Shift yang diubah')),
             items: [for (final s in mine) DropdownMenuItem(value: s.id, child: Text(s.label, overflow: TextOverflow.ellipsis))],
             onChanged: (v) => setState(() {
               _shiftId = v;
@@ -239,9 +240,9 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
           const SizedBox(height: 16),
           if (_kind == 'leave') ...[
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'izin', label: Text('Izin'), icon: Icon(Icons.event_busy_outlined)),
-                ButtonSegment(value: 'sakit', label: Text('Sakit'), icon: Icon(Icons.sick_outlined)),
+              segments: [
+                ButtonSegment(value: 'izin', label: Text(tr('Izin')), icon: Icon(Icons.event_busy_outlined)),
+                ButtonSegment(value: 'sakit', label: Text(tr('Sakit')), icon: Icon(Icons.sick_outlined)),
               ],
               selected: {_leaveType},
               onSelectionChanged: (v) => setState(() => _leaveType = v.first),
@@ -253,8 +254,8 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
               isExpanded: true,
               initialValue: peers.any((e) => e.id == _peerId) ? _peerId : null,
               decoration: InputDecoration(
-                labelText: _kind == 'swap' ? 'Tukar dengan' : 'Berikan ke',
-                helperText: _kind == 'give' && shift != null ? 'Hanya rekan yang libur pada ${shift.dayText}' : null,
+                labelText: _kind == 'swap' ? tr('Tukar dengan') : tr('Berikan ke'),
+                helperText: _kind == 'give' && shift != null ? tr('Hanya rekan yang libur pada {0}', [shift.dayText]) : null,
               ),
               items: [for (final e in peers) DropdownMenuItem(value: e.id, child: Text(e.name, overflow: TextOverflow.ellipsis))],
               onChanged: (v) => setState(() {
@@ -266,11 +267,11 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
           ],
           if (_kind == 'swap' && _peerId != null)
             peerShifts.isEmpty
-                ? InfoBanner('${empName(_peerId!)} tidak punya shift yang bisa ditukar.', tone: Tone.warning)
+                ? InfoBanner(tr('{0} tidak punya shift yang bisa ditukar.', [empName(_peerId!)]), tone: Tone.warning)
                 : DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: peerShifts.any((s) => s.id == _peerShiftId) ? _peerShiftId : null,
-                    decoration: InputDecoration(labelText: 'Shift ${empName(_peerId!)}'),
+                    decoration: InputDecoration(labelText: tr('Shift {0}', [empName(_peerId!)])),
                     items: [
                       for (final s in peerShifts)
                         DropdownMenuItem(value: s.id, child: Text(s.label, overflow: TextOverflow.ellipsis)),
@@ -282,7 +283,7 @@ class _RosterRequestPageState extends ConsumerState<RosterRequestPage> {
             controller: _reason,
             maxLength: 255,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Alasan (opsional)', hintText: 'mis. acara keluarga'),
+            decoration: InputDecoration(labelText: tr('Alasan (opsional)'), hintText: tr('mis. acara keluarga')),
           ),
         ],
       ],

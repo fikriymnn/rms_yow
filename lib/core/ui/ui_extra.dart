@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_colors.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Baris "label ... nilai" untuk rincian.
 class KvRow extends StatelessWidget {
@@ -74,7 +75,7 @@ class DateBar extends StatelessWidget {
     child: Row(
       children: [
         IconButton(
-          tooltip: 'Sebelumnya',
+          tooltip: tr('Sebelumnya'),
           icon: const Icon(Icons.chevron_left),
           onPressed: onPrev,
         ),
@@ -109,9 +110,9 @@ class DateBar extends StatelessWidget {
           ),
         ),
         if (onToday != null)
-          TextButton(onPressed: onToday, child: const Text('Hari ini')),
+          TextButton(onPressed: onToday, child: Text(tr('Hari ini'))),
         IconButton(
-          tooltip: 'Berikutnya',
+          tooltip: tr('Berikutnya'),
           icon: const Icon(Icons.chevron_right),
           onPressed: onNext,
         ),

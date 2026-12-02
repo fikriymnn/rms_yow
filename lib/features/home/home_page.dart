@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:rms_yow/features/tables/tables_providers.dart';
@@ -27,26 +28,11 @@ import '../shifts/shift_providers.dart';
 import '../tables/dining_table.dart';
 import 'home_stats.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
-const _hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-const _hariPendek = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-const _bulan = [
-  'Januari',
-  'Februari',
-  'Maret',
-  'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
-  'September',
-  'Oktober',
-  'November',
-  'Desember',
-];
 
 String _age(int minutes) =>
-    minutes < 60 ? '$minutes mnt' : '${minutes ~/ 60} j ${minutes % 60} mnt';
+    minutes < 60 ? tr('{0} mnt', [minutes]) : tr('{0} j {1} mnt', [minutes ~/ 60, minutes % 60]);
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -129,15 +115,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     // ---- aksi cepat (sesuai izin) ----
     final actions = <_QuickAction>[
       if (user.can('kitchen.read'))
-        _QuickAction(Icons.soup_kitchen_outlined, 'Dapur', () => _open(const KdsPage())),
+        _QuickAction(Icons.soup_kitchen_outlined, tr('Dapur'), () => _open(const KdsPage())),
       if (user.can('shifts.read'))
-        _QuickAction(Icons.point_of_sale_rounded, 'Kas', () => _open(const ShiftPage())),
+        _QuickAction(Icons.point_of_sale_rounded, tr('Kas'), () => _open(const ShiftPage())),
       if (user.can('stock.read'))
-        _QuickAction(Icons.inventory_2_outlined, 'Stok', () => _open(const InventoryPage())),
+        _QuickAction(Icons.inventory_2_outlined, tr('Stok'), () => _open(const InventoryPage())),
       if (user.can('approvals.read'))
-        _QuickAction(Icons.task_alt_rounded, 'Persetujuan', () => _open(const ApprovalsPage())),
+        _QuickAction(Icons.task_alt_rounded, tr('Persetujuan'), () => _open(const ApprovalsPage())),
       if (canDecideProposals)
-        _QuickAction(Icons.lightbulb_outline_rounded, 'Usulan', () => _open(const ProposalsPage())),
+        _QuickAction(Icons.lightbulb_outline_rounded, tr('Usulan'), () => _open(const ProposalsPage())),
     ].take(4).toList();
 
     // ---- perlu tindakan ----
@@ -145,32 +131,32 @@ class _HomePageState extends ConsumerState<HomePage> {
       if (open.isEmpty) return '';
       final o = open.last; // terlama
       final m = ((nowMs - o.createdAt) / 60000).floor().clamp(0, 99999);
-      return 'Terlama ${_age(m)} · ${_where(o, tableNames)}';
+      return tr('Terlama {0} · {1}', [_age(m), _where(o, tableNames)]);
     }
 
     final todo = <_Todo>[
       if (canKitchen || user.can('orders.create'))
         _Todo(
           open.length,
-          'Pesanan aktif',
-          open.isEmpty ? 'Belum ada pesanan aktif' : oldestOpen(),
+          tr('Pesanan aktif'),
+          open.isEmpty ? tr('Belum ada pesanan aktif') : oldestOpen(),
           AppColors.primary,
           canKitchen ? () => _open(const KdsPage()) : null,
         ),
       if (user.can('approvals.read'))
         _Todo(
           approvals,
-          'Menunggu persetujuan',
-          approvals == 0 ? 'Tidak ada pengajuan' : 'Ketuk untuk meninjau',
+          tr('Menunggu persetujuan'),
+          approvals == 0 ? tr('Tidak ada pengajuan') : tr('Ketuk untuk meninjau'),
           AppColors.ink,
           () => _open(const ApprovalsPage()),
         ),
       if (user.can('stock.read'))
         _Todo(
           low.length,
-          'Stok menipis',
+          tr('Stok menipis'),
           low.isEmpty
-              ? 'Semua stok aman'
+              ? tr('Semua stok aman')
               : low.take(2).map((i) => i.name).join(', ') +
                     (low.length > 2 ? ', +${low.length - 2}' : ''),
           AppColors.sageInk,
@@ -179,13 +165,13 @@ class _HomePageState extends ConsumerState<HomePage> {
       if (canDecideProposals)
         _Todo(
           proposals,
-          'Usulan menu',
-          proposals == 0 ? 'Tidak ada usulan baru' : 'Menunggu keputusan Anda',
+          tr('Usulan menu'),
+          proposals == 0 ? tr('Tidak ada usulan baru') : tr('Menunggu keputusan Anda'),
           AppColors.ink,
           () => _open(const ProposalsPage()),
         ),
       if (isManager && user.can('reservations.read') && bookings > 0)
-        _Todo(bookings, 'Reservasi hari ini', 'Sudah dipesan tamu', AppColors.ink, null),
+        _Todo(bookings, tr('Reservasi hari ini'), tr('Sudah dipesan tamu'), AppColors.ink, null),
     ];
 
     final outlet = ref.watch(activeOutletProvider);
@@ -202,11 +188,11 @@ class _HomePageState extends ConsumerState<HomePage> {
       if (isManager && stats.top.isNotEmpty) _BestSellers(stats.top),
       if (open.isNotEmpty)
         SectionCard(
-          title: 'Pesanan aktif',
+          title: tr('Pesanan aktif'),
           trailing: canKitchen
               ? TextButton(
                   onPressed: () => _open(const KdsPage()),
-                  child: const Text('Lihat dapur'),
+                  child: Text(tr('Lihat dapur')),
                 )
               : null,
           child: Column(
@@ -218,10 +204,10 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       if (low.isNotEmpty)
         SectionCard(
-          title: 'Stok menipis',
+          title: tr('Stok menipis'),
           trailing: TextButton(
             onPressed: () => _open(const InventoryPage()),
-            child: const Text('Lihat stok'),
+            child: Text(tr('Lihat stok')),
           ),
           child: Column(
             children: [
@@ -235,8 +221,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Scaffold(
       appBar: RmsAppBar(
         title: _OutletTitle(
-          outlet: outlet?.name ?? 'Beranda',
-          shift: shift == null ? 'Kas belum dibuka' : 'Kas dibuka · ${shift.cashierName}',
+          outlet: outlet?.name ?? tr('Beranda'),
+          shift: shift == null ? tr('Kas belum dibuka') : tr('Kas dibuka · {0}', [shift.cashierName]),
           live: shift != null,
         ),
       ),
@@ -275,8 +261,8 @@ String _where(Order o, Map<String, String> tableNames) {
   return o.type == OrderType.takeaway
       ? 'Takeaway'
       : name.isEmpty
-      ? 'Makan di tempat'
-      : (name.toLowerCase().startsWith('meja') ? name : 'Meja $name');
+      ? tr('Makan di tempat')
+      : (name.toLowerCase().startsWith('meja') ? name : tr('Meja {0}', [name]));
 }
 
 // ---------------------------------------------------------------- appbar
@@ -347,8 +333,8 @@ class _SalesHero extends StatelessWidget {
     final delta = stats.deltaPct;
     final up = (delta ?? 0) >= 0;
     final caption = [
-      if (delta != null) '${up ? '▲' : '▼'} ${delta.abs()}% dari kemarin',
-      '${stats.todayCount} transaksi',
+      if (delta != null) '${up ? '▲' : '▼'} ${tr('{0}% dari kemarin', [delta.abs()])}',
+      tr('{0} transaksi', [stats.todayCount]),
     ].join(' · ');
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
@@ -360,7 +346,7 @@ class _SalesHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Penjualan bersih · ${_hari[now.weekday - 1]}, ${now.day} ${_bulan[now.month - 1]}',
+            tr('Penjualan bersih · {0}', [DateFormat('EEEE, d MMMM').format(now)]),
             style: GoogleFonts.plusJakartaSans(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
@@ -412,13 +398,13 @@ class _Greeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = now.hour;
     final sapaan = h < 11
-        ? 'pagi'
+        ? trBoth('pagi', 'morning')
         : h < 15
-        ? 'siang'
+        ? trBoth('siang', 'afternoon')
         : h < 18
-        ? 'sore'
-        : 'malam';
-    final tanggal = '${_hari[now.weekday - 1]}, ${now.day} ${_bulan[now.month - 1]} ${now.year}';
+        ? trBoth('sore', 'afternoon')
+        : trBoth('malam', 'evening');
+    final tanggal = DateFormat('EEEE, d MMMM y').format(now); // ikut bahasa aplikasi
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -438,7 +424,7 @@ class _Greeting extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Selamat $sapaan,\n$name',
+            tr('Selamat {0},\n{1}', [sapaan, name]),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.plusJakartaSans(
@@ -463,7 +449,7 @@ class _Greeting extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  shiftOpen ? 'Kas sudah dibuka' : 'Kas belum dibuka',
+                  shiftOpen ? tr('Kas sudah dibuka') : tr('Kas belum dibuka'),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -582,12 +568,12 @@ class _TodoCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Perlu tindakan',
+                    tr('Perlu tindakan'),
                     style: GoogleFonts.plusJakartaSans(fontSize: 15.5, fontWeight: FontWeight.w800),
                   ),
                 ),
                 StatusPill(
-                  pending == 0 ? 'Semua beres' : '$pending hal',
+                  pending == 0 ? tr('Semua beres') : tr('{0} hal', [pending]),
                   tone: pending == 0 ? Tone.success : Tone.info,
                 ),
               ],
@@ -660,7 +646,7 @@ class _BestSellers extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
         child: Text(
-          'Terlaris hari ini',
+          tr('Terlaris hari ini'),
           style: GoogleFonts.plusJakartaSans(fontSize: 15.5, fontWeight: FontWeight.w800),
         ),
       ),
@@ -705,7 +691,7 @@ class _BestSellers extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${items[i].qty} porsi',
+                            tr('{0} porsi', [items[i].qty]),
                             style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
                           ),
                         ],
@@ -759,7 +745,7 @@ class _WeekBars extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _hariPendek[stats.days[i].weekday - 1],
+                      DateFormat('E').format(stats.days[i]), // Sen / Mon
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 10.5,
                         fontWeight: i == 6 ? FontWeight.w800 : FontWeight.w600,
@@ -808,7 +794,7 @@ class _ActiveOrderRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${order.items.length} item • ${rupiah.format(order.total)}',
+                  tr('{0} item • {1}', [order.items.length, rupiah.format(order.total)]),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     color: AppColors.muted,
@@ -851,7 +837,7 @@ class _LowStockRow extends StatelessWidget {
                 ),
               ),
               Text(
-                'Sisa ${qtyText(level)} ${ingredient.unit} • minimum ${qtyText(ingredient.minStock)}',
+                tr('Sisa {0} {1} • minimum {2}', [qtyText(level), ingredient.unit, qtyText(ingredient.minStock)]),
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.5,
                   color: AppColors.muted,
@@ -861,7 +847,7 @@ class _LowStockRow extends StatelessWidget {
           ),
         ),
         StatusPill(
-          level <= 0 ? 'Habis' : 'Menipis',
+          level <= 0 ? tr('Habis') : tr('Menipis'),
           tone: level <= 0 ? Tone.danger : Tone.warning,
         ),
       ],

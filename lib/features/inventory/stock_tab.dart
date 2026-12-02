@@ -12,6 +12,7 @@ import 'inventory_models.dart';
 import 'inventory_providers.dart';
 import 'direct_purchase_page.dart';
 import 'stock_history_page.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 enum _StockFilter { all, low }
 
@@ -35,10 +36,10 @@ class _StockTabState extends ConsumerState<StockTab> {
         i.minStock > 0 && (levels[i.id] ?? 0) <= i.minStock;
 
     if (ings.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.inventory_2_outlined,
-        title: 'Belum ada bahan',
-        message: 'Tambahkan di tab Bahan.',
+        title: tr('Belum ada bahan'),
+        message: tr('Tambahkan di tab Bahan.'),
       );
     }
 
@@ -68,18 +69,18 @@ class _StockTabState extends ConsumerState<StockTab> {
           children: [
             StatTile(
               icon: Icons.inventory_2_outlined,
-              label: 'Total bahan',
+              label: tr('Total bahan'),
               value: '${ings.length}',
             ),
             StatTile(
               icon: Icons.warning_amber_rounded,
-              label: 'Stok menipis',
+              label: tr('Stok menipis'),
               value: '$lowCount',
               tone: lowCount > 0 ? Tone.warning : Tone.success,
             ),
             StatTile(
               icon: Icons.remove_shopping_cart_outlined,
-              label: 'Habis',
+              label: tr('Habis'),
               value: '$emptyCount',
               tone: emptyCount > 0 ? Tone.danger : Tone.success,
             ),
@@ -88,8 +89,8 @@ class _StockTabState extends ConsumerState<StockTab> {
         const SizedBox(height: 12),
         TextField(
           onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-          decoration: const InputDecoration(
-            hintText: 'Cari bahan',
+          decoration: InputDecoration(
+            hintText: tr('Cari bahan'),
             isDense: true,
             prefixIcon: Icon(Icons.search),
           ),
@@ -99,12 +100,12 @@ class _StockTabState extends ConsumerState<StockTab> {
           spacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('Semua'),
+              label: Text(tr('Semua')),
               selected: _filter == _StockFilter.all,
               onSelected: (_) => setState(() => _filter = _StockFilter.all),
             ),
             ChoiceChip(
-              label: Text('Perlu dibeli $lowCount'),
+              label: Text(tr('Perlu dibeli {0}', [lowCount])),
               selected: _filter == _StockFilter.low,
               onSelected: (_) => setState(() => _filter = _StockFilter.low),
             ),
@@ -112,9 +113,9 @@ class _StockTabState extends ConsumerState<StockTab> {
         ),
         const SizedBox(height: 12),
         if (shown.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.search_off,
-            title: 'Bahan tidak ditemukan',
+            title: tr('Bahan tidak ditemukan'),
           )
         else
           AdaptiveGrid(
@@ -189,7 +190,7 @@ class _IngredientStockCard extends StatelessWidget {
                   ),
                   if (isLow)
                     StatusPill(
-                      empty ? 'Habis' : 'Menipis',
+                      empty ? tr('Habis') : tr('Menipis'),
                       tone: empty ? Tone.danger : Tone.warning,
                     ),
                 ],
@@ -234,7 +235,7 @@ class _IngredientStockCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Minimum ${qtyText(i.minStock)} ${i.unit}',
+                  tr('Minimum {0} {1}', [qtyText(i.minStock), i.unit]),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     color: AppColors.muted,
@@ -242,7 +243,7 @@ class _IngredientStockCard extends StatelessWidget {
                 ),
               ] else
                 Text(
-                  'Tanpa minimum',
+                  tr('Tanpa minimum'),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     color: AppColors.muted,
@@ -283,31 +284,31 @@ Future<void> _menu(BuildContext context, WidgetRef ref, Ingredient i) async {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              subtitle: Text('Stok saat ini ${qtyText(level)} ${i.unit}'),
+              subtitle: Text(tr('Stok saat ini {0} {1}', [qtyText(level), i.unit])),
             ),
             const Divider(height: 1),
             if (isOwner)
               ListTile(
                 leading: const Icon(Icons.add_shopping_cart_rounded),
-                title: const Text('Belanja langsung (tanpa PO)'),
-                subtitle: const Text('Bisa sekaligus beberapa bahan'),
+                title: Text(tr('Belanja langsung (tanpa PO)')),
+                subtitle: Text(tr('Bisa sekaligus beberapa bahan')),
                 onTap: () => Navigator.pop(ctx, 'in'),
               )
             else if (ref.read(appUserProvider).value?.can('purchase_orders.create') ?? false)
-              const ListTile(
+              ListTile(
                 leading: Icon(Icons.info_outline),
                 title: Text(
-                  'Pembelian bahan dilakukan lewat PO (menu Pembelian)',
+                  tr('Pembelian bahan dilakukan lewat PO (menu Pembelian)'),
                 ),
               ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Waste / rusak'),
+              title: Text(tr('Waste / rusak')),
               onTap: () => Navigator.pop(ctx, 'waste'),
             ),
             ListTile(
               leading: const Icon(Icons.history),
-              title: const Text('Riwayat mutasi'),
+              title: Text(tr('Riwayat mutasi')),
               onTap: () => Navigator.pop(ctx, 'history'),
             ),
           ],
@@ -332,14 +333,16 @@ Future<void> _menu(BuildContext context, WidgetRef ref, Ingredient i) async {
 Future<void> _waste(BuildContext context, WidgetRef ref, Ingredient i) async {
   final r = await formDialog(
     context,
-    'Waste: ${i.name}',
-    ['Jumlah (${i.unit})', 'Alasan'],
+    tr('Waste: {0}', [i.name]),
+    [tr('Jumlah'), tr('Alasan')],
     numeric: {0},
+    suffixes: {0: i.unit},
+    helpers: {1: tr('mis. basi, tumpah, rusak')},
   );
   if (r == null) return;
   final q = parseNum(r[0]);
   if (q == null || q <= 0 || r[1].length < 3) {
-    _toast(context, 'Jumlah dan alasan (min. 3 huruf) wajib diisi');
+    _toast(context, tr('Jumlah dan alasan (min. 3 huruf) wajib diisi'));
     return;
   }
   await ref
@@ -375,7 +378,7 @@ Future<void> _history(BuildContext context, WidgetRef ref, Ingredient i) async {
               children: [
                 Expanded(
                   child: Text(
-                    'Riwayat ${i.name}',
+                    tr('Riwayat {0}', [i.name]),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -390,19 +393,19 @@ Future<void> _history(BuildContext context, WidgetRef ref, Ingredient i) async {
                       MaterialPageRoute<void>(builder: (_) => const StockHistoryPage()),
                     );
                   },
-                  child: const Text('Semua bahan'),
+                  child: Text(tr('Semua bahan')),
                 ),
               ],
             ),
           ),
           if (moves.isEmpty)
-            const EmptyState(icon: Icons.history, title: 'Belum ada mutasi'),
+            EmptyState(icon: Icons.history, title: tr('Belum ada mutasi')),
           for (final m in moves) StockMoveTile(move: m, unit: i.unit),
           if (moves.length == 40)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'Menampilkan 40 mutasi terakhir. Riwayat lengkap ada di Riwayat stok.',
+                tr('Menampilkan 40 mutasi terakhir. Riwayat lengkap ada di Riwayat stok.'),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
               ),

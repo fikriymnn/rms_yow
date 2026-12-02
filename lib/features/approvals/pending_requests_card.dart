@@ -9,6 +9,7 @@ import 'approval_detail_page.dart';
 import 'approval_providers.dart';
 import 'approval_ui.dart';
 import 'approvals_page.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Pengajuan yang masih menunggu: milik sendiri (gudang) atau semuanya (penyetuju).
 /// Tersembunyi otomatis bila tidak ada.
@@ -33,13 +34,13 @@ class PendingRequestsCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: SectionCard(
-        title: 'Pengajuan menunggu persetujuan (${items.length})',
+        title: tr('Pengajuan menunggu persetujuan ({0})', [items.length]),
         trailing: TextButton(
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const ApprovalsPage()),
           ),
-          child: const Text('Lihat semua'),
+          child: Text(tr('Lihat semua')),
         ),
         child: Column(
           children: [

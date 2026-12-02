@@ -19,6 +19,7 @@ import '../approvals/approvals_page.dart';
 import '../approvals/pending_requests_card.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class PurchasingPage extends ConsumerWidget {
   const PurchasingPage({super.key});
@@ -32,12 +33,12 @@ class PurchasingPage extends ConsumerWidget {
       length: showDebt ? 3 : 2,
       child: Scaffold(
         appBar: RmsAppBar(
-          title: const Text('Pembelian'),
+          title: Text(trBoth('Pembelian', 'Purchasing')),
           bottom: TabBar(
             tabs: [
               const Tab(text: 'PO'),
-              const Tab(text: 'Supplier'),
-              if (showDebt) const Tab(text: 'Hutang'),
+              Tab(text: tr('Supplier')),
+              if (showDebt) Tab(text: tr('Hutang')),
             ],
           ),
         ),
@@ -138,7 +139,7 @@ class SuppliersTab extends ConsumerWidget {
                 ),
                 if (showDebt && debt > 0)
                   StatusPill(
-                    'Hutang ${rupiah.format(debt)}',
+                    tr('Hutang {0}', [rupiah.format(debt)]),
                     tone: Tone.danger,
                   ),
               ],
@@ -154,13 +155,13 @@ class SuppliersTab extends ConsumerWidget {
           ? FloatingActionButton.extended(
               onPressed: () => _edit(context, ref, null),
               icon: const Icon(Icons.add),
-              label: const Text('Tambah supplier'),
+              label: Text(tr('Tambah supplier')),
             )
           : canRequest
           ? FloatingActionButton.extended(
               onPressed: () => _request(context, ref, null),
               icon: const Icon(Icons.add),
-              label: const Text('Ajukan supplier'),
+              label: Text(tr('Ajukan supplier')),
             )
           : null,
       body: ListView(
@@ -168,9 +169,9 @@ class SuppliersTab extends ConsumerWidget {
         children: [
           const PendingRequestsCard(type: 'supplier'),
           if (list.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.local_shipping_outlined,
-              title: 'Belum ada supplier',
+              title: tr('Belum ada supplier'),
             )
           else
             AdaptiveGrid(
@@ -186,8 +187,9 @@ class SuppliersTab extends ConsumerWidget {
   Future<void> _edit(BuildContext context, WidgetRef ref, Supplier? s) async {
     final r = await formDialog(
       context,
-      s == null ? 'Supplier baru' : 'Edit supplier',
-      ['Nama', 'Telepon', 'Catatan'],
+      s == null ? tr('Supplier baru') : tr('Edit supplier'),
+      [tr('Nama'), tr('Telepon'), tr('Catatan')],
+      phone: {1},
       initial: [s?.name ?? '', s?.phone ?? '', s?.note ?? ''],
     );
     if (r == null || r[0].isEmpty) return;
@@ -216,9 +218,9 @@ class SuppliersTab extends ConsumerWidget {
         );
     if (used) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Supplier sudah dipakai (PO/hutang), tidak bisa dihapus',
+            tr('Supplier sudah dipakai (PO/hutang), tidak bisa dihapus'),
           ),
         ),
       );
@@ -227,15 +229,15 @@ class SuppliersTab extends ConsumerWidget {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Hapus ${s.name}?'),
+        title: Text(tr('Hapus {0}?', [s.name])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
+            child: Text(tr('Hapus')),
           ),
         ],
       ),
@@ -250,11 +252,12 @@ class SuppliersTab extends ConsumerWidget {
   ) async {
     final r = await formDialog(
       context,
-      s == null ? 'Ajukan supplier baru' : 'Ajukan perubahan: ${s.name}',
-      ['Nama', 'Telepon', 'Catatan'],
+      s == null ? tr('Ajukan supplier baru') : tr('Ajukan perubahan: {0}', [s.name]),
+      [tr('Nama'), tr('Telepon'), tr('Catatan')],
+      phone: {1},
       initial: [s?.name ?? '', s?.phone ?? '', s?.note ?? ''],
-      okLabel: 'Ajukan',
-      hint: 'Supplier aktif setelah disetujui.',
+      okLabel: tr('Ajukan'),
+      hint: tr('Supplier aktif setelah disetujui.'),
     );
     if (r == null || r[0].isEmpty || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -269,9 +272,9 @@ class SuppliersTab extends ConsumerWidget {
       );
       messenger.showSnackBar(
         SnackBar(
-          content: const Text('Diajukan untuk persetujuan'),
+          content: Text(tr('Diajukan untuk persetujuan')),
           action: SnackBarAction(
-            label: 'Lihat',
+            label: tr('Lihat'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const ApprovalsPage()),
@@ -318,7 +321,7 @@ class PayablesTab extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total hutang supplier',
+                      tr('Total hutang supplier'),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         color: Colors.white70,
@@ -334,7 +337,7 @@ class PayablesTab extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      '${shown.length} supplier',
+                      tr('{0} supplier', [shown.length]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
                         color: Colors.white54,
@@ -359,9 +362,9 @@ class PayablesTab extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         if (shown.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.check_circle_outline,
-            title: 'Tidak ada hutang',
+            title: tr('Tidak ada hutang'),
           )
         else
           AdaptiveGrid(
@@ -442,14 +445,14 @@ class SupplierLedgerPage extends ConsumerWidget {
       for (final r in receipts)
         (
           at: r.at,
-          title: 'Penerimaan ${r.number}',
-          sub: r.invoiceNo.isEmpty ? '' : 'Faktur ${r.invoiceNo}',
+          title: tr('Penerimaan {0}', [r.number]),
+          sub: r.invoiceNo.isEmpty ? '' : tr('Faktur {0}', [r.invoiceNo]),
           amount: r.total,
         ),
       for (final p in payments)
         (
           at: p.at,
-          title: 'Pembayaran${p.fromDrawer ? ' (kas laci)' : ''}',
+          title: p.fromDrawer ? tr('Pembayaran (kas laci)') : tr('Pembayaran'),
           sub: p.note,
           amount: -p.amount,
         ),
@@ -458,7 +461,7 @@ class SupplierLedgerPage extends ConsumerWidget {
     return Scaffold(
       appBar: RmsAppBar(title: Text(supplier.name)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: formPagePadding(context, maxWidth: 760),
         children: [
           Container(
             padding: const EdgeInsets.all(20),
@@ -471,7 +474,7 @@ class SupplierLedgerPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Sisa hutang',
+                  tr('Sisa hutang'),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 13,
                     color: AppColors.muted,
@@ -491,7 +494,7 @@ class SupplierLedgerPage extends ConsumerWidget {
                   FilledButton(
                     onPressed: () =>
                         showPaymentDialog(context, ref, supplier, balance),
-                    child: const Text('Bayar hutang'),
+                    child: Text(tr('Bayar hutang')),
                   ),
                 ],
               ],
@@ -499,11 +502,11 @@ class SupplierLedgerPage extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           SectionCard(
-            title: 'Riwayat (${entries.length})',
+            title: tr('Riwayat ({0})', [entries.length]),
             child: entries.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.receipt_long_outlined,
-                    title: 'Belum ada transaksi',
+                    title: tr('Belum ada transaksi'),
                   )
                 : Column(
                     children: [
@@ -584,7 +587,7 @@ Future<void> showPaymentDialog(
   final user = ref.read(appUserProvider).value;
   final shift = await resolveCurrentShift(ref);
   final canDrawer = shift != null && (user?.canPay ?? false);
-  final amount = TextEditingController(text: '$balance');
+  final amount = TextEditingController(text: rupiahInput(balance));
   final note = TextEditingController();
   var fromDrawer = false;
 
@@ -592,10 +595,10 @@ Future<void> showPaymentDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) {
-        final amt = int.tryParse(amount.text) ?? 0;
+        final amt = parseRupiah(amount.text);
         final valid = amt > 0 && amt <= balance && (!fromDrawer || canDrawer);
         return AlertDialog(
-          title: Text('Bayar ${s.name}'),
+          title: Text(tr('Bayar {0}', [s.name])),
           content: SizedBox(
             width: 380,
             child: SingleChildScrollView(
@@ -612,7 +615,7 @@ Future<void> showPaymentDialog(
                     child: Column(
                       children: [
                         Text(
-                          'Sisa hutang',
+                          tr('Sisa hutang'),
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 12.5,
                             color: AppColors.muted,
@@ -634,24 +637,25 @@ Future<void> showPaymentDialog(
                     controller: amount,
                     autofocus: true,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Jumlah dibayar (Rp)',
-                      prefixText: 'Rp ',
+                    inputFormatters: const [ThousandsInputFormatter()],
+                    decoration: InputDecoration(
+                      labelText: tr('Jumlah dibayar (Rp)'),
+                      prefixText: tr('Rp '),
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: note,
-                    decoration: const InputDecoration(labelText: 'Catatan'),
+                    decoration: InputDecoration(labelText: tr('Catatan')),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Dibayar dari kas laci'),
+                    title: Text(tr('Dibayar dari kas laci')),
                     subtitle: Text(
                       canDrawer
-                          ? 'Mengurangi kas shift berjalan'
-                          : 'Butuh shift aktif milik Anda',
+                          ? tr('Mengurangi kas shift berjalan')
+                          : tr('Butuh shift aktif milik Anda'),
                     ),
                     value: fromDrawer,
                     onChanged: canDrawer
@@ -666,7 +670,7 @@ Future<void> showPaymentDialog(
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        'Melebihi sisa hutang',
+                        tr('Melebihi sisa hutang'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           color: AppColors.primary,
@@ -680,11 +684,11 @@ Future<void> showPaymentDialog(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: valid ? () => Navigator.pop(ctx, true) : null,
-              child: const Text('Bayar'),
+              child: Text(tr('Bayar')),
             ),
           ],
         );
@@ -696,13 +700,13 @@ Future<void> showPaymentDialog(
     ref,
     supplierId: s.id,
     supplierName: s.name,
-    amount: int.parse(amount.text),
+    amount: parseRupiah(amount.text),
     note: note.text.trim(),
     fromDrawer: fromDrawer,
   );
   if (context.mounted) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Pembayaran dicatat')));
+    ).showSnackBar(SnackBar(content: Text(tr('Pembayaran dicatat'))));
   }
 }

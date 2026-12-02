@@ -11,6 +11,7 @@ import '../../shell/app_bar.dart';
 import '../attendance/outlet_schedule_page.dart';
 import 'roster_api.dart';
 import 'roster_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 const _colors = ['#7D0B1E', '#B45309', '#4A5C44', '#1D4ED8', '#6D28D9', '#0F766E', '#171717', '#BE185D'];
 
@@ -71,14 +72,13 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
         builder: (ctx, setS) {
           final fits = hours.daysFitting(start.hour * 60 + start.minute, end.hour * 60 + end.minute);
           final err = name.text.trim().isEmpty
-              ? 'Isi nama shift'
+              ? tr('Isi nama shift')
               : code.text.trim().isEmpty
-              ? 'Isi singkatan (1–4 huruf)'
+              ? tr('Isi singkatan (1–4 huruf)')
               : t(start) == t(end)
-              ? 'Jam mulai dan selesai tidak boleh sama'
+              ? tr('Jam mulai dan selesai tidak boleh sama')
               : fits.isEmpty
-              ? 'Di luar jam buka-tutup outlet. Pilih jam di dalam jam operasional, atau ubah dulu '
-                    'Jadwal buka-tutup.'
+              ? tr('Di luar jam buka-tutup outlet. Pilih jam di dalam jam operasional, atau ubah dulu Jadwal buka-tutup.')
               : null;
           Future<void> pick(bool isStart) async {
             final v = await showTimePicker(context: ctx, initialTime: isStart ? start : end);
@@ -93,8 +93,8 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
           }
 
           return AlertDialog(
-            title: Text(cur == null ? 'Shift baru' : 'Ubah shift'),
-            content: SingleChildScrollView(
+            title: Text(cur == null ? tr('Shift baru') : tr('Ubah shift')),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               child: SizedBox(
                 width: 380,
                 child: Column(
@@ -106,7 +106,7 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                       textCapitalization: TextCapitalization.words,
                       maxLength: 40,
                       onChanged: (_) => setS(() {}),
-                      decoration: const InputDecoration(labelText: 'Nama shift', hintText: 'mis. Pagi', counterText: ''),
+                      decoration: InputDecoration(labelText: tr('Nama shift'), hintText: tr('mis. Pagi'), counterText: ''),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -114,9 +114,9 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                       maxLength: 4,
                       textCapitalization: TextCapitalization.characters,
                       onChanged: (_) => setS(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Singkatan di kisi jadwal',
-                        hintText: 'mis. P',
+                      decoration: InputDecoration(
+                        labelText: tr('Singkatan di kisi jadwal'),
+                        hintText: tr('mis. P'),
                         counterText: '',
                       ),
                     ),
@@ -129,12 +129,12 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                         OutlinedButton.icon(
                           onPressed: () => pick(true),
                           icon: const Icon(Icons.login_rounded, size: 18),
-                          label: Text('Mulai ${t(start)}'),
+                          label: Text(tr('Mulai {0}', [t(start)])),
                         ),
                         OutlinedButton.icon(
                           onPressed: () => pick(false),
                           icon: const Icon(Icons.logout_rounded, size: 18),
-                          label: Text('Selesai ${t(end)}'),
+                          label: Text(tr('Selesai {0}', [t(end)])),
                         ),
                       ],
                     ),
@@ -142,16 +142,19 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          'Selesai keesokan harinya (lewat tengah malam).',
+                          tr('Selesai keesokan harinya (lewat tengah malam).'),
                           style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
                         ),
                       ),
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        'Jam operasional: ${hours.summary}'
-                        '${hours.leadMin > 0 || hours.tailMin > 0 ? '\nBoleh mulai ${hours.leadMin} mnt sebelum buka, selesai ${hours.tailMin} mnt setelah tutup.' : ''}'
-                        '${fits.isNotEmpty && fits.length < hours.openDays.length ? '\nHanya bisa dipakai: ${fits.join(', ')}' : ''}',
+                        [
+                          tr('Jam operasional: {0}', [hours.summary]),
+                          if (hours.leadMin > 0 || hours.tailMin > 0)
+                            tr('Boleh mulai {0} mnt sebelum buka, selesai {1} mnt setelah tutup.', [hours.leadMin, hours.tailMin]),
+                          if (fits.isNotEmpty && fits.length < hours.openDays.length) tr('Hanya bisa dipakai: {0}', [fits.join(', ')]),
+                        ].join('\n'),
                         style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted, height: 1.4),
                       ),
                     ),
@@ -160,13 +163,13 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                       controller: minStaff,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                        labelText: 'Minimal orang per hari',
-                        helperText: '0 = tidak dicek. Hari yang kurang orang ditandai merah.',
+                      decoration: InputDecoration(
+                        labelText: tr('Minimal orang per hari'),
+                        helperText: tr('0 = tidak dicek. Hari yang kurang orang ditandai merah.'),
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Text('Warna', style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
+                    Text(tr('Warna'), style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.muted)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
@@ -176,7 +179,7 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                           Semantics(
                             button: true,
                             selected: c == color,
-                            label: 'Warna $c',
+                            label: tr('Warna {0}', [c]),
                             child: InkWell(
                               customBorder: const CircleBorder(),
                               onTap: () => setS(() => color = c),
@@ -202,10 +205,10 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                   ],
                 ),
               ),
-            ),
+            )),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-              FilledButton(onPressed: err == null ? () => Navigator.pop(ctx, true) : null, child: const Text('Simpan')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+              FilledButton(onPressed: err == null ? () => Navigator.pop(ctx, true) : null, child: Text(tr('Simpan'))),
             ],
           );
         },
@@ -245,7 +248,7 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
     try {
       await ref.read(rosterApiProvider).savePatterns(widget.outletId, _list ?? const []);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pola shift disimpan')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Pola shift disimpan'))));
       setState(() => _dirty = false);
       await _load();
     } catch (e) {
@@ -271,13 +274,13 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
     final hours = _hours;
     final ready = list != null && hours != null && hours.configured;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Pola shift')),
+      appBar: RmsAppBar(title: Text(tr('Pola shift'))),
       floatingActionButton: !ready
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _edit(),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Tambah shift'),
+              label: Text(tr('Tambah shift')),
             ),
       bottomNavigationBar: _dirty
           ? BottomActionBar(
@@ -285,7 +288,7 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                 FilledButton.icon(
                   onPressed: _saving ? null : _save,
                   icon: const Icon(Icons.save_outlined),
-                  label: Text(_saving ? 'Menyimpan…' : 'Simpan perubahan'),
+                  label: Text(_saving ? tr('Menyimpan…') : tr('Simpan perubahan')),
                 ),
               ],
             )
@@ -293,26 +296,24 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
       body: list != null && hours != null && !hours.configured
           ? EmptyState(
               icon: Icons.storefront_outlined,
-              title: 'Atur jam buka-tutup outlet dulu',
+              title: tr('Atur jam buka-tutup outlet dulu'),
               message: hours.canEdit
-                  ? 'Jam shift diambil dari jam buka-tutup outlet dan tidak boleh di luarnya.'
-                  : 'Jam shift diambil dari jam buka-tutup outlet. Minta owner mengaturnya di '
-                        'Absensi → Jadwal buka-tutup.',
-              actionLabel: hours.canEdit ? 'Atur jam buka-tutup' : null,
+                  ? tr('Jam shift diambil dari jam buka-tutup outlet dan tidak boleh di luarnya.')
+                  : tr('Jam shift diambil dari jam buka-tutup outlet. Minta owner mengaturnya di Absensi → Jadwal buka-tutup.'),
+              actionLabel: hours.canEdit ? tr('Atur jam buka-tutup') : null,
               actionIcon: Icons.schedule_rounded,
               onAction: hours.canEdit ? _openHours : null,
             )
           : list == null || hours == null
           ? (_error != null
-                ? EmptyState(icon: Icons.cloud_off_rounded, title: 'Gagal memuat', message: _error,
-                    actionLabel: 'Coba lagi', actionIcon: Icons.refresh_rounded, onAction: _load)
+                ? EmptyState(icon: Icons.cloud_off_rounded, title: tr('Gagal memuat'), message: _error,
+                    actionLabel: tr('Coba lagi'), actionIcon: Icons.refresh_rounded, onAction: _load)
                 : const SkeletonList())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [
                 InfoBanner(
-                  'Jam operasional: ${hours.summary}. Jam shift harus di dalam jam buka-tutup outlet. '
-                  'Mengubah jam di sini tidak mengubah jadwal yang sudah tersusun.',
+                  tr('Jam operasional: {0}. Jam shift harus di dalam jam buka-tutup outlet. Mengubah jam di sini tidak mengubah jadwal yang sudah tersusun.', [hours.summary]),
                 ),
                 if (hours.canEdit)
                   Align(
@@ -320,15 +321,15 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                     child: TextButton.icon(
                       onPressed: _openHours,
                       icon: const Icon(Icons.schedule_rounded, size: 18),
-                      label: const Text('Ubah jam buka-tutup'),
+                      label: Text(tr('Ubah jam buka-tutup')),
                     ),
                   ),
                 const SizedBox(height: 12),
                 if (list.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.schedule_rounded,
-                    title: 'Belum ada shift',
-                    message: 'Tambah shift dengan tombol di kanan bawah; jamnya otomatis mengikuti jam buka-tutup.',
+                    title: tr('Belum ada shift'),
+                    message: tr('Tambah shift dengan tombol di kanan bawah; jamnya otomatis mengikuti jam buka-tutup.'),
                   ),
                 for (var i = 0; i < list.length; i++)
                   Padding(
@@ -349,11 +350,14 @@ class _ShiftPatternsPageState extends ConsumerState<ShiftPatternsPage> {
                         ),
                         title: Text(list[i].name),
                         subtitle: Text(
-                          '${list[i].timeText}${list[i].minStaff > 0 ? ' • minimal ${list[i].minStaff} orang' : ''}'
-                          '${list[i].outsideDays.isEmpty ? '' : '\n⚠ Di luar jam buka-tutup, tidak bisa dipakai: ${list[i].outsideDays.join(', ')}'}',
+                          [
+                            list[i].minStaff > 0 ? '${list[i].timeText} • ${tr('minimal {0} orang', [list[i].minStaff])}' : list[i].timeText,
+                            if (list[i].outsideDays.isNotEmpty)
+                              '⚠ ${tr('Di luar jam buka-tutup, tidak bisa dipakai: {0}', [list[i].outsideDays.join(', ')])}',
+                          ].join('\n'),
                         ),
                         trailing: IconButton(
-                          tooltip: 'Hapus shift',
+                          tooltip: tr('Hapus shift'),
                           icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                           onPressed: () => setState(() {
                             _list = [...list]..removeAt(i);

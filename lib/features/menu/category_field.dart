@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Daftar kategori unik dari menu yang ada (urut abjad, tanpa yang kosong).
 List<String> categoriesOf(Iterable<String> raw) {
@@ -30,12 +31,12 @@ class CategoryField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.categories,
-    this.label = 'Kategori',
+    this.label,
   });
 
   final TextEditingController controller;
   final List<String> categories;
-  final String label;
+  final String? label;
 
   @override
   State<CategoryField> createState() => _CategoryFieldState();
@@ -91,12 +92,12 @@ class _CategoryFieldState extends State<CategoryField> {
         autofocus: widget.categories.isNotEmpty && widget.controller.text.isEmpty,
         textCapitalization: TextCapitalization.words,
         decoration: InputDecoration(
-          labelText: '${widget.label} baru',
-          hintText: 'Ketik nama kategori, mis. Minuman',
+          labelText: tr('{0} baru', [widget.label ?? tr('Kategori')]),
+          hintText: tr('Ketik nama kategori, mis. Minuman'),
           suffixIcon: widget.categories.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Pilih dari kategori yang ada',
+                  tooltip: tr('Pilih dari kategori yang ada'),
                   icon: const Icon(Icons.list_alt_rounded),
                   onPressed: () => setState(() {
                     _typing = false;
@@ -113,18 +114,18 @@ class _CategoryFieldState extends State<CategoryField> {
       key: ValueKey(_selected),
       initialValue: _selected,
       isExpanded: true,
-      decoration: InputDecoration(labelText: widget.label),
-      hint: const Text('Pilih kategori'),
+      decoration: InputDecoration(labelText: widget.label ?? tr('Kategori')),
+      hint: Text(tr('Pilih kategori')),
       items: [
         for (final c in widget.categories)
           DropdownMenuItem(value: c, child: Text(c, overflow: TextOverflow.ellipsis)),
-        const DropdownMenuItem(
+        DropdownMenuItem(
           value: _kNew,
           child: Row(
             children: [
               Icon(Icons.add_rounded, size: 18),
               SizedBox(width: 8),
-              Text('Kategori baru…'),
+              Text(tr('Kategori baru…')),
             ],
           ),
         ),

@@ -1,3 +1,5 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 /// Satu aksi pada sebuah fitur, mis. fitur "menu" punya aksi create/read/...
 class PermAction {
   const PermAction(this.key, this.label, this.permission, [this.help = '']);
@@ -87,9 +89,9 @@ class RoleOption {
 /// Nama tampilan sebuah role; cadangan: label peran bawaan, lalu key-nya.
 String roleNameOf(String key, List<RoleOption> options) {
   for (final o in options) {
-    if (o.key == key) return o.name;
+    if (o.key == key) return localRoleName(key, o.name);
   }
-  return kBuiltInRoleLabels[key] ?? key;
+  return localRoleName(key, kBuiltInRoleLabels[key] ?? '');
 }
 
 const kBuiltInRoleLabels = {

@@ -16,6 +16,7 @@ import '../approvals/pending_requests_card.dart';
 import 'inventory_models.dart';
 import 'inventory_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class IngredientsTab extends ConsumerStatefulWidget {
   const IngredientsTab({super.key});
@@ -26,13 +27,21 @@ class IngredientsTab extends ConsumerStatefulWidget {
 class _IngredientsTabState extends ConsumerState<IngredientsTab> {
   String _query = '';
 
-  static const _labels = [
-    'Nama',
-    'Satuan dasar (g / ml / pcs)',
-    'Stok minimum',
-    'Satuan beli (mis. kg; kosongkan jika sama)',
-    '1 satuan beli = ... satuan dasar',
-  ];
+  static List<String> get _labels => [
+        tr('Nama bahan'),
+        tr('Satuan dasar'),
+        tr('Stok minimum'),
+        tr('Satuan beli'),
+        tr('Isi per satuan beli'),
+      ];
+
+  /// Teks bantu di bawah isian (label tetap pendek supaya tidak terpotong di HP).
+  static Map<int, String> get _helpers => {
+        1: tr('Satuan resep & stok, mis. g, ml, pcs'),
+        2: tr('Di bawah angka ini bahan ditandai menipis (satuan dasar)'),
+        3: tr('Satuan saat membeli, mis. kg, liter. Kosongkan bila sama'),
+        4: tr('1 satuan beli = berapa satuan dasar, mis. 1 kg = 1000 g'),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +56,7 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
     Widget card(Ingredient i) {
       final sub = [
         if (i.buyUnit.isNotEmpty)
-          'Beli per ${i.buyUnit} (= ${qtyText(i.buyFactor)} ${i.unit})',
+          tr('Beli per {0} (= {1} {2})', [i.buyUnit, qtyText(i.buyFactor), i.unit]),
         if (i.minStock > 0) 'Minimum ${qtyText(i.minStock)} ${i.unit}',
       ].join(' • ');
       return Material(
@@ -129,13 +138,13 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
           ? FloatingActionButton.extended(
               onPressed: () => _edit(context, ref, null),
               icon: const Icon(Icons.add),
-              label: const Text('Tambah bahan'),
+              label: Text(tr('Tambah bahan')),
             )
           : canRequest
           ? FloatingActionButton.extended(
               onPressed: () => _request(context, ref, null),
               icon: const Icon(Icons.add),
-              label: const Text('Ajukan bahan'),
+              label: Text(tr('Ajukan bahan')),
             )
           : null,
       body: ListView(
@@ -143,24 +152,24 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
         children: [
           const PendingRequestsCard(type: 'ingredient'),
           if (ings.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.egg_alt_outlined,
-              title: 'Belum ada bahan',
+              title: tr('Belum ada bahan'),
             )
           else ...[
             TextField(
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-              decoration: const InputDecoration(
-                hintText: 'Cari bahan',
+              decoration: InputDecoration(
+                hintText: tr('Cari bahan'),
                 isDense: true,
                 prefixIcon: Icon(Icons.search),
               ),
             ),
             const SizedBox(height: 12),
             if (shown.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.search_off,
-                title: 'Bahan tidak ditemukan',
+                title: tr('Bahan tidak ditemukan'),
               )
             else
               AdaptiveGrid(
@@ -173,8 +182,8 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
                   isOwner
-                      ? 'Ketuk untuk mengedit • tekan lama untuk menghapus'
-                      : 'Ketuk bahan untuk mengajukan perubahan (perlu persetujuan)',
+                      ? tr('Ketuk untuk mengedit • tekan lama untuk menghapus')
+                      : tr('Ketuk bahan untuk mengajukan perubahan (perlu persetujuan)'),
                   textAlign: TextAlign.center,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
@@ -210,36 +219,39 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
         (ref.read(appUserProvider).value?.can('stock.create') ?? false);
     final r = await formDialog(
       context,
-      ing == null ? 'Bahan baru' : 'Edit bahan',
+      ing == null ? tr('Bahan baru') : tr('Edit bahan'),
       [
         ..._labels,
         if (withStock) ...[
-          'Stok awal di ${outlet.name} (dalam satuan beli; kosongkan bila belum ada)',
-          'Harga per satuan beli (Rp, opsional, untuk HPP)',
+          tr('Stok awal'),
+          tr('Harga per satuan beli'),
         ],
       ],
       initial: [..._initial(ing), if (withStock) ...['', '']],
-      numeric: {2, 4, if (withStock) ...{5, 6}},
-      hint: withStock
-          ? 'Stok awal = jumlah bahan yang sudah ada di outlet saat ini. Satuan beli kosong = satuan dasar.'
-          : null,
+      numeric: {2, 4, if (withStock) 5},
+      money: {if (withStock) 6},
+      helpers: {
+        ..._helpers,
+        if (withStock) 5: tr('Jumlah yang ada di {0} sekarang (satuan beli). Kosongkan bila belum ada', [outlet.name]),
+        if (withStock) 6: tr('Opsional, untuk menghitung HPP'),
+      },
     );
     if (r == null) return;
     if (r[0].isEmpty || r[1].isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Nama dan satuan wajib diisi')),
+          SnackBar(content: Text(tr('Nama dan satuan wajib diisi'))),
         );
       }
       return;
     }
     final factor = (parseNum(r[4]) ?? 1) > 0 ? parseNum(r[4])! : 1.0;
     final double startQty = withStock ? (parseNum(r[5]) ?? 0.0) : 0.0;
-    final price = withStock ? parseNum(r[6].replaceAll('.', '')) : null; // Rupiah: titik = pemisah ribuan
+    final price = withStock && r[6].isNotEmpty ? parseRupiah(r[6]).toDouble() : null;
     if (startQty < 0 || (price != null && price < 0)) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Stok awal dan harga tidak boleh negatif')),
+          SnackBar(content: Text(tr('Stok awal dan harga tidak boleh negatif'))),
         );
       }
       return;
@@ -263,11 +275,11 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
             type: StockMoveType.initial,
             qty: startQty * perBase,
             unitCost: price != null && price > 0 ? price / perBase : null,
-            note: 'Stok awal ${qtyText(startQty)} $buyUnit',
+            note: tr('Stok awal {0} {1}', [qtyText(startQty), buyUnit]),
           );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${saved.name} ditambahkan dengan stok awal ${qtyText(startQty)} $buyUnit')),
+          SnackBar(content: Text(tr('{0} ditambahkan dengan stok awal {1} {2}', [saved.name, qtyText(startQty), buyUnit]))),
         );
       }
     }
@@ -280,14 +292,15 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
   ) async {
     final r = await formDialog(
       context,
-      ing == null ? 'Ajukan bahan baru' : 'Ajukan perubahan: ${ing.name}',
+      ing == null ? tr('Ajukan bahan baru') : tr('Ajukan perubahan: {0}', [ing.name]),
       _labels,
       initial: _initial(ing),
       numeric: {2, 4},
-      okLabel: 'Ajukan',
+      helpers: _helpers,
+      okLabel: tr('Ajukan'),
       hint: ing == null
-          ? 'Bahan aktif setelah disetujui.'
-          : 'Satuan dasar tidak bisa diubah. Buat bahan baru bila perlu.',
+          ? tr('Bahan aktif setelah disetujui.')
+          : tr('Satuan dasar tidak bisa diubah. Buat bahan baru bila perlu.'),
     );
     if (r == null || r[0].isEmpty || r[1].isEmpty || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -305,9 +318,9 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
       );
       messenger.showSnackBar(
         SnackBar(
-          content: const Text('Diajukan untuk persetujuan'),
+          content: Text(tr('Diajukan untuk persetujuan')),
           action: SnackBarAction(
-            label: 'Lihat',
+            label: tr('Lihat'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const ApprovalsPage()),
@@ -334,8 +347,8 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
     if (used) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bahan sudah dipakai (stok/resep), tidak bisa dihapus'),
+        SnackBar(
+          content: Text(tr('Bahan sudah dipakai (stok/resep), tidak bisa dihapus')),
         ),
       );
       return;
@@ -344,15 +357,15 @@ class _IngredientsTabState extends ConsumerState<IngredientsTab> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Hapus ${i.name}?'),
+        title: Text(tr('Hapus {0}?', [i.name])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
+            child: Text(tr('Hapus')),
           ),
         ],
       ),

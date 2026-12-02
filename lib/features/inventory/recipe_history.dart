@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/ui_kit.dart';
 import 'inventory_models.dart';
 import 'inventory_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 List<RecipeLine>? _lines(Object? v) => v is List
     ? [
@@ -65,14 +66,14 @@ List<String> describeChange(
 ) {
   final b = {for (final l in before ?? <RecipeLine>[]) l.ingredientId: l.qty};
   final a = {for (final l in after ?? <RecipeLine>[]) l.ingredientId: l.qty};
-  String name(String id) => ings[id]?.name ?? '(bahan dihapus)';
+  String name(String id) => ings[id]?.name ?? tr('(bahan dihapus)');
   String unit(String id) => ings[id]?.unit ?? '';
   return [
     for (final id in {...b.keys, ...a.keys})
       if (!b.containsKey(id))
         '+ ${name(id)} ${qtyText(a[id]!)} ${unit(id)}'
       else if (!a.containsKey(id))
-        '− ${name(id)} dihapus'
+        tr('− {0} dihapus', [name(id)])
       else if (b[id] != a[id])
         '${name(id)}: ${qtyText(b[id]!)} → ${qtyText(a[id]!)} ${unit(id)}',
   ];
@@ -111,7 +112,7 @@ Future<void> showRecipeHistory(
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              'Riwayat resep $menuName',
+              tr('Riwayat resep {0}', [menuName]),
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -119,7 +120,7 @@ Future<void> showRecipeHistory(
             ),
           ),
           if (revs.isEmpty)
-            const EmptyState(icon: Icons.history, title: 'Belum ada riwayat'),
+            EmptyState(icon: Icons.history, title: tr('Belum ada riwayat')),
           for (final r in revs)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -159,7 +160,7 @@ Future<void> showRecipeHistory(
                       runSpacing: 4,
                       children: [
                         if (r.before == null)
-                          const StatusPill('Resep dibuat', tone: Tone.info),
+                          StatusPill(tr('Resep dibuat'), tone: Tone.info),
                         if (r.via.isNotEmpty) StatusPill(r.via),
                       ],
                     ),

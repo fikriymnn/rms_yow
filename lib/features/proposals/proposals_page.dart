@@ -13,6 +13,7 @@ import 'proposal_detail_page.dart';
 import 'proposal_editor_page.dart';
 import 'proposal_providers.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 Tone proposalTone(ProposalStatus s) => switch (s) {
   ProposalStatus.approved => Tone.success,
@@ -30,7 +31,7 @@ class ProposalsPage extends ConsumerStatefulWidget {
 class _ProposalsPageState extends ConsumerState<ProposalsPage> {
   ProposalStatus? _filter = ProposalStatus.pending;
   String? _selected;
-  static final _fmt = DateFormat('d MMM yyyy');
+  static DateFormat get _fmt => DateFormat('d MMM yyyy');
 
   void _open(MenuProposal p, bool wide) {
     if (wide) {
@@ -57,7 +58,7 @@ class _ProposalsPageState extends ConsumerState<ProposalsPage> {
         final wide = c.maxWidth >= 900;
         final master = Scaffold(
           appBar: RmsAppBar(
-            title: Text(isOwner ? 'Persetujuan menu' : 'Usulan menu'),
+            title: Text(tr('Usulan menu')), // sama dengan nama menu navigasi ("Persetujuan" adalah halaman lain)
           ),
           floatingActionButton: isOwner
               ? null
@@ -69,7 +70,7 @@ class _ProposalsPageState extends ConsumerState<ProposalsPage> {
                     ),
                   ),
                   icon: const Icon(Icons.add),
-                  label: const Text('Usulan baru'),
+                  label: Text(tr('Usulan baru')),
                 ),
           body: Column(
             children: [
@@ -89,7 +90,7 @@ class _ProposalsPageState extends ConsumerState<ProposalsPage> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text(s?.label ?? 'Semua'),
+                          label: Text(s?.label ?? tr('Semua')),
                           selected: _filter == s,
                           onSelected: (_) => setState(() => _filter = s),
                         ),
@@ -103,9 +104,9 @@ class _ProposalsPageState extends ConsumerState<ProposalsPage> {
                         icon: Icons.lightbulb_outline,
                         title: _filter == ProposalStatus.pending
                             ? (isOwner
-                                  ? 'Tidak ada usulan menunggu'
-                                  : 'Belum ada usulan menunggu')
-                            : 'Tidak ada usulan',
+                                  ? tr('Tidak ada usulan menunggu')
+                                  : tr('Belum ada usulan menunggu'))
+                            : tr('Tidak ada usulan'),
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
@@ -189,12 +190,12 @@ class _ProposalsPageState extends ConsumerState<ProposalsPage> {
             const VerticalDivider(width: 1),
             Expanded(
               child: Scaffold(
-                appBar: RmsAppBar(title: const Text('Detail usulan')),
+                appBar: RmsAppBar(title: Text(tr('Detail usulan'))),
                 body: _selected == null
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.touch_app_outlined,
-                        title: 'Pilih usulan',
-                        message: 'Rinciannya tampil di sini',
+                        title: tr('Pilih usulan'),
+                        message: tr('Rinciannya tampil di sini'),
                       )
                     : MarkReadOnOpen(
                         key: ValueKey(_selected),

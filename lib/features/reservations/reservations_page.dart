@@ -15,6 +15,7 @@ import 'reservation_dialog.dart';
 import 'reservation_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ReservationsPage extends ConsumerStatefulWidget {
   const ReservationsPage({super.key});
@@ -28,8 +29,8 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
     DateTime.now().month,
     DateTime.now().day,
   );
-  static final _dateFmt = DateFormat('EEE, d MMM yyyy');
-  static final _timeFmt = DateFormat('HH:mm');
+  static DateFormat get _dateFmt => DateFormat('EEE, d MMM yyyy');
+  static DateFormat get _timeFmt => DateFormat('HH:mm');
 
   bool get _isToday {
     final n = DateTime.now();
@@ -62,11 +63,11 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Tidak'),
+              child: Text(tr('Tidak')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ya'),
+              child: Text(tr('Ya')),
             ),
           ],
         ),
@@ -79,7 +80,7 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
   Future<void> _seat(Reservation r, Map<String, DiningTable> tables) async {
     final table = tables[r.tableId];
     if (table == null) {
-      _toast('Pilih meja dulu (menu Edit)');
+      _toast(tr('Pilih meja dulu (menu Edit)'));
       return;
     }
     final open = ref
@@ -87,7 +88,7 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
         .where((o) => o.tableId == table.id)
         .firstOrNull;
     if (open != null &&
-        !await _confirm('${table.name} masih terisi. Lanjutkan?')) {
+        !await _confirm(tr('{0} masih terisi. Lanjutkan?', [table.name]))) {
       return;
     }
     if (!mounted) return;
@@ -113,7 +114,7 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
   void _openSeated(Reservation r, Map<String, DiningTable> tables) {
     final table = tables[r.tableId];
     if (table == null) {
-      _toast('Meja tidak ditemukan');
+      _toast(tr('Meja tidak ditemukan'));
       return;
     }
     final open = ref
@@ -156,42 +157,42 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                subtitle: Text('${r.partySize} orang • ${r.phone}'),
+                subtitle: Text(tr('{0} orang • {1}', [r.partySize, r.phone])),
                 trailing: StatusPill(r.status.label, tone: _tone(r.status)),
               ),
               const Divider(height: 1),
               if (booked) ...[
                 ListTile(
                   leading: const Icon(Icons.login),
-                  title: const Text('Tamu datang (duduk)'),
+                  title: Text(tr('Tamu datang (duduk)')),
                   onTap: () => Navigator.pop(ctx, 'seat'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.edit_outlined),
-                  title: const Text('Edit'),
+                  title: Text(tr('Edit')),
                   onTap: () => Navigator.pop(ctx, 'edit'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.person_off_outlined),
-                  title: const Text('Tidak datang'),
+                  title: Text(tr('Tidak datang')),
                   onTap: () => Navigator.pop(ctx, 'noshow'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.cancel_outlined),
-                  title: const Text('Batalkan'),
+                  title: Text(tr('Batalkan')),
                   onTap: () => Navigator.pop(ctx, 'cancel'),
                 ),
               ],
               if (seated)
                 ListTile(
                   leading: const Icon(Icons.receipt_long_outlined),
-                  title: const Text('Buka pesanan meja'),
+                  title: Text(tr('Buka pesanan meja')),
                   onTap: () => Navigator.pop(ctx, 'open'),
                 ),
               if (!booked)
                 ListTile(
                   leading: const Icon(Icons.undo),
-                  title: const Text('Kembalikan ke "Dipesan"'),
+                  title: Text(tr('Kembalikan ke "Dipesan"')),
                   onTap: () => Navigator.pop(ctx, 'undo'),
                 ),
             ],
@@ -210,7 +211,7 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
       case 'noshow':
         await _setStatus(r, ReservationStatus.noShow);
       case 'cancel':
-        if (await _confirm('Batalkan reservasi ${r.name}?')) {
+        if (await _confirm(tr('Batalkan reservasi {0}?', [r.name]))) {
           await _setStatus(r, ReservationStatus.cancelled);
         }
       case 'undo':
@@ -225,10 +226,10 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
         r.status == ReservationStatus.noShow ||
         r.status == ReservationStatus.cancelled;
     final (String label, Tone tone) = late
-        ? ('Terlambat', Tone.danger)
+        ? (tr('Terlambat'), Tone.danger)
         : (r.status.label, _tone(r.status));
     final detail = [
-      tables[r.tableId]?.name ?? 'Meja belum dipilih',
+      tables[r.tableId]?.name ?? tr('Meja belum dipilih'),
       if (r.phone.isNotEmpty) r.phone,
       if (r.note.isNotEmpty) r.note,
     ].join(' • ');
@@ -273,7 +274,7 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${r.name} • ${r.partySize} orang',
+                      tr('{0} • {1} orang', [r.name, r.partySize]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
@@ -332,16 +333,16 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
         .fold<int>(0, (s, r) => s + r.partySize);
 
     final summary = SectionCard(
-      title: 'Ringkasan',
+      title: tr('Ringkasan'),
       child: Column(
         children: [
-          KvRow('Dipesan', '${count(ReservationStatus.booked)}'),
-          KvRow('Sudah duduk', '${count(ReservationStatus.seated)}'),
-          KvRow('Tidak datang', '${count(ReservationStatus.noShow)}'),
-          KvRow('Dibatalkan', '${count(ReservationStatus.cancelled)}'),
+          KvRow(tr('Dipesan'), '${count(ReservationStatus.booked)}'),
+          KvRow(tr('Sudah duduk'), '${count(ReservationStatus.seated)}'),
+          KvRow(tr('Tidak datang'), '${count(ReservationStatus.noShow)}'),
+          KvRow(tr('Dibatalkan'), '${count(ReservationStatus.cancelled)}'),
           const Divider(height: 20),
           KvRow(
-            'Total tamu aktif',
+            tr('Total tamu aktif'),
             '$guests',
             bold: true,
             color: AppColors.primary,
@@ -351,9 +352,9 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
     );
 
     final listView = list.isEmpty
-        ? const EmptyState(
+        ? EmptyState(
             icon: Icons.event_busy_outlined,
-            title: 'Tidak ada reservasi pada tanggal ini',
+            title: tr('Tidak ada reservasi pada tanggal ini'),
           )
         : Column(
             children: [
@@ -366,11 +367,11 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
           );
 
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Reservasi')),
+      appBar: RmsAppBar(title: Text(tr('Reservasi'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showReservationDialog(context, ref, day: _day),
         icon: const Icon(Icons.add),
-        label: const Text('Reservasi baru'),
+        label: Text(tr('Reservasi baru')),
       ),
       body: LayoutBuilder(
         builder: (context, c) {
@@ -406,14 +407,14 @@ class _ReservationsPageState extends ConsumerState<ReservationsPage> {
                   runSpacing: 8,
                   children: [
                     StatusPill(
-                      'Dipesan ${count(ReservationStatus.booked)}',
+                      tr('Dipesan {0}', [count(ReservationStatus.booked)]),
                       tone: Tone.info,
                     ),
                     StatusPill(
-                      'Duduk ${count(ReservationStatus.seated)}',
+                      tr('Duduk {0}', [count(ReservationStatus.seated)]),
                       tone: Tone.success,
                     ),
-                    StatusPill('Tamu aktif $guests'),
+                    StatusPill(tr('Tamu aktif {0}', [guests])),
                   ],
                 ),
                 const SizedBox(height: 12),

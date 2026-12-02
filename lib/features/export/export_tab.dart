@@ -8,6 +8,9 @@ import 'package:rms_yow/features/tables/tables_providers.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/ui/ui_kit.dart';
+import '../../core/api/api_client.dart';
+import '../auth/auth_providers.dart';
+import '../client/client_providers.dart';
 import '../finance/expense.dart';
 import '../finance/finance_providers.dart';
 import '../inventory/inventory_models.dart';
@@ -20,6 +23,7 @@ import 'export_pdf.dart';
 import 'export_service.dart';
 import 'period_chips.dart';
 import 'xlsx_writer.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ExportTab extends ConsumerStatefulWidget {
   const ExportTab({super.key});
@@ -32,8 +36,8 @@ class _ExportTabState extends ConsumerState<ExportTab> {
   OrderSource? _source; // filter sumber pesanan untuk data penjualan
   bool _busy = false;
 
-  static final _label = DateFormat('d MMM yyyy');
-  static final _stampFmt = DateFormat('yyyyMMdd');
+  static DateFormat get _label => DateFormat('d MMM yyyy');
+  static DateFormat get _stampFmt => DateFormat('yyyyMMdd');
 
   String get _period =>
       '${_label.format(_range.start)} - ${_label.format(_range.end)}';
@@ -58,7 +62,7 @@ class _ExportTabState extends ConsumerState<ExportTab> {
     try {
       await job();
     } catch (e) {
-      _toast('Ekspor gagal: $e');
+      _toast(tr('Ekspor gagal: {0}', [e]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -80,8 +84,8 @@ class _ExportTabState extends ConsumerState<ExportTab> {
   XlsxSheet _infoSheet(ExportData d, String title) => XlsxSheet('Info', [
     [title],
     ['Periode', _period],
-    ['Sumber pesanan', d.sourceLabel],
-    ['Dibuat', DateTime.now()],
+    [tr('Sumber pesanan'), d.sourceLabel],
+    [tr('Dibuat'), DateTime.now()],
   ], headerRows: 0, boldRows: {0});
 
   Future<void> _xlsx(
@@ -92,7 +96,7 @@ class _ExportTabState extends ConsumerState<ExportTab> {
     final d = await _data();
     final rows = build(d);
     if (rows.length <= 1) {
-      _toast('Tidak ada data pada periode ini');
+      _toast(tr('Tidak ada data pada periode ini'));
       return;
     }
     await shareBytes(
@@ -106,7 +110,7 @@ class _ExportTabState extends ConsumerState<ExportTab> {
   Future<void> _xlsxAll() => _run(() async {
     final d = await _data();
     if (d.soldOrders.isEmpty && expensesRows(d).length <= 1 && stockRows(d).length <= 1) {
-      _toast('Tidak ada data pada periode ini');
+      _toast(tr('Tidak ada data pada periode ini'));
       return;
     }
     await shareBytes(
@@ -115,11 +119,11 @@ class _ExportTabState extends ConsumerState<ExportTab> {
       buildXlsx([
         _infoSheet(d, 'Laporan RMS'),
         _sheet('Laba rugi', plRows(d)),
-        _sheet('Sumber pesanan', sourceRows(d)),
+        _sheet(tr('Sumber pesanan'), sourceRows(d)),
         _sheet('Penjualan per order', ordersRows(d)),
-        _sheet('Penjualan per item', itemsRows(d)),
+        _sheet(tr('Penjualan per item'), itemsRows(d)),
         _sheet('Biaya', expensesRows(d)),
-        _sheet('Mutasi stok', stockRows(d)),
+        _sheet(tr('Mutasi stok'), stockRows(d)),
       ], headerArgb: AppColors.primaryHex),
     );
   });
@@ -132,7 +136,7 @@ class _ExportTabState extends ConsumerState<ExportTab> {
   Future<void> _pdfTransactions() => _run(() async {
     final d = await _data();
     if (d.soldOrders.isEmpty) {
-      _toast('Tidak ada transaksi pada periode ini');
+      _toast(tr('Tidak ada transaksi pada periode ini'));
       return;
     }
     final bytes = await buildTransactionsPdf(d, _period);
@@ -212,7 +216,7 @@ class _ExportTabState extends ConsumerState<ExportTab> {
       padding: const EdgeInsets.all(16),
       children: [
         SectionCard(
-          title: 'Periode',
+          title: tr('Periode'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -251,7 +255,7 @@ class _ExportTabState extends ConsumerState<ExportTab> {
           ),
         const SizedBox(height: 12),
         SectionCard(
-          title: 'Sumber pesanan',
+          title: tr('Sumber pesanan'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -261,7 +265,7 @@ class _ExportTabState extends ConsumerState<ExportTab> {
                 children: [
                   for (final src in <OrderSource?>[null, ...OrderSource.values])
                     ChoiceChip(
-                      label: Text(src?.label ?? 'Semua'),
+                      label: Text(src?.label ?? tr('Semua')),
                       selected: _source == src,
                       onSelected: (_) => setState(() => _source = src),
                     ),
@@ -269,14 +273,14 @@ class _ExportTabState extends ConsumerState<ExportTab> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Berlaku untuk data penjualan. Laba rugi selalu dihitung dari semua sumber.',
+                tr('Berlaku untuk data penjualan. Laba rugi selalu dihitung dari semua sumber.'),
                 style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.faint),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        Text('Unduh data', style: th.titleMedium),
+        Text(tr('Unduh data'), style: th.titleMedium),
         const SizedBox(height: 10),
         AdaptiveGrid(
           minTileWidth: 380,
@@ -284,59 +288,59 @@ class _ExportTabState extends ConsumerState<ExportTab> {
           children: [
             _card(
               Icons.table_view_outlined,
-              'Laporan lengkap',
-              'Semua laporan di bawah dalam satu file Excel',
+              tr('Laporan lengkap'),
+              tr('Semua laporan di bawah dalam satu file Excel'),
               'XLSX',
               _xlsxAll,
             ),
             _card(
               Icons.picture_as_pdf_outlined,
-              'Ringkasan laporan',
-              'Laba rugi, sumber pesanan, metode bayar, menu terlaris',
+              tr('Ringkasan laporan'),
+              tr('Laba rugi, sumber pesanan, metode bayar, menu terlaris'),
               'PDF',
               _pdf,
               pdf: true,
             ),
             _card(
               Icons.fact_check_outlined,
-              'Daftar transaksi',
-              'Untuk arsip & cek silang nomor pesanan online',
+              tr('Daftar transaksi'),
+              tr('Untuk arsip & cek silang nomor pesanan online'),
               'PDF',
               _pdfTransactions,
               pdf: true,
             ),
             _card(
               Icons.receipt_long,
-              'Penjualan per order',
-              'Satu baris per transaksi, dengan sumber & no. online',
+              tr('Penjualan per order'),
+              tr('Satu baris per transaksi, dengan sumber & no. online'),
               'XLSX',
               () => _xlsx('penjualan_order', 'Penjualan per order', ordersRows),
             ),
             _card(
               Icons.list_alt,
-              'Penjualan per item',
-              'Rincian item terjual',
+              tr('Penjualan per item'),
+              tr('Rincian item terjual'),
               'XLSX',
-              () => _xlsx('penjualan_item', 'Penjualan per item', itemsRows),
+              () => _xlsx('penjualan_item', tr('Penjualan per item'), itemsRows),
             ),
             _card(
               Icons.payments_outlined,
-              'Biaya operasional',
-              'Daftar biaya pada periode',
+              tr('Biaya operasional'),
+              tr('Daftar biaya pada periode'),
               'XLSX',
               () => _xlsx('biaya', 'Biaya', expensesRows),
             ),
             _card(
               Icons.inventory_2_outlined,
-              'Mutasi stok',
-              'Belanja, penjualan, waste, opname',
+              tr('Mutasi stok'),
+              tr('Belanja, penjualan, waste, opname'),
               'XLSX',
-              () => _xlsx('mutasi_stok', 'Mutasi stok', stockRows),
+              () => _xlsx('mutasi_stok', tr('Mutasi stok'), stockRows),
             ),
             _card(
               Icons.account_balance_wallet_outlined,
-              'Laba rugi',
-              'Ringkasan laba rugi',
+              tr('Laba rugi'),
+              tr('Ringkasan laba rugi'),
               'XLSX',
               () => _xlsx('laba_rugi', 'Laba rugi', plRows),
             ),
@@ -351,6 +355,20 @@ class _ExportTabState extends ConsumerState<ExportTab> {
 /// Kumpulkan data ekspor untuk rentang [start, end) (juga dipakai tombol Unduh di Laporan).
 Future<ExportData> loadExportData(WidgetRef ref, int start, int end, OrderSource? source) async {
   final moves = await loadStockMoves(ref.read(databaseProvider), start: start, end: end);
+  final iso = DateFormat('yyyy-MM-dd');
+  int payroll = 0;
+  final user = ref.read(appUserProvider).value;
+  if (ref.read(moduleEnabledProvider('payroll')) && user != null && user.can('finance.read')) {
+    try {
+      // [end] eksklusif -> tanggal terakhir = end - 1 ms
+      payroll = await fetchPayrollCost(
+        ref.read(apiClientProvider),
+        iso.format(DateTime.fromMillisecondsSinceEpoch(start)),
+        iso.format(DateTime.fromMillisecondsSinceEpoch(end - 1)),
+        ref.read(activeOutletIdProvider),
+      );
+    } catch (_) {} // offline: laba rugi tanpa gaji slip
+  }
   return ExportData(
     orders: ref.read(ordersProvider).value ?? <Order>[],
     moves: moves,
@@ -361,5 +379,6 @@ Future<ExportData> loadExportData(WidgetRef ref, int start, int end, OrderSource
     start: start,
     end: end,
     source: source,
+    payroll: payroll,
   );
 }

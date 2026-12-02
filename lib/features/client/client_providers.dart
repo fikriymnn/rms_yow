@@ -17,6 +17,7 @@ import '../../core/config/app_config.dart';
 import '../../core/db/meta_db.dart';
 import '../auth/auth_providers.dart';
 import 'client_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 const _kMetaKey = 'client';
 
@@ -84,6 +85,7 @@ BlockReason blockReasonOf(ClientState c, {int? now}) {
 
 Dio _dio(String base) => Dio(
   BaseOptions(
+    headers: {'Accept-Language': currentLang.name},
     baseUrl: base,
     connectTimeout: const Duration(seconds: 8),
     receiveTimeout: const Duration(seconds: 20),
@@ -138,7 +140,7 @@ class ClientNotifier extends AsyncNotifier<ClientState?> {
     } on DioException {
       throw ApiException(
         null,
-        'Tidak bisa terhubung ke server. Periksa jaringan lalu coba lagi.',
+        tr('Tidak bisa terhubung ke server. Periksa jaringan lalu coba lagi.'),
       );
     }
   }
@@ -256,7 +258,7 @@ class ClientNotifier extends AsyncNotifier<ClientState?> {
   /// gerbang aplikasi berpindah ke halaman login), simpan nanti dengan [applyInfo].
   Future<ClientInfo> redeem(String coupon, {bool apply = true}) async {
     final c = state.value;
-    if (c == null) throw ApiException(null, 'Perangkat belum diaktivasi');
+    if (c == null) throw ApiException(null, tr('Perangkat belum diaktivasi'));
     final res = await _send(
       () => _dio(c.baseUrl).post<dynamic>(
         '/client/redeem',
@@ -266,7 +268,7 @@ class ClientNotifier extends AsyncNotifier<ClientState?> {
     );
     if (res.statusCode == 401) {
       await forget(notifyServer: false);
-      throw ApiException(401, 'Perangkat ini sudah dicabut. Aktivasi ulang.');
+      throw ApiException(401, tr('Perangkat ini sudah dicabut. Aktivasi ulang.'));
     }
     if (res.statusCode != 200) {
       throw ApiException(res.statusCode, apiDetail(res.data, res.statusCode));
@@ -294,6 +296,7 @@ class ClientNotifier extends AsyncNotifier<ClientState?> {
       try {
         await Dio(
           BaseOptions(
+            headers: {'Accept-Language': currentLang.name},
             baseUrl: c.baseUrl,
             connectTimeout: const Duration(seconds: 4),
             receiveTimeout: const Duration(seconds: 6),

@@ -9,6 +9,7 @@ import '../../core/db/meta_db.dart';
 import '../auth/auth_providers.dart';
 import '../client/client_providers.dart';
 import 'update_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Versi aplikasi yang sedang berjalan: build = versionCode (angka setelah + di pubspec).
 final appVersionProvider = FutureProvider<({String name, int build})>((
@@ -36,6 +37,7 @@ Future<String?> _serverUrl(Ref ref) async {
 Future<UpdateInfo?> _fetch(String baseUrl, String channel) async {
   final dio = Dio(
     BaseOptions(
+      headers: {'Accept-Language': currentLang.name},
       baseUrl: baseUrl,
       connectTimeout: const Duration(seconds: 8),
       receiveTimeout: const Duration(seconds: 15),

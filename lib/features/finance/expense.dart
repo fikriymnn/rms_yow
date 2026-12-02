@@ -2,10 +2,26 @@
 /// tapi tetap mengurangi kas laci jika dibayar dari laci.
 const kPurchaseCategory = 'Pembelian bahan (sudah di Stok)';
 
+/// Bayar gaji dari slip yang sudah terbit (modul Penggajian aktif): mengurangi kas/laci & utang gaji,
+/// TIDAK menambah beban lagi (beban gaji sudah dihitung dari slip terbit).
+const kSalaryPayCategory = 'Pembayaran gaji (slip terbit)';
+
+/// Kategori lama; disembunyikan bila modul Penggajian aktif supaya gaji tidak tercatat dua kali.
+const kSalaryExpenseCategory = 'Gaji & upah';
+
+/// Baris laba rugi Keuangan untuk beban gaji dari slip terbit (diambil dari server).
+const kPayrollCostLabel = 'Gaji karyawan (slip terbit)';
+
+/// Pilihan kategori di form Catat biaya.
+List<String> expenseCategoriesFor({required bool payroll}) => [
+  for (final c in kExpenseCategories)
+    if (c == kSalaryExpenseCategory) (payroll ? kSalaryPayCategory : c) else c,
+];
+
 const kExpenseCategories = [
   'Bahan baku (non-stok)',
   kPurchaseCategory,
-  'Gaji & upah',
+  kSalaryExpenseCategory,
   'Sewa',
   'Listrik, air & internet',
   'Gas & BBM',

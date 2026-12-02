@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../charges/charge_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Hanya cadangan untuk order lama yang tidak menyimpan pajaknya.
 /// Tarif sekarang berasal dari master data (features/charges).
@@ -18,11 +19,11 @@ enum PayMethod { cash, qris, card, other, online }
 /// Label tampilan metode bayar. `online` = dibayar lewat aplikasi pesan-antar.
 extension PayMethodLabel on PayMethod {
   String get label => switch (this) {
-    PayMethod.cash => 'Tunai',
-    PayMethod.qris => 'QRIS',
-    PayMethod.card => 'Kartu',
-    PayMethod.other => 'Lainnya',
-    PayMethod.online => 'Aplikasi online',
+    PayMethod.cash => tr('Tunai'),
+    PayMethod.qris => tr('QRIS'),
+    PayMethod.card => trBoth('Kartu', 'Card'), // 'Kartu' juga dipakai tampilan meja (Cards)
+    PayMethod.other => trBoth('Lainnya', 'Other'), // 'Lainnya' juga dipakai menu navigasi (More)
+    PayMethod.online => tr('Aplikasi online'),
   };
 }
 
@@ -33,8 +34,9 @@ enum OrderSource {
   grabfood('GrabFood'),
   shopeefood('ShopeeFood');
 
-  const OrderSource(this.label);
-  final String label;
+  const OrderSource(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
   bool get isOnline => this != OrderSource.walkin;
 }
 
@@ -215,11 +217,12 @@ class Order {
     String? externalNo,
     String? customerName,
     bool clearCustomerName = false,
+    String? tableId,
   }) => Order(
     id: id,
     number: number,
     type: type ?? this.type,
-    tableId: tableId,
+    tableId: tableId ?? this.tableId,
     createdAt: createdAt,
     createdBy: createdBy,
     items: items ?? this.items,
@@ -355,9 +358,9 @@ class Order {
 
 extension KitchenLabel on KitchenStatus {
   String get label => switch (this) {
-    KitchenStatus.newItem => 'Baru',
-    KitchenStatus.preparing => 'Diproses',
-    KitchenStatus.ready => 'Siap',
-    KitchenStatus.served => 'Diantar',
+    KitchenStatus.newItem => tr('Baru'),
+    KitchenStatus.preparing => tr('Diproses'),
+    KitchenStatus.ready => tr('Siap'),
+    KitchenStatus.served => tr('Diantar'),
   };
 }

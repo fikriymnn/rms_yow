@@ -10,6 +10,7 @@ import '../roles/role_models.dart';
 import '../client/client_models.dart';
 import '../client/client_providers.dart';
 import '../../core/config/app_config.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 enum AppRole {
   owner,
@@ -54,7 +55,7 @@ class AppUser {
   bool canAny(Iterable<String> perms) => perms.any(permissions.contains);
   bool get canPay => can('orders.pay');
   String get roleLabel =>
-      roleName.isNotEmpty ? roleName : (kBuiltInRoleLabels[roleKey] ?? roleKey);
+      localRoleName(roleKey, roleName.isNotEmpty ? roleName : (kBuiltInRoleLabels[roleKey] ?? ''));
 
   /// Berubah bila himpunan izin berubah (memicu unduh ulang data sinkron).
   String get permSignature => (permissions.toList()..sort()).join(',');
@@ -279,11 +280,12 @@ class SessionNotifier extends AsyncNotifier<Session?> {
   Future<void> login({required String username, required String password}) async {
     final client = ref.read(clientProvider).value;
     if (client == null) {
-      throw ApiException(null, 'Perangkat belum diaktivasi untuk klien mana pun');
+      throw ApiException(null, tr('Perangkat belum diaktivasi untuk klien mana pun'));
     }
     final base = client.baseUrl;
     final dio = Dio(
       BaseOptions(
+        headers: {'Accept-Language': currentLang.name},
         baseUrl: base,
         connectTimeout: const Duration(seconds: 8),
         receiveTimeout: const Duration(seconds: 20),
@@ -300,7 +302,7 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     } on DioException {
       throw ApiException(
         null,
-        'Tidak bisa terhubung ke server. Periksa jaringan lalu coba lagi.',
+        tr('Tidak bisa terhubung ke server. Periksa jaringan lalu coba lagi.'),
       );
     }
     if (res.statusCode == 402) {
@@ -356,6 +358,7 @@ class SessionNotifier extends AsyncNotifier<Session?> {
       try {
         await Dio(
           BaseOptions(
+            headers: {'Accept-Language': currentLang.name},
             baseUrl: s.baseUrl,
             connectTimeout: const Duration(seconds: 4),
             validateStatus: (_) => true,

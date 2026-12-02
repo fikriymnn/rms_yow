@@ -13,6 +13,7 @@ import 'approval_providers.dart';
 import 'approval_ui.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ApprovalsPage extends ConsumerStatefulWidget {
   const ApprovalsPage({super.key});
@@ -44,13 +45,13 @@ class _ApprovalsPageState extends ConsumerState<ApprovalsPage> {
         ]) ??
         false;
     final tabs = <(String, String)>[
-      if (isApprover) ('Menunggu saya', 'inbox'),
-      if (user?.can('approvals.create') ?? false) ('Pengajuan saya', 'mine'),
-      if (isApprover) ('Semua menunggu', 'pending'),
-      if (isApprover) ('Riwayat', 'history'),
+      if (isApprover) (tr('Menunggu saya'), 'inbox'),
+      if (user?.can('approvals.create') ?? false) (tr('Pengajuan saya'), 'mine'),
+      if (isApprover) (tr('Semua menunggu'), 'pending'),
+      if (isApprover) (tr('Riwayat'), 'history'),
     ];
     if (tabs.isEmpty)
-      return const Scaffold(body: Center(child: Text('Tidak tersedia')));
+      return Scaffold(body: Center(child: Text(tr('Tidak tersedia'))));
 
     return LayoutBuilder(
       builder: (context, c) {
@@ -59,7 +60,7 @@ class _ApprovalsPageState extends ConsumerState<ApprovalsPage> {
           length: tabs.length,
           child: Scaffold(
             appBar: RmsAppBar(
-              title: const Text('Persetujuan'),
+              title: Text(tr('Persetujuan')),
               // label panjang ("Menunggu saya", "Semua menunggu"): tab bisa digeser
               bottom: TabBar(
                 isScrollable: tabs.length > 2,
@@ -86,12 +87,12 @@ class _ApprovalsPageState extends ConsumerState<ApprovalsPage> {
             const VerticalDivider(width: 1),
             Expanded(
               child: Scaffold(
-                appBar: RmsAppBar(title: const Text('Detail pengajuan')),
+                appBar: RmsAppBar(title: Text(tr('Detail pengajuan'))),
                 body: _selected == null
-                    ? const EmptyState(
+                    ? EmptyState(
                         icon: Icons.touch_app_outlined,
-                        title: 'Pilih pengajuan',
-                        message: 'Rinciannya tampil di sini',
+                        title: tr('Pilih pengajuan'),
+                        message: tr('Rinciannya tampil di sini'),
                       )
                     : MarkReadOnOpen(
                         key: ValueKey(_selected),
@@ -133,7 +134,7 @@ class _ApprovalList extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                'Gagal memuat. Tarik ke bawah untuk mencoba lagi.\n$e',
+                tr('Gagal memuat. Tarik ke bawah untuk mencoba lagi.\n{0}', [e]),
               ),
             ),
           ],
@@ -144,10 +145,10 @@ class _ApprovalList extends ConsumerWidget {
                   EmptyState(
                     icon: Icons.inbox_outlined,
                     title: switch (scope) {
-                      'inbox' => 'Tidak ada yang menunggu Anda',
-                      'mine' => 'Belum ada pengajuan',
-                      'pending' => 'Tidak ada pengajuan yang menunggu',
-                      _ => 'Belum ada riwayat',
+                      'inbox' => tr('Tidak ada yang menunggu Anda'),
+                      'mine' => tr('Belum ada pengajuan'),
+                      'pending' => tr('Tidak ada pengajuan yang menunggu'),
+                      _ => tr('Belum ada riwayat'),
                     },
                   ),
                 ],

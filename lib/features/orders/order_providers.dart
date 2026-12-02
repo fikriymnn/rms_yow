@@ -44,11 +44,12 @@ class ItemStatusRepository extends LocalFirstRepository<ItemStatus> {
 
   /// Ubah status beberapa item sekaligus, mencatat waktu & nama petugas tahap itu.
   Future<void> setStatus(String orderId, Iterable<OrderItem> items, KitchenStatus to) async {
-    final docs = ref.read(itemStatusDocsProvider).value ?? const <String, ItemStatus>{};
+    // JANGAN ref.read(itemStatusDocsProvider): provider itu bergantung pada repository ini sendiri
+    // (Riverpod 3: CircularDependencyError saat tombol Mulai / Semua siap ditekan)
     final by = ref.read(appUserProvider).value?.name ?? '';
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final it in items) {
-      final cur = docs[it.id] ??
+      final cur = await findById(it.id) ??
           ItemStatus(id: it.id, orderId: orderId, status: KitchenStatus.newItem);
       if (cur.status == to) continue;
       await save(cur.advance(to, at: now, by: by));

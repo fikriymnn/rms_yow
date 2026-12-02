@@ -18,6 +18,7 @@ import 'accounting_forms.dart';
 import 'accounting_models.dart';
 import 'accounting_tabs3.dart';
 import 'accounting_tabs4.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 void _toast(BuildContext context, String m) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
@@ -89,7 +90,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
-                tooltip: 'Bulan sebelumnya',
+                tooltip: tr('Bulan sebelumnya'),
                 icon: const Icon(Icons.chevron_left_rounded),
                 onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
               ),
@@ -98,7 +99,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                 style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
               ),
               IconButton(
-                tooltip: 'Bulan berikutnya',
+                tooltip: tr('Bulan berikutnya'),
                 icon: const Icon(Icons.chevron_right_rounded),
                 onPressed: isNow ? null : () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
               ),
@@ -110,9 +111,9 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
               child: DropdownButtonFormField<String?>(
                 isExpanded: true,
                 initialValue: _outletId,
-                decoration: const InputDecoration(isDense: true, labelText: 'Outlet'),
+                decoration: InputDecoration(isDense: true, labelText: tr('Outlet')),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Semua outlet')),
+                  DropdownMenuItem<String?>(value: null, child: Text(tr('Semua outlet'))),
                   for (final o in _outlets) DropdownMenuItem<String?>(value: o.id, child: Text(o.name)),
                 ],
                 onChanged: (v) => setState(() => _outletId = v),
@@ -131,13 +132,13 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     final s = _settings;
     if (s == null) {
       return Scaffold(
-        appBar: RmsAppBar(title: const Text('Akuntansi')),
+        appBar: RmsAppBar(title: Text(tr('Akuntansi'))),
         body: _error != null
             ? EmptyState(
                 icon: Icons.cloud_off_rounded,
-                title: 'Gagal memuat',
+                title: tr('Gagal memuat'),
                 message: _error,
-                actionLabel: 'Coba lagi',
+                actionLabel: tr('Coba lagi'),
                 actionIcon: Icons.refresh_rounded,
                 onAction: _load,
               )
@@ -146,15 +147,14 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     }
     if (!s.started) {
       return Scaffold(
-        appBar: RmsAppBar(title: const Text('Akuntansi')),
+        appBar: RmsAppBar(title: Text(tr('Akuntansi'))),
         body: EmptyState(
           icon: Icons.account_balance_outlined,
-          title: 'Pembukuan belum dimulai',
+          title: tr('Pembukuan belum dimulai'),
           message: manage
-              ? 'Tentukan tanggal mulai pembukuan. Semua transaksi sejak tanggal itu (penjualan, stok, '
-                    'pembelian, biaya, kas, gaji) otomatis dijurnal.'
-              : 'Owner belum memulai pembukuan.',
-          actionLabel: manage ? 'Mulai pembukuan' : null,
+              ? tr('Tentukan tanggal mulai pembukuan. Semua transaksi sejak tanggal itu (penjualan, stok, pembelian, biaya, kas, gaji) otomatis dijurnal.')
+              : tr('Owner belum memulai pembukuan.'),
+          actionLabel: manage ? tr('Mulai pembukuan') : null,
           actionIcon: Icons.play_arrow_rounded,
           onAction: manage ? _start : null,
         ),
@@ -164,34 +164,34 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
     // Akuntansi lengkap (modul accounting_pro) menambah Utang/Piutang Usaha, Aset Tetap, Anggaran.
     final tabs = <(String, Widget)>[
       (
-        'Laporan',
+        tr('Laporan'),
         AccReportsTab(
           settings: s,
           from: _from,
           to: _to,
           outletId: _outletId,
           outletName: _outletId == null
-              ? (_outlets.length > 1 ? 'Semua outlet' : (_outlets.firstOrNull?.name ?? ref.read(activeOutletProvider)?.name ?? ''))
+              ? (_outlets.length > 1 ? tr('Semua outlet') : (_outlets.firstOrNull?.name ?? ref.read(activeOutletProvider)?.name ?? ''))
               : _outlets.where((o) => o.id == _outletId).firstOrNull?.name ?? '',
         ),
       ),
-      ('Jurnal Umum', AccJournalsTab(settings: s, from: _from, to: _to, outletId: _outletId, outlets: _outlets)),
+      (tr('Jurnal Umum'), AccJournalsTab(settings: s, from: _from, to: _to, outletId: _outletId, outlets: _outlets)),
       (
-        'Kas & Bank',
+        tr('Kas & Bank'),
         AccCashBankTab(settings: s, from: _from, to: _to, outletId: _outletId, outlets: _outlets),
       ),
-      if (s.pro && s.has('purchasing')) ('Utang Usaha', AccPayablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
-      if (s.pro) ('Piutang Usaha', AccReceivablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
-      if (s.pro) ('Aset Tetap', AccAssetsTab(outletId: _outletId, outlets: _outlets, startDate: s.startDate!)),
-      if (s.pro) ('Anggaran', AccBudgetTab(month: _from.substring(0, 7), outletId: _outletId)),
-      ('Akun Perkiraan', AccAccountsTab(from: _from, to: _to, outletId: _outletId)),
-      if (settingsTab) ('Pengaturan', AccSettingsTab(settings: s, onChanged: _load)),
+      if (s.pro && s.has('purchasing')) (tr('Utang Usaha'), AccPayablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
+      if (s.pro) (tr('Piutang Usaha'), AccReceivablesTab(at: _to, outletId: _outletId, outlets: _outlets)),
+      if (s.pro) (tr('Aset Tetap'), AccAssetsTab(outletId: _outletId, outlets: _outlets, startDate: s.startDate!)),
+      if (s.pro) (tr('Anggaran'), AccBudgetTab(month: _from.substring(0, 7), outletId: _outletId)),
+      (tr('Akun Perkiraan'), AccAccountsTab(from: _from, to: _to, outletId: _outletId)),
+      if (settingsTab) (tr('Pengaturan'), AccSettingsTab(settings: s, onChanged: _load)),
     ];
     return DefaultTabController(
       length: tabs.length,
       child: Scaffold(
         appBar: RmsAppBar(
-          title: const Text('Akuntansi'),
+          title: Text(tr('Akuntansi')),
           bottom: TabBar(isScrollable: true, tabs: [for (final t in tabs) Tab(text: t.$1)]),
         ),
         body: Column(
@@ -258,7 +258,7 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
   String get _periodText => _kind == 'bs'
       ? 'Per ${accDate(widget.to)}'
       : (_kind == 'tax' || _kind == 'pph21')
-      ? 'Masa ${accMonthTitle(widget.from.substring(0, 7))}'
+      ? tr('Masa {0}', [accMonthTitle(widget.from.substring(0, 7))])
       : '${accDate(widget.from)} – ${accDate(widget.to)}';
 
   Future<void> _export(Object d, bool pdf) async {
@@ -322,7 +322,7 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
                     color: amount < 0 ? AppColors.danger : AppColors.ink,
                   ),
                 ),
-                if (compare != null) Text('lalu ${rupiah.format(compare)}', style: _muted),
+                if (compare != null) Text(tr('lalu {0}', [rupiah.format(compare)]), style: _muted),
               ],
             ),
           ],
@@ -364,14 +364,14 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
         for (final r in s.rows)
           _amountRow(r.name, r.amount, compare: r.compare, code: r.code, onTap: () => _ledger(r.accountId)),
         const Divider(height: 8),
-        _amountRow('Total ${s.title.toLowerCase()}', s.total, compare: s.compareTotal, bold: true),
+        _amountRow(tr('Total {0}', [s.title.toLowerCase()]), s.total, compare: s.compareTotal, bold: true),
       ]);
     }
 
     return [
       sec('revenue'),
       sec('cogs'),
-      _card('Laba kotor', [_amountRow('Pendapatan − Beban Pokok Penjualan', p.grossProfit, bold: true)]),
+      _card(tr('Laba kotor'), [_amountRow(tr('Pendapatan − Beban Pokok Penjualan'), p.grossProfit, bold: true)]),
       sec('expense'),
       sec('other_income'),
       sec('other_expense'),
@@ -384,8 +384,8 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Laba bersih', style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w800)),
-                  if (p.compareNet != null) Text('Periode lalu ${rupiah.format(p.compareNet)}', style: _muted),
+                  Text(tr('Laba bersih'), style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w800)),
+                  if (p.compareNet != null) Text(tr('Periode lalu {0}', [rupiah.format(p.compareNet)]), style: _muted),
                 ],
               ),
             ),
@@ -408,47 +408,46 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
       for (final r in s.rows) _amountRow(r.name, r.amount, code: r.code, onTap: () => _ledger(r.accountId)),
       ...extra,
       const Divider(height: 8),
-      _amountRow('Total ${s.title.toLowerCase()}', s.total, bold: true),
+      _amountRow(tr('Total {0}', [s.title.toLowerCase()]), s.total, bold: true),
     ]);
     return [
       if (!b.balanced)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(bottom: 12),
-          child: InfoBanner('Neraca tidak seimbang. Periksa saldo awal.', tone: Tone.danger),
+          child: InfoBanner(tr('Neraca tidak seimbang. Periksa saldo awal.'), tone: Tone.danger),
         ),
       sec(b.assets),
       sec(b.liabilities),
-      sec(b.equity, extra: [_amountRow('Laba berjalan', b.currentEarnings)]),
-      _card('Ringkasan', [
-        _amountRow('Total aset', b.totalAssets, bold: true),
-        _amountRow('Total liabilitas + ekuitas', b.totalLiabilitiesEquity, bold: true),
+      sec(b.equity, extra: [_amountRow(tr('Laba berjalan'), b.currentEarnings)]),
+      _card(tr('Ringkasan'), [
+        _amountRow(tr('Total aset'), b.totalAssets, bold: true),
+        _amountRow(tr('Total liabilitas + ekuitas'), b.totalLiabilitiesEquity, bold: true),
       ]),
     ];
   }
 
   List<Widget> _cashFlow(CashFlow c) => [
-    _card('Kas & bank', [
-      _amountRow('Saldo awal', c.opening, bold: true),
+    _card(tr('Kas & bank'), [
+      _amountRow(tr('Saldo awal'), c.opening, bold: true),
     ]),
     for (final s in c.sections)
       if (s.rows.isNotEmpty)
         _card(s.title, [
           for (final r in s.rows) _amountRow(r.name, r.amount, code: r.code, onTap: () => _ledger(r.accountId)),
           const Divider(height: 8),
-          _amountRow('Kas bersih', s.total, bold: true),
+          _amountRow(tr('Kas bersih'), s.total, bold: true),
         ]),
-    _card('Ringkasan', [
-      _amountRow('Kenaikan (penurunan) kas', c.netChange, bold: true),
-      _amountRow('Saldo akhir', c.closing, bold: true),
+    _card(tr('Ringkasan'), [
+      _amountRow(tr('Kenaikan (penurunan) kas'), c.netChange, bold: true),
+      _amountRow(tr('Saldo akhir'), c.closing, bold: true),
     ]),
-    _card('Saldo per akun kas & bank', [
+    _card(tr('Saldo per akun kas & bank'), [
       for (final a in c.accounts)
-        _amountRow(a.name, a.closing, code: '${a.code} • awal ${rupiah.format(a.opening)}', onTap: () => _ledger(a.accountId)),
+        _amountRow(a.name, a.closing, code: tr('{0} • awal {1}', [a.code, rupiah.format(a.opening)]), onTap: () => _ledger(a.accountId)),
       Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
         child: Text(
-          'Tambah rekening bank di tab Akun Perkiraan (tipe Aset, centang kas/bank). Pindah dana antar kas/bank '
-          'lewat tab Kas & Bank → Transfer Bank.',
+          tr('Tambah rekening bank di tab Akun Perkiraan (tipe Aset, centang kas/bank). Pindah dana antar kas/bank lewat tab Kas & Bank → Transfer Bank.'),
           style: _muted,
         ),
       ),
@@ -457,55 +456,55 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
 
   List<Widget> _tax(TaxReport t) => [
     if (t.rows.isEmpty)
-      const EmptyState(icon: Icons.receipt_outlined, title: 'Tidak ada pajak penjualan di bulan ini')
+      EmptyState(icon: Icons.receipt_outlined, title: tr('Tidak ada pajak penjualan di bulan ini'))
     else
       for (final r in t.rows)
         _card('${r.name}${r.outletName.isEmpty ? '' : ' • ${r.outletName}'}', [
-          _amountRow('Dasar pengenaan pajak', r.base, code: '${r.orders} pesanan lunas'),
-          _amountRow('Pajak dipungut', r.tax),
-          if (r.refunded > 0) _amountRow('Dikurangi refund', -r.refunded),
+          _amountRow(tr('Dasar pengenaan pajak'), r.base, code: tr('{0} pesanan lunas', [r.orders])),
+          _amountRow(tr('Pajak dipungut'), r.tax),
+          if (r.refunded > 0) _amountRow(tr('Dikurangi refund'), -r.refunded),
           const Divider(height: 8),
-          _amountRow('Pajak bulan ini', r.net, bold: true),
+          _amountRow(tr('Pajak bulan ini'), r.net, bold: true),
         ]),
     if (t.accounts.isNotEmpty)
-      _card('Utang pajak (jurnal)', [
+      _card(tr('Utang pajak (jurnal)'), [
         for (final a in t.accounts) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
             child: Text('${a.code}  ${a.name}', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
           ),
-          _amountRow('Terutang awal bulan', a.opening),
-          _amountRow('Bertambah', a.accrued),
-          _amountRow('Disetor / berkurang', -a.paid),
-          _amountRow('Terutang akhir bulan', a.closing, bold: true),
+          _amountRow(tr('Terutang awal bulan'), a.opening),
+          _amountRow(tr('Bertambah'), a.accrued),
+          _amountRow(tr('Disetor / berkurang'), -a.paid),
+          _amountRow(tr('Terutang akhir bulan'), a.closing, bold: true),
         ],
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-          child: Text('Catat setoran lewat Kas & Bank → Pembayaran (akun utang pajak).', style: _muted),
+          child: Text(tr('Catat setoran lewat Kas & Bank → Pembayaran (akun utang pajak).'), style: _muted),
         ),
       ]),
   ];
 
   List<Widget> _pph21(Pph21Report p) => [
     if (p.rows.isEmpty)
-      const EmptyState(icon: Icons.receipt_long_outlined, title: 'Tidak ada slip gaji terbit di bulan ini')
+      EmptyState(icon: Icons.receipt_long_outlined, title: tr('Tidak ada slip gaji terbit di bulan ini'))
     else
-      _card('Per karyawan', [
+      _card(tr('Per karyawan'), [
         for (final r in p.rows)
           _amountRow(r.userName, r.pph21,
-              code: [if (r.position.isNotEmpty) r.position, r.outletName, 'bruto ${rupiah.format(r.gross)}'].join(' • ')),
+              code: [if (r.position.isNotEmpty) r.position, r.outletName, tr('bruto {0}', [rupiah.format(r.gross)])].join(' • ')),
         const Divider(height: 8),
-        _amountRow('Total penghasilan bruto', p.totalGross),
-        _amountRow('Total PPh 21', p.totalPph21, bold: true),
+        _amountRow(tr('Total penghasilan bruto'), p.totalGross),
+        _amountRow(tr('Total PPh 21'), p.totalPph21, bold: true),
       ]),
-    _card('Utang PPh 21', [
-      _amountRow('Disetor bulan ini', p.paid),
-      _amountRow('Terutang akhir bulan', p.outstanding, bold: true),
+    _card(tr('Utang PPh 21'), [
+      _amountRow(tr('Disetor bulan ini'), p.paid),
+      _amountRow(tr('Terutang akhir bulan'), p.outstanding, bold: true),
     ]),
   ];
 
   List<Widget> _trial(TrialBalance t) => [
-    _card('Neraca saldo', [
+    _card(tr('Neraca saldo'), [
       for (final r in t.rows)
         InkWell(
           onTap: () => _ledger(r.accountId),
@@ -536,8 +535,8 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
           ),
         ),
       const Divider(height: 8),
-      _amountRow('Total debit', t.totalDebit, bold: true),
-      _amountRow('Total kredit', t.totalCredit, bold: true),
+      _amountRow(tr('Total debit'), t.totalDebit, bold: true),
+      _amountRow(tr('Total kredit'), t.totalCredit, bold: true),
     ]),
   ];
 
@@ -552,11 +551,11 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
             runSpacing: 6,
             children: [
               for (final k in [
-                ('pl', 'Laba/Rugi'),
-                ('bs', 'Neraca'),
-                ('cf', 'Arus Kas'),
-                ('tb', 'Neraca Saldo'),
-                ('tax', 'Pajak Penjualan'),
+                ('pl', tr('Laba/Rugi')),
+                ('bs', tr('Neraca')),
+                ('cf', tr('Arus Kas')),
+                ('tb', tr('Neraca Saldo')),
+                ('tax', tr('Pajak Penjualan')),
                 if (widget.settings.has('payroll') && (ref.watch(appUserProvider).value?.can('payroll.manage') ?? false))
                   ('pph21', 'PPh 21'),
               ])
@@ -578,9 +577,9 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
               if (snap.hasError) {
                 return EmptyState(
                   icon: Icons.error_outline,
-                  title: 'Gagal memuat laporan',
+                  title: tr('Gagal memuat laporan'),
                   message: errorText(snap.error!),
-                  actionLabel: 'Coba lagi',
+                  actionLabel: tr('Coba lagi'),
                   onAction: _reload,
                 );
               }
@@ -597,9 +596,9 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
                         child: DropdownButtonFormField<String?>(
                           isExpanded: true,
                           initialValue: _dept,
-                          decoration: const InputDecoration(labelText: 'Departemen', isDense: true),
+                          decoration: InputDecoration(labelText: tr('Departemen'), isDense: true),
                           items: [
-                            const DropdownMenuItem<String?>(value: null, child: Text('Semua departemen')),
+                            DropdownMenuItem<String?>(value: null, child: Text(tr('Semua departemen'))),
                             for (final d in _depts) DropdownMenuItem<String?>(value: d.id, child: Text(d.name)),
                           ],
                           onChanged: (v) {
@@ -619,7 +618,7 @@ class _AccReportsTabState extends ConsumerState<AccReportsTab> {
                         TextButton.icon(
                           onPressed: () => _export(d, false),
                           icon: const Icon(Icons.table_view_outlined, size: 18),
-                          label: const Text('Excel'),
+                          label: Text(tr('Excel')),
                         ),
                       ],
                     ),
@@ -711,7 +710,7 @@ class _AccJournalsTabState extends ConsumerState<AccJournalsTab> {
           ? FloatingActionButton.extended(
               onPressed: _new,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Jurnal Umum'),
+              label: Text(tr('Jurnal Umum')),
             )
           : null,
       body: Column(
@@ -722,7 +721,7 @@ class _AccJournalsTabState extends ConsumerState<AccJournalsTab> {
               children: [
                 Expanded(
                   child: TextField(
-                    decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.search), hintText: 'Cari keterangan / nomor'),
+                    decoration: InputDecoration(isDense: true, prefixIcon: Icon(Icons.search), hintText: tr('Cari keterangan / nomor')),
                     onSubmitted: (v) {
                       _q = v.trim();
                       _reload();
@@ -737,11 +736,11 @@ class _AccJournalsTabState extends ConsumerState<AccJournalsTab> {
                     initialValue: _kind,
                     decoration: const InputDecoration(isDense: true),
                     items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('Semua')),
+                      DropdownMenuItem<String?>(value: null, child: Text(tr('Semua'))),
                       for (final e in kJournalKindLabels.entries)
                         DropdownMenuItem<String?>(value: e.key, child: Text(e.value)),
                       if (widget.settings.pro)
-                        const DropdownMenuItem<String?>(value: 'pending', child: Text('Menunggu persetujuan')),
+                        DropdownMenuItem<String?>(value: 'pending', child: Text(tr('Menunggu persetujuan'))),
                     ],
                     onChanged: (v) {
                       _kind = v;
@@ -757,14 +756,14 @@ class _AccJournalsTabState extends ConsumerState<AccJournalsTab> {
               future: _future,
               builder: (context, snap) {
                 if (snap.hasError) {
-                  return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+                  return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
                 }
                 if (snap.connectionState != ConnectionState.done) return const Center(child: AppLoader());
                 final list = snap.data!;
                 if (list.isEmpty) {
                   return EmptyState(
                     icon: Icons.menu_book_outlined,
-                    title: _kind == 'pending' ? 'Tidak ada jurnal menunggu persetujuan' : 'Belum ada jurnal di bulan ini',
+                    title: _kind == 'pending' ? tr('Tidak ada jurnal menunggu persetujuan') : tr('Belum ada jurnal di bulan ini'),
                   );
                 }
                 return RefreshIndicator(
@@ -820,11 +819,21 @@ class AccAccountsTab extends ConsumerStatefulWidget {
 }
 
 class _AccAccountsTabState extends ConsumerState<AccAccountsTab> {
-  late Future<List<AccAccount>> _future = ref.read(accountingApiProvider).accounts();
+  late Future<List<AccAccount>> _future = _load();
+
+  // saldo sampai akhir bulan terpilih, untuk outlet terpilih
+  Future<List<AccAccount>> _load() =>
+      ref.read(accountingApiProvider).accounts(outletId: widget.outletId, at: widget.to);
 
   void _reload() => setState(() {
-    _future = ref.read(accountingApiProvider).accounts();
+    _future = _load();
   });
+
+  @override
+  void didUpdateWidget(covariant AccAccountsTab old) {
+    super.didUpdateWidget(old);
+    if (old.outletId != widget.outletId || old.to != widget.to) _reload();
+  }
 
   Future<void> _edit([AccAccount? a]) async {
     final ok = await showAccountDialog(context, ref, a);
@@ -840,14 +849,14 @@ class _AccAccountsTabState extends ConsumerState<AccAccountsTab> {
           ? FloatingActionButton.extended(
               onPressed: () => _edit(),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Tambah akun'),
+              label: Text(tr('Tambah akun')),
             )
           : null,
       body: FutureBuilder<List<AccAccount>>(
         future: _future,
         builder: (context, snap) {
           if (snap.hasError) {
-            return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+            return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
           }
           if (snap.connectionState != ConnectionState.done) return const Center(child: AppLoader());
           final list = snap.data!;
@@ -855,7 +864,10 @@ class _AccAccountsTabState extends ConsumerState<AccAccountsTab> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
             children: [
               Text(
-                'Saldo semua outlet sampai hari ini. Ketuk akun untuk melihat buku besar bulan terpilih.',
+                tr(widget.outletId == null
+                        ? 'Saldo semua outlet sampai {0}. Ketuk akun untuk melihat buku besar bulan terpilih.'
+                        : 'Saldo outlet terpilih sampai {0}. Ketuk akun untuk melihat buku besar bulan terpilih.',
+                    [accDate(widget.to)]),
                 style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
               ),
               for (final t in kAccTypeLabels.entries) ...[
@@ -885,7 +897,7 @@ class _AccAccountsTabState extends ConsumerState<AccAccountsTab> {
                       ),
                       onLongPress: manage ? () => _edit(a) : null,
                       leading: Text(a.code, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
-                      title: Text(a.active ? a.name : '${a.name} (nonaktif)'),
+                      title: Text(a.active ? a.name : tr('{0} (nonaktif)', [a.name])),
                       trailing: Text(rupiah.format(a.balance),
                           style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700,
                               color: a.balance < 0 ? AppColors.danger : AppColors.ink)),
@@ -895,7 +907,7 @@ class _AccAccountsTabState extends ConsumerState<AccAccountsTab> {
               if (manage)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text('Tekan lama akun untuk mengubah / menonaktifkan.',
+                  child: Text(tr('Tekan lama akun untuk mengubah / menonaktifkan.'),
                       textAlign: TextAlign.center,
                       style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted)),
                 ),
@@ -926,16 +938,15 @@ class _AccSettingsTabState extends ConsumerState<AccSettingsTab> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${close ? 'Tutup' : 'Buka'} buku ${accMonthTitle(p.month)}?'),
+        title: Text(tr(close ? 'Tutup buku {0}?' : 'Buka buku {0}?', [accMonthTitle(p.month)])),
         content: Text(
           close
-              ? 'Transaksi bertanggal di bulan ini tidak bisa diubah lagi. Transaksi yang datang terlambat dicatat '
-                    'di bulan berikutnya.'
-              : 'Bulan ini bisa diubah lagi dan jurnal otomatisnya bisa berubah.',
+              ? tr('Transaksi bertanggal di bulan ini tidak bisa diubah lagi. Transaksi yang datang terlambat dicatat di bulan berikutnya.')
+              : tr('Bulan ini bisa diubah lagi dan jurnal otomatisnya bisa berubah.'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(close ? 'Tutup buku' : 'Buka')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(close ? tr('Tutup buku') : tr('Buka'))),
         ],
       ),
     );
@@ -981,27 +992,27 @@ class _AccSettingsTabState extends ConsumerState<AccSettingsTab> {
         if (manage) ...[
           tile(
             Icons.event_outlined,
-            'Mulai pembukuan & service charge',
-            'Mulai ${accDate(s.startDate!)} • service charge '
-                '${s.serviceMode == 'revenue' ? 'pendapatan restoran' : 'dibagikan ke karyawan'}',
+            tr('Mulai pembukuan & service charge'),
+            tr(s.serviceMode == 'revenue' ? 'Mulai {0} • service charge pendapatan restoran' : 'Mulai {0} • service charge dibagikan ke karyawan',
+                [accDate(s.startDate!)]),
             () async {
               final r = await showStartDialog(context, ref, s);
               if (r != null) await widget.onChanged();
             },
           ),
-          tile(Icons.account_balance_wallet_outlined, 'Saldo Awal',
-              'Kas, bank, persediaan, utang, modal per ${accDate(s.startDate!)}', () {
+          tile(Icons.account_balance_wallet_outlined, tr('Saldo Awal'),
+              tr('Kas, bank, persediaan, utang, modal per {0}', [accDate(s.startDate!)]), () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const OpeningPage()));
           }),
-          tile(Icons.alt_route_rounded, 'Akun Default (Preferensi)',
-              'Akun yang dipakai jurnal otomatis dari modul yang aktif', () {
+          tile(Icons.alt_route_rounded, tr('Akun Default (Preferensi)'),
+              tr('Akun yang dipakai jurnal otomatis dari modul yang aktif'), () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const MappingsPage()));
           }),
           if (s.pro) ...[
-          tile(Icons.workspaces_outline, 'Departemen', 'Pusat biaya untuk laba rugi per departemen', () {
+          tile(Icons.workspaces_outline, tr('Departemen'), tr('Pusat biaya untuk laba rugi per departemen'), () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const DepartmentsPage()));
           }),
-          tile(Icons.history_rounded, 'Log Aktivitas Jurnal', 'Siapa mencatat, menyetujui, membatalkan, mengubah', () {
+          tile(Icons.history_rounded, tr('Log Aktivitas Jurnal'), tr('Siapa mencatat, menyetujui, membatalkan, mengubah'), () {
             Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AuditPage()));
           }),
           Padding(
@@ -1012,8 +1023,8 @@ class _AccSettingsTabState extends ConsumerState<AccSettingsTab> {
               child: SwitchListTile(
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AppColors.border)),
                 value: s.journalApproval,
-                title: const Text('Persetujuan jurnal manual'),
-                subtitle: const Text('Jurnal manual dari selain owner masuk buku setelah disetujui owner'),
+                title: Text(tr('Persetujuan jurnal manual')),
+                subtitle: Text(tr('Jurnal manual dari selain owner masuk buku setelah disetujui owner')),
                 onChanged: _busy
                     ? null
                     : (v) async {
@@ -1038,7 +1049,7 @@ class _AccSettingsTabState extends ConsumerState<AccSettingsTab> {
         ],
         if (canClose) ...[
           const SizedBox(height: 8),
-          Text('TUTUP BUKU',
+          Text(tr('TUTUP BUKU'),
               style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.muted)),
           const SizedBox(height: 6),
           FutureBuilder<List<AccPeriod>>(
@@ -1055,7 +1066,7 @@ class _AccSettingsTabState extends ConsumerState<AccSettingsTab> {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       value: p.closed,
                       title: Text(accMonthTitle(p.month)),
-                      subtitle: Text(p.closed ? 'Ditutup (terkunci)' : (p.month == cur ? 'Bulan berjalan' : 'Terbuka')),
+                      subtitle: Text(p.closed ? tr('Ditutup (terkunci)') : (p.month == cur ? tr('Bulan berjalan') : tr('Terbuka'))),
                       onChanged: _busy || p.month == cur ? null : (_) => _toggle(p),
                     ),
                 ],

@@ -7,6 +7,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/theme/app_colors.dart';
 import 'auth_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ForcePasswordPage extends ConsumerStatefulWidget {
   const ForcePasswordPage({super.key});
@@ -32,16 +33,16 @@ class _ForcePasswordPageState extends ConsumerState<ForcePasswordPage> {
 
   Future<void> _submit() async {
     if (_new.text.length < 8) {
-      setState(() => _error = 'Password baru minimal 8 karakter');
+      setState(() => _error = tr('Password baru minimal 8 karakter'));
       return;
     }
     if (_new.text != _again.text) {
-      setState(() => _error = 'Konfirmasi password tidak sama');
+      setState(() => _error = tr('Konfirmasi password tidak sama'));
       return;
     }
     if (_new.text == _old.text) {
       setState(
-        () => _error = 'Password baru harus berbeda dari password sementara',
+        () => _error = tr('Password baru harus berbeda dari password sementara'),
       );
       return;
     }
@@ -61,9 +62,9 @@ class _ForcePasswordPageState extends ConsumerState<ForcePasswordPage> {
           .read(sessionProvider.notifier)
           .expire(); // server mencabut semua sesi
       messenger.showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Password diganti. Silakan login dengan password baru.',
+            tr('Password diganti. Silakan login dengan password baru.'),
           ),
         ),
       );
@@ -104,7 +105,7 @@ class _ForcePasswordPageState extends ConsumerState<ForcePasswordPage> {
     labelText: label,
     prefixIcon: const Icon(Icons.lock_outline),
     suffixIcon: IconButton(
-      tooltip: _show ? 'Sembunyikan' : 'Tampilkan',
+      tooltip: _show ? tr('Sembunyikan') : tr('Tampilkan'),
       icon: Icon(
         _show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
       ),
@@ -114,8 +115,8 @@ class _ForcePasswordPageState extends ConsumerState<ForcePasswordPage> {
 
   @override
   Widget build(BuildContext context) => AuthLayout(
-    title: 'Buat password baru',
-    subtitle: 'Langkah keamanan sekali saja',
+    title: tr('Buat password baru'),
+    subtitle: tr('Langkah keamanan sekali saja'),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,8 +138,7 @@ class _ForcePasswordPageState extends ConsumerState<ForcePasswordPage> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Password Anda dibuat oleh admin. Demi keamanan, buat password baru '
-                  'yang hanya Anda yang tahu sebelum memakai aplikasi.',
+                  tr('Password Anda dibuat oleh admin. Demi keamanan, buat password baru yang hanya Anda yang tahu sebelum memakai aplikasi.'),
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     color: AppColors.ink,
@@ -152,33 +152,33 @@ class _ForcePasswordPageState extends ConsumerState<ForcePasswordPage> {
         TextField(
           controller: _old,
           obscureText: !_show,
-          decoration: _dec('Password sementara'),
+          decoration: _dec(tr('Password sementara')),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _new,
           obscureText: !_show,
-          decoration: _dec('Password baru (min. 8 karakter)'),
+          decoration: _dec(tr('Password baru (min. 8 karakter)')),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _again,
           obscureText: !_show,
-          decoration: _dec('Ulangi password baru'),
+          decoration: _dec(tr('Ulangi password baru')),
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _busy ? null : _submit(),
         ),
         const SizedBox(height: 10),
-        _rule(_new.text.length >= 8, 'Minimal 8 karakter'),
+        _rule(_new.text.length >= 8, tr('Minimal 8 karakter')),
         _rule(
           _new.text.isNotEmpty && _new.text != _old.text,
-          'Berbeda dari password sementara',
+          tr('Berbeda dari password sementara'),
         ),
         _rule(
           _again.text.isNotEmpty && _new.text == _again.text,
-          'Konfirmasi cocok',
+          tr('Konfirmasi cocok'),
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
@@ -210,7 +210,7 @@ class _ForcePasswordPageState extends ConsumerState<ForcePasswordPage> {
                     color: Colors.white,
                   ),
                 )
-              : const Text('Simpan'),
+              : Text(tr('Simpan')),
         ),
       ],
     ),

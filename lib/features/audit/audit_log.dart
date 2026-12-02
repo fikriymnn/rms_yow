@@ -1,3 +1,5 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 enum AuditAction {
   voidItem('Void item'),
   cancelOrder('Batal order'),
@@ -6,8 +8,9 @@ enum AuditAction {
   expenseDelete('Hapus biaya'),
   attendanceEdit('Koreksi absensi');
 
-  const AuditAction(this.label);
-  final String label;
+  const AuditAction(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
 class AuditLog {

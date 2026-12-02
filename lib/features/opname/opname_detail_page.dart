@@ -15,8 +15,9 @@ import '../inventory/inventory_providers.dart';
 import 'opname_list_page.dart';
 import 'opname_models.dart';
 import 'opname_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
-final _timeFmt = DateFormat('d MMM yyyy, HH.mm', 'id_ID');
+DateFormat get _timeFmt => DateFormat('d MMM yyyy, HH.mm');
 
 enum _Filter { all, empty, filled, diff }
 
@@ -109,7 +110,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
       };
       _savedAt = at;
     });
-    if (!quiet) _toast('Hitungan disimpan di perangkat ini');
+    if (!quiet) _toast(tr('Hitungan disimpan di perangkat ini'));
   }
 
   void _discard(List<Ingredient> ings) {
@@ -133,7 +134,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
         }
       }
     });
-    _toast(n == 0 ? 'Semua bahan sudah terisi' : '$n bahan diisi dengan stok sistem. Jangan lupa simpan.');
+    _toast(n == 0 ? tr('Semua bahan sudah terisi') : tr('{0} bahan diisi dengan stok sistem. Jangan lupa simpan.', [n]));
   }
 
   Future<bool> _confirm(String title, String body, String ok, {bool danger = false}) async =>
@@ -143,7 +144,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           title: Text(title),
           content: Text(body),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Kembali')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Kembali'))),
             FilledButton(
               style: danger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
               onPressed: () => Navigator.pop(ctx, true),
@@ -157,10 +158,9 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
   Future<void> _submit(StockOpname o, List<Ingredient> ings, Map<String, double> levels) async {
     final diffs = ings.where((i) => ((_value(i.id) ?? 0) - (levels[i.id] ?? 0)).abs() > 1e-6).length;
     final ok = await _confirm(
-      'Kirim hasil opname?',
-      '${ings.length} bahan dihitung, $diffs bahan berselisih dengan stok sistem. '
-          'Setelah dikirim, stok disesuaikan dengan stok fisik dan tiket tidak bisa diubah lagi.',
-      'Kirim',
+      tr('Kirim hasil opname?'),
+      tr('{0} bahan dihitung, {1} bahan berselisih dengan stok sistem. Setelah dikirim, stok disesuaikan dengan stok fisik dan tiket tidak bisa diubah lagi.', [ings.length, diffs]),
+      tr('Kirim'),
     );
     if (!ok) return;
     setState(() => _busy = true);
@@ -185,9 +185,9 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           ],
         ),
       );
-      _toast('Hasil opname dikirim');
+      _toast(tr('Hasil opname dikirim'));
     } catch (e) {
-      _toast('Gagal mengirim: $e. Hitungan tetap tersimpan di perangkat.');
+      _toast(tr('Gagal mengirim: {0}. Hitungan tetap tersimpan di perangkat.', [e]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -195,9 +195,9 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
 
   Future<void> _cancel(StockOpname o) async {
     final ok = await _confirm(
-      'Batalkan ${o.number}?',
-      'Tiket ditutup tanpa mengubah stok. Hitungan yang sudah diisi di perangkat ini dihapus.',
-      'Batalkan opname',
+      tr('Batalkan {0}?', [o.number]),
+      tr('Tiket ditutup tanpa mengubah stok. Hitungan yang sudah diisi di perangkat ini dihapus.'),
+      tr('Batalkan opname'),
       danger: true,
     );
     if (!ok) return;
@@ -219,8 +219,8 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
     final o = ref.watch(opnameProvider(widget.opnameId));
     if (o == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Stok opname')),
-        body: const EmptyState(icon: Icons.search_off_rounded, title: 'Tiket tidak ditemukan'),
+        appBar: AppBar(title: Text(tr('Stok opname'))),
+        body: EmptyState(icon: Icons.search_off_rounded, title: tr('Tiket tidak ditemukan')),
       );
     }
     // server sudah memproses: draf di perangkat tidak diperlukan lagi
@@ -276,11 +276,11 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
         final save = await showAppDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Hitungan belum disimpan'),
-            content: Text('$unsaved bahan berubah sejak terakhir disimpan.'),
+            title: Text(tr('Hitungan belum disimpan')),
+            content: Text(tr('{0} bahan berubah sejak terakhir disimpan.', [unsaved])),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Buang')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Buang'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Simpan'))),
             ],
           ),
         );
@@ -298,7 +298,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
             children: [
               Text(o.number, style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.w800)),
               Text(
-                'Tanggal opname ${opnameDateText(o.date)}',
+                tr('Tanggal opname {0}', [opnameDateText(o.date)]),
                 style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
               ),
             ],
@@ -313,7 +313,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
                   ),
                   onPressed: _busy ? null : () => _cancel(o),
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('Batalkan'),
+                  label: Text(tr('Batalkan')),
                 )
               : null,
           right: canEdit
@@ -322,7 +322,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
                   icon: _busy
                       ? const SizedBox(width: 16, height: 16, child: AppLoader(size: 16, onDark: true))
                       : const Icon(Icons.send_rounded, size: 18),
-                  label: Text(allFilled ? 'Kirim hasil' : 'Kirim ($filled/$total)'),
+                  label: Text(allFilled ? tr('Kirim hasil') : tr('Kirim ({0}/{1})', [filled, total])),
                 )
               : null,
         ),
@@ -337,20 +337,20 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
                   const SizedBox(height: 12),
                   _stats([
                     ('Total', '$total', AppColors.ink),
-                    ('Belum dihitung', '${total - filled}', total - filled > 0 ? AppColors.primary : AppColors.ink),
-                    ('Terisi', '$filled', AppColors.sageInk),
-                    ('Ada selisih', '$diffs', diffs > 0 ? AppColors.warning : AppColors.ink),
+                    (tr('Belum dihitung'), '${total - filled}', total - filled > 0 ? AppColors.primary : AppColors.ink),
+                    (tr('Terisi'), '$filled', AppColors.sageInk),
+                    (tr('Ada selisih'), '$diffs', diffs > 0 ? AppColors.warning : AppColors.ink),
                   ]),
                   const SizedBox(height: 14),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final (f, label) in const [
-                          (_Filter.all, 'Semua'),
-                          (_Filter.empty, 'Belum dihitung'),
-                          (_Filter.filled, 'Terisi'),
-                          (_Filter.diff, 'Ada selisih'),
+                        for (final (f, label) in [
+                          (_Filter.all, tr('Semua')),
+                          (_Filter.empty, tr('Belum dihitung')),
+                          (_Filter.filled, tr('Terisi')),
+                          (_Filter.diff, tr('Ada selisih')),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -366,8 +366,8 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
                   const SizedBox(height: 10),
                   TextField(
                     onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-                    decoration: const InputDecoration(
-                      hintText: 'Cari nama bahan',
+                    decoration: InputDecoration(
+                      hintText: tr('Cari nama bahan'),
                       isDense: true,
                       prefixIcon: Icon(Icons.search),
                     ),
@@ -376,13 +376,13 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
                   if (canEdit) _toolbar(ings, levels, unsaved),
                   const SizedBox(height: 10),
                   if (ings.isEmpty)
-                    const EmptyState(
+                    EmptyState(
                       icon: Icons.inventory_2_outlined,
-                      title: 'Belum ada bahan',
-                      message: 'Tambahkan bahan di menu Stok terlebih dahulu.',
+                      title: tr('Belum ada bahan'),
+                      message: tr('Tambahkan bahan di menu Stok terlebih dahulu.'),
                     )
                   else if (shown.isEmpty)
-                    const EmptyState(icon: Icons.filter_alt_off_outlined, title: 'Tidak ada bahan di filter ini')
+                    EmptyState(icon: Icons.filter_alt_off_outlined, title: tr('Tidak ada bahan di filter ini'))
                   else
                     LayoutBuilder(
                       builder: (context, c) => c.maxWidth >= 760
@@ -401,8 +401,8 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
 
   Widget _toolbar(List<Ingredient> ings, Map<String, double> levels, int unsaved) {
     final savedText = _savedAt == null
-        ? 'Belum pernah disimpan'
-        : 'Tersimpan ${DateFormat('HH.mm', 'id_ID').format(DateTime.fromMillisecondsSinceEpoch(_savedAt!))}';
+        ? tr('Belum pernah disimpan')
+        : tr('Tersimpan {0}', [DateFormat('HH.mm').format(DateTime.fromMillisecondsSinceEpoch(_savedAt!))]);
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -411,7 +411,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
         OutlinedButton.icon(
           onPressed: () => _fillEmpty(ings, levels),
           icon: const Icon(Icons.auto_fix_high_outlined, size: 18),
-          label: const Text('Isi kosong dengan stok sistem'),
+          label: Text(tr('Isi kosong dengan stok sistem')),
         ),
         AnimatedSwitcher(
           duration: Motion.fast,
@@ -423,14 +423,14 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
                     PulseDot(color: AppColors.warning),
                     const SizedBox(width: 6),
                     Text(
-                      '$unsaved belum disimpan',
+                      tr('{0} belum disimpan', [unsaved]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                         color: AppColors.warning,
                       ),
                     ),
-                    TextButton(onPressed: () => _discard(ings), child: const Text('Buang')),
+                    TextButton(onPressed: () => _discard(ings), child: Text(tr('Buang'))),
                   ],
                 )
               : Text(
@@ -442,7 +442,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
         FilledButton.tonalIcon(
           onPressed: unsaved > 0 ? () => _save(ings) : null,
           icon: const Icon(Icons.save_outlined, size: 18),
-          label: const Text('Simpan hitungan'),
+          label: Text(tr('Simpan hitungan')),
         ),
       ],
     );
@@ -467,7 +467,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
   Widget _noteField(Ingredient i, bool enabled) => TextField(
     controller: _ctl(_note, i.id),
     enabled: enabled,
-    decoration: _dense('Catatan, mis. 2 rusak'),
+    decoration: _dense(tr('Catatan, mis. 2 rusak')),
     onChanged: (_) => setState(() {}),
   );
 
@@ -475,7 +475,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
     final v = _value(i.id);
     final bad = (_actual[i.id]?.text.trim().isNotEmpty ?? false) && v == null;
     if (bad) {
-      return Text('Angka tidak valid', style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.danger));
+      return Text(tr('Angka tidak valid'), style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.danger));
     }
     if (v == null) return Text('—', style: GoogleFonts.plusJakartaSans(color: AppColors.faint));
     final d = v - system;
@@ -494,11 +494,11 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
   Widget _statusPill(Ingredient i) {
     final s = _saved[i.id];
     final c = _current(i.id);
-    if (c.actual.trim().isEmpty) return const StatusPill('Belum');
+    if (c.actual.trim().isEmpty) return StatusPill(tr('Belum'));
     final savedNow = s != null && s.actual.trim() == c.actual.trim() && s.note.trim() == c.note.trim();
     return savedNow
-        ? const StatusPill('Tersimpan', tone: Tone.success)
-        : const StatusPill('Belum disimpan', tone: Tone.warning);
+        ? StatusPill(tr('Tersimpan'), tone: Tone.success)
+        : StatusPill(tr('Belum disimpan'), tone: Tone.warning);
   }
 
   Widget _itemCard(Ingredient i, double system, bool canEdit) => Container(
@@ -525,7 +525,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
         ),
         const SizedBox(height: 2),
         Text(
-          'Stok sistem ${qtyText(system)} ${i.unit}',
+          tr('Stok sistem {0} {1}', [qtyText(system), i.unit]),
           style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
         ),
         const SizedBox(height: 10),
@@ -539,7 +539,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('Selisih', style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.faint)),
+                  Text(tr('Selisih'), style: GoogleFonts.plusJakartaSans(fontSize: 11, color: AppColors.faint)),
                   _diffText(i, system),
                 ],
               ),
@@ -573,14 +573,14 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
-                Expanded(flex: 4, child: Text('Bahan', style: head)),
-                Expanded(flex: 2, child: Text('Sistem', style: head, textAlign: TextAlign.right)),
+                Expanded(flex: 4, child: Text(tr('Bahan'), style: head)),
+                Expanded(flex: 2, child: Text(tr('Sistem'), style: head, textAlign: TextAlign.right)),
                 const SizedBox(width: 12),
-                Expanded(flex: 3, child: Text('Fisik', style: head)),
-                Expanded(flex: 2, child: Text('Selisih', style: head, textAlign: TextAlign.right)),
+                Expanded(flex: 3, child: Text(tr('Fisik'), style: head)),
+                Expanded(flex: 2, child: Text(tr('Selisih'), style: head, textAlign: TextAlign.right)),
                 const SizedBox(width: 12),
-                Expanded(flex: 4, child: Text('Catatan', style: head)),
-                SizedBox(width: 120, child: Text('Status', style: head, textAlign: TextAlign.right)),
+                Expanded(flex: 4, child: Text(tr('Catatan'), style: head)),
+                SizedBox(width: 120, child: Text(tr('Status'), style: head, textAlign: TextAlign.right)),
               ],
             ),
           ),
@@ -646,7 +646,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           children: [
             Text(o.number, style: GoogleFonts.plusJakartaSans(fontSize: 17, fontWeight: FontWeight.w800)),
             Text(
-              'Tanggal opname ${opnameDateText(o.date)}',
+              tr('Tanggal opname {0}', [opnameDateText(o.date)]),
               style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
             ),
           ],
@@ -658,11 +658,11 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           if (o.awaitingServer) ...[
             _banner(
               Icons.cloud_upload_outlined,
-              'Menunggu diproses server',
-              'Stok disesuaikan setelah tiket terkirim. Hitungan tetap tersimpan di perangkat ini.',
+              tr('Menunggu diproses server'),
+              tr('Stok disesuaikan setelah tiket terkirim. Hitungan tetap tersimpan di perangkat ini.'),
               action: TextButton(
                 onPressed: () => ref.read(syncControllerProvider.notifier).syncNow(),
-                child: const Text('Kirim ulang'),
+                child: Text(tr('Kirim ulang')),
               ),
             ),
             const SizedBox(height: 12),
@@ -670,8 +670,8 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           if (o.status == OpnameStatus.cancelled) ...[
             _banner(
               Icons.block_rounded,
-              'Opname dibatalkan',
-              'Tiket ditutup tanpa mengubah stok.',
+              tr('Opname dibatalkan'),
+              tr('Tiket ditutup tanpa mengubah stok.'),
             ),
             const SizedBox(height: 12),
           ],
@@ -679,22 +679,22 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           if (o.status == OpnameStatus.submitted) ...[
             const SizedBox(height: 12),
             _stats([
-              ('Bahan', '${items.length}', AppColors.ink),
-              ('Sesuai', '${items.length - minus - plus}', AppColors.sageInk),
-              ('Kurang', '$minus', minus > 0 ? AppColors.danger : AppColors.ink),
-              ('Lebih', '$plus', plus > 0 ? AppColors.warning : AppColors.ink),
+              (tr('Bahan'), '${items.length}', AppColors.ink),
+              (tr('Sesuai'), '${items.length - minus - plus}', AppColors.sageInk),
+              (tr('Kurang'), '$minus', minus > 0 ? AppColors.danger : AppColors.ink),
+              (tr('Lebih'), '$plus', plus > 0 ? AppColors.warning : AppColors.ink),
             ]),
             const SizedBox(height: 14),
             Row(
               children: [
                 ChoiceChip(
-                  label: const Text('Semua'),
+                  label: Text(tr('Semua')),
                   selected: _filter != _Filter.diff,
                   onSelected: (_) => setState(() => _filter = _Filter.all),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('Ada selisih'),
+                  label: Text(tr('Ada selisih')),
                   selected: _filter == _Filter.diff,
                   onSelected: (_) => setState(() => _filter = _Filter.diff),
                 ),
@@ -703,8 +703,8 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
             const SizedBox(height: 10),
             TextField(
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-              decoration: const InputDecoration(
-                hintText: 'Cari nama bahan',
+              decoration: InputDecoration(
+                hintText: tr('Cari nama bahan'),
                 isDense: true,
                 prefixIcon: Icon(Icons.search),
               ),
@@ -742,7 +742,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
                 Text(i.name, style: GoogleFonts.plusJakartaSans(fontSize: 14.5, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(
-                  'Sistem ${i.system == null ? '…' : qtyText(i.system!)} → fisik ${qtyText(i.actual)} ${i.unit}',
+                  tr('Sistem {0} → fisik {1} {2}', [i.system == null ? '…' : qtyText(i.system!), qtyText(i.actual), i.unit]),
                   style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
                 ),
                 if (i.note.isNotEmpty)
@@ -772,13 +772,13 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
     String time(int? ms) => ms == null ? '-' : _timeFmt.format(DateTime.fromMillisecondsSinceEpoch(ms));
     final rows = <(String, Widget)>[
       ('Status', Align(alignment: Alignment.centerLeft, child: StatusPill(o.status.label, tone: opnameTone(o.status)))),
-      ('Outlet', _val(outlet?.name ?? '-')),
-      ('Tanggal opname', _val(opnameDateText(o.date))),
-      ('Dibuat oleh', _val(o.createdByName)),
-      ('Dibuat', _val(time(o.createdAt))),
-      if (o.status == OpnameStatus.submitted) ('Dikirim', _val('${time(o.submittedAt)} · ${o.submittedByName}')),
-      if (o.status == OpnameStatus.cancelled) ('Dibatalkan', _val('${time(o.cancelledAt)} · ${o.cancelledByName}')),
-      ('Catatan', _val(o.note.isEmpty ? '—' : o.note)),
+      (tr('Outlet'), _val(outlet?.name ?? '-')),
+      (tr('Tanggal opname'), _val(opnameDateText(o.date))),
+      (tr('Dibuat oleh'), _val(o.createdByName)),
+      (tr('Dibuat'), _val(time(o.createdAt))),
+      if (o.status == OpnameStatus.submitted) (tr('Dikirim'), _val('${time(o.submittedAt)} · ${o.submittedByName}')),
+      if (o.status == OpnameStatus.cancelled) (tr('Dibatalkan'), _val('${time(o.cancelledAt)} · ${o.cancelledByName}')),
+      (tr('Catatan'), _val(o.note.isEmpty ? '—' : o.note)),
     ];
     return Container(
       padding: const EdgeInsets.all(16),
@@ -835,7 +835,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           Row(
             children: [
               Text(
-                'Terisi $filled/$total bahan',
+                tr('Terisi {0}/{1} bahan', [filled, total]),
                 style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w800),
               ),
               const Spacer(),
@@ -866,7 +866,7 @@ class _OpnameDetailPageState extends ConsumerState<OpnameDetailPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Hitungan disimpan di perangkat ini sampai dikirim. Tombol Kirim aktif setelah semua bahan terisi.',
+            tr('Hitungan disimpan di perangkat ini sampai dikirim. Tombol Kirim aktif setelah semua bahan terisi.'),
             style: GoogleFonts.plusJakartaSans(fontSize: 12, height: 1.4, color: AppColors.faint),
           ),
         ],

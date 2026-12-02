@@ -12,6 +12,7 @@ library;
 
 import '../orders/items_status.dart';
 import '../orders/order_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 const _maxMs = 4 * 60 * 60 * 1000;
 
@@ -139,6 +140,6 @@ class KitchenKpi {
 String minutesText(int? ms) {
   if (ms == null) return '—';
   final m = ms / 60000;
-  if (m < 1) return '${(ms / 1000).round()} dtk';
-  return m < 10 ? '${m.toStringAsFixed(1).replaceAll('.', ',')} mnt' : '${m.round()} mnt';
+  if (m < 1) return tr('{0} dtk', [(ms / 1000).round()]);
+  return m < 10 ? tr('{0} mnt', [m.toStringAsFixed(1).replaceAll('.', ',')]) : tr('{0} mnt', [m.round()]);
 }

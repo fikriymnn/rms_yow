@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/form_dialog.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 final _pinRe = RegExp(r'^\d{4,6}$');
 
@@ -17,14 +18,15 @@ Future<String?> promptSetPin(
 }) async {
   final r = await formDialog(
     context,
-    'PIN absensi $name',
-    ['PIN baru (4–6 angka)'],
+    tr('PIN absensi {0}', [name]),
+    [tr('PIN baru (4–6 angka)')],
     obscure: {0},
-    okLabel: 'Simpan',
-    hint: 'PIN dipakai karyawan saat absen di tablet bersama.',
+    digits: {0},
+    okLabel: tr('Simpan'),
+    hint: tr('PIN dipakai karyawan saat absen di tablet bersama.'),
   );
   if (r == null) return null;
-  if (!_pinRe.hasMatch(r[0])) return 'PIN harus 4–6 angka';
+  if (!_pinRe.hasMatch(r[0])) return tr('PIN harus 4–6 angka');
   try {
     await ref
         .read(apiClientProvider)
@@ -33,7 +35,7 @@ Future<String?> promptSetPin(
           '/attendance/pin/$userId',
           dataBuilder: () => {'pin': r[0]},
         );
-    return 'PIN $name disimpan';
+    return tr('PIN {0} disimpan', [name]);
   } catch (e) {
     return errorText(e);
   }
@@ -43,15 +45,16 @@ Future<String?> promptSetPin(
 Future<String?> promptSetMyPin(BuildContext context, WidgetRef ref) async {
   final r = await formDialog(
     context,
-    'PIN absensi saya',
-    ['Password akun', 'PIN baru (4–6 angka)'],
+    tr('PIN absensi saya'),
+    [tr('Password akun'), tr('PIN baru (4–6 angka)')],
+    digits: {1},
     obscure: {0, 1},
-    okLabel: 'Simpan',
-    hint: 'PIN dipakai saat absen di tablet bersama.',
+    okLabel: tr('Simpan'),
+    hint: tr('PIN dipakai saat absen di tablet bersama.'),
   );
   if (r == null) return null;
-  if (r[0].isEmpty) return 'Password wajib diisi';
-  if (!_pinRe.hasMatch(r[1])) return 'PIN harus 4–6 angka';
+  if (r[0].isEmpty) return tr('Password wajib diisi');
+  if (!_pinRe.hasMatch(r[1])) return tr('PIN harus 4–6 angka');
   try {
     await ref
         .read(apiClientProvider)
@@ -60,7 +63,7 @@ Future<String?> promptSetMyPin(BuildContext context, WidgetRef ref) async {
           '/attendance/pin/me',
           dataBuilder: () => {'password': r[0], 'pin': r[1]},
         );
-    return 'PIN absensi disimpan';
+    return tr('PIN absensi disimpan');
   } catch (e) {
     return errorText(e);
   }

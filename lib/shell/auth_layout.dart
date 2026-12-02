@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../core/layout/form_factor.dart';
 import '../core/theme/app_colors.dart';
 import '../core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Kerangka halaman masuk.
 /// HP: blok hitam dengan chevron Kovalen + kartu form yang menumpang di bawahnya.
@@ -163,7 +164,7 @@ class _Logo extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            'BY KOVALEN TEKNOLOGI',
+            tr('BY KOVALEN TEKNOLOGI'),
             style: GoogleFonts.montserrat(
               color: AppColors.sageOnInk,
               fontSize: 8.5,
@@ -277,7 +278,7 @@ class _BrandPanel extends StatelessWidget {
                 const _Logo(),
                 const Spacer(),
                 Text(
-                  'Satu sistem untuk\nseluruh restoran Anda.',
+                  tr('Satu sistem untuk\nseluruh restoran Anda.'),
                   style: GoogleFonts.plusJakartaSans(
                     color: AppColors.bg,
                     fontSize: 38,
@@ -290,7 +291,7 @@ class _BrandPanel extends StatelessWidget {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Text(
-                    'Kasir, dapur, stok, absensi, dan laporan. Tetap berjalan saat internet putus.',
+                    tr('Kasir, dapur, stok, absensi, dan laporan. Tetap berjalan saat internet putus.'),
                     style: GoogleFonts.plusJakartaSans(
                       color: AppColors.onInkMuted,
                       fontSize: 16,
@@ -303,9 +304,9 @@ class _BrandPanel extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(
                     children: [
-                      point('01', 'Pesanan langsung sampai ke layar dapur'),
-                      point('02', 'Stok dan pembelian terkontrol per outlet'),
-                      point('03', 'Persetujuan bertingkat dengan jejak audit'),
+                      point('01', tr('Pesanan langsung sampai ke layar dapur')),
+                      point('02', tr('Stok dan pembelian terkontrol per outlet')),
+                      point('03', tr('Persetujuan bertingkat dengan jejak audit')),
                     ],
                   ),
                 ),

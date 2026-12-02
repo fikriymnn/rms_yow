@@ -12,6 +12,7 @@ import '../../shell/app_bar.dart';
 import '../export/period_chips.dart';
 import 'inventory_models.dart';
 import 'inventory_providers.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 Tone stockKindTone(StockMoveKind k) => switch (k) {
   StockMoveKind.manual => Tone.success,
@@ -139,7 +140,7 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
     final byId = {for (final i in ingredients) i.id: i};
 
     return Scaffold(
-      appBar: const RmsAppBar(title: Text('Riwayat stok')),
+      appBar: RmsAppBar(title: Text(tr('Riwayat stok'))),
       body: FutureBuilder<List<StockMove>>(
         future: _future,
         builder: (context, snap) {
@@ -168,9 +169,9 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
               DropdownButtonFormField<String?>(
                 initialValue: _ingredientId,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Bahan', isDense: true),
+                decoration: InputDecoration(labelText: tr('Bahan'), isDense: true),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Semua bahan')),
+                  DropdownMenuItem<String?>(value: null, child: Text(tr('Semua bahan'))),
                   for (final i in ingredients)
                     DropdownMenuItem<String?>(value: i.id, child: Text(i.name)),
                 ],
@@ -189,7 +190,7 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text(k?.label ?? 'Semua'),
+                          label: Text(k?.label ?? tr('Semua')),
                           selected: _kind == k,
                           onSelected: (_) => setState(() => _kind = k),
                         ),
@@ -203,7 +204,7 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
                   children: [
                     Expanded(
                       child: _SumCard(
-                        label: 'Belanja masuk manual',
+                        label: tr('Belanja masuk manual'),
                         value: rupiah.format(manualTotal.round()),
                         onTap: () => setState(() => _kind = StockMoveKind.manual),
                       ),
@@ -211,7 +212,7 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _SumCard(
-                        label: 'Penerimaan PO',
+                        label: tr('Penerimaan PO'),
                         value: rupiah.format(poTotal.round()),
                         onTap: () => setState(() => _kind = StockMoveKind.po),
                       ),
@@ -220,11 +221,11 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
                 ),
               const SizedBox(height: 12),
               if (snap.hasError)
-                EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: '${snap.error}')
+                EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: '${snap.error}')
               else if (list == null)
                 const SizedBox(height: 300, child: SkeletonList(count: 5, padding: EdgeInsets.zero))
               else if (list.isEmpty)
-                const EmptyState(icon: Icons.history, title: 'Tidak ada mutasi pada filter ini')
+                EmptyState(icon: Icons.history, title: tr('Tidak ada mutasi pada filter ini'))
               else
                 for (var n = 0; n < list.length; n++)
                   Entrance(
@@ -233,7 +234,7 @@ class _StockHistoryPageState extends ConsumerState<StockHistoryPage> {
                       move: list[n],
                       unit: byId[list[n].ingredientId]?.unit ?? '',
                       ingredientName: _ingredientId == null
-                          ? (byId[list[n].ingredientId]?.name ?? 'Bahan terhapus')
+                          ? (byId[list[n].ingredientId]?.name ?? tr('Bahan terhapus'))
                           : null,
                     ),
                   ),

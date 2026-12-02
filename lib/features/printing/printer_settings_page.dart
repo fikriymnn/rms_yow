@@ -13,6 +13,7 @@ import 'receipt_builder.dart';
 import 'receipt_template.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class PrinterSettingsPage extends ConsumerStatefulWidget {
   const PrinterSettingsPage({super.key});
@@ -111,15 +112,14 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
       if (!mounted) return;
       if (list.isEmpty) {
         _toast(
-          'Belum ada perangkat terpasang. Pairing printer dulu di '
-          'pengaturan Bluetooth HP.',
+          tr('Belum ada perangkat terpasang. Pairing printer dulu di pengaturan Bluetooth HP.'),
         );
         return;
       }
       final p = await showAppDialog<({String name, String mac})>(
         context: context,
         builder: (ctx) => SimpleDialog(
-          title: const Text('Pilih printer'),
+          title: Text(tr('Pilih printer')),
           children: [
             for (final d in list)
               SimpleDialogOption(
@@ -137,7 +137,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
 
   Future<void> _save() async {
     if (_canEditContent && _shop.text.trim().isEmpty) {
-      _toast('Nama di struk wajib diisi');
+      _toast(tr('Nama di struk wajib diisi'));
       return;
     }
     setState(() => _saving = true);
@@ -163,13 +163,12 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           }
         } catch (e) {
           _toast(
-            'Pengaturan printer tersimpan, tetapi isi struk gagal disimpan ke server: '
-            '${errorText(e)}',
+            tr('Pengaturan printer tersimpan, tetapi isi struk gagal disimpan ke server: {0}', [errorText(e)]),
           );
           return;
         }
       }
-      _toast('Tersimpan');
+      _toast(tr('Tersimpan'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -183,7 +182,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     try {
       await printLines(s, testLines(s));
     } catch (e) {
-      _toast('Gagal cetak: $e');
+      _toast(tr('Gagal cetak: {0}', [e]));
     }
   }
 
@@ -222,14 +221,14 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
         child: OutlinedButton.icon(
           onPressed: _test,
           icon: const Icon(Icons.print_outlined, size: 18),
-          label: const Text('Tes cetak'),
+          label: Text(tr('Tes cetak')),
         ),
       ),
       const SizedBox(width: 12),
       Expanded(
         child: FilledButton(
           onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Menyimpan…' : 'Simpan'),
+          child: Text(_saving ? tr('Menyimpan…') : tr('Simpan')),
         ),
       ),
     ],
@@ -244,16 +243,16 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     final preview = testLines(cur).map((l) => l.text).join('\n');
 
     final paperCard = SectionCard(
-      title: 'Lebar kertas',
+      title: tr('Lebar kertas'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SegmentedButton<PaperWidth>(
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: PaperWidth.mm58, label: Text('58 mm')),
-              ButtonSegment(value: PaperWidth.mm80, label: Text('80 mm')),
-              ButtonSegment(value: PaperWidth.custom, label: Text('Kustom')),
+            segments: [
+              ButtonSegment(value: PaperWidth.mm58, label: Text(tr('58 mm'))),
+              ButtonSegment(value: PaperWidth.mm80, label: Text(tr('80 mm'))),
+              ButtonSegment(value: PaperWidth.custom, label: Text(tr('Kustom'))),
             ],
             selected: {_s.paper},
             onSelectionChanged: (v) => _upd((s) => s.copyWith(paper: v.first)),
@@ -263,8 +262,8 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
             TextField(
               controller: _cols,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Karakter per baris (20–80)',
+              decoration: InputDecoration(
+                labelText: tr('Karakter per baris (20–80)'),
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -274,7 +273,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     );
 
     final connectionCard = SectionCard(
-      title: 'Koneksi printer',
+      title: tr('Koneksi printer'),
       child: kIsWeb
           ? Container(
               padding: const EdgeInsets.all(12),
@@ -293,7 +292,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Di web, struk dicetak lewat dialog print browser (PDF).',
+                      tr('Di web, struk dicetak lewat dialog print browser (PDF).'),
                       style: GoogleFonts.plusJakartaSans(fontSize: 13),
                     ),
                   ),
@@ -305,18 +304,18 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
               children: [
                 SegmentedButton<PrinterType>(
                   showSelectedIcon: false,
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: PrinterType.none,
-                      label: Text('Nonaktif'),
+                      label: Text(tr('Nonaktif')),
                     ),
                     ButtonSegment(
                       value: PrinterType.bluetooth,
-                      label: Text('Bluetooth'),
+                      label: Text(tr('Bluetooth')),
                     ),
                     ButtonSegment(
                       value: PrinterType.lan,
-                      label: Text('LAN/WiFi'),
+                      label: Text(tr('LAN/WiFi')),
                     ),
                   ],
                   selected: {_s.type},
@@ -341,7 +340,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                _s.btName.isEmpty ? 'Belum dipilih' : _s.btName,
+                                _s.btName.isEmpty ? tr('Belum dipilih') : _s.btName,
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -363,7 +362,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                             minimumSize: const Size(0, 40),
                           ),
                           onPressed: _pickBt,
-                          child: const Text('Pilih'),
+                          child: Text(tr('Pilih')),
                         ),
                       ],
                     ),
@@ -378,8 +377,8 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                         child: TextField(
                           controller: _ip,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'IP printer',
+                          decoration: InputDecoration(
+                            labelText: tr('IP printer'),
                           ),
                         ),
                       ),
@@ -388,7 +387,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
                         child: TextField(
                           controller: _port,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Port'),
+                          decoration: InputDecoration(labelText: tr('Port')),
                         ),
                       ),
                     ],
@@ -404,30 +403,29 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
         ? (
             Icons.cloud_off_outlined,
             AppColors.warning,
-            'Isi struk belum bisa diambil dari server (offline). Yang tampil adalah isi '
-                'yang tersimpan di perangkat ini.',
+            tr('Isi struk belum bisa diambil dari server (offline). Yang tampil adalah isi yang tersimpan di perangkat ini.'),
           )
         : _fromLocal
         ? (
             Icons.info_outline,
             AppColors.primary,
             canEdit
-                ? 'Isi struk ini masih tersimpan di perangkat ini saja. Tekan "Simpan" agar '
-                      'tersimpan di server dan dipakai semua perangkat outlet.'
-                : 'Isi struk ini masih tersimpan di perangkat ini saja. Minta owner atau '
-                      'manager menyimpannya agar dipakai semua perangkat outlet.',
+                ? tr('Isi struk ini masih tersimpan di perangkat ini saja. Tekan "Simpan" agar tersimpan di server dan dipakai semua perangkat outlet.')
+                : tr('Isi struk ini masih tersimpan di perangkat ini saja. Minta owner atau manager menyimpannya agar dipakai semua perangkat outlet.'),
           )
         : (
             Icons.cloud_done_outlined,
             AppColors.success,
             canEdit
-                ? 'Tersimpan di server untuk outlet ${outletName ?? 'ini'}. Perubahan berlaku '
-                      'di semua perangkat outlet.'
-                : 'Diatur oleh owner/manager untuk outlet ${outletName ?? 'ini'} dan berlaku '
-                      'di semua perangkat outlet.',
+                ? (outletName == null
+                    ? tr('Tersimpan di server untuk outlet ini. Perubahan berlaku di semua perangkat outlet.')
+                    : tr('Tersimpan di server untuk outlet {0}. Perubahan berlaku di semua perangkat outlet.', [outletName]))
+                : (outletName == null
+                    ? tr('Diatur oleh owner/manager untuk outlet ini dan berlaku di semua perangkat outlet.')
+                    : tr('Diatur oleh owner/manager untuk outlet {0} dan berlaku di semua perangkat outlet.', [outletName])),
           );
     final contentCard = SectionCard(
-      title: 'Isi struk',
+      title: tr('Isi struk'),
       child: Column(
         children: [
           Container(
@@ -451,14 +449,14 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
           TextField(
             controller: _shop,
             readOnly: !canEdit,
-            decoration: const InputDecoration(labelText: 'Nama di struk'),
+            decoration: InputDecoration(labelText: tr('Nama di struk')),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _addr,
             readOnly: !canEdit,
-            decoration: const InputDecoration(labelText: 'Alamat'),
+            decoration: InputDecoration(labelText: tr('Alamat')),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
@@ -466,14 +464,14 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
             controller: _phone,
             readOnly: !canEdit,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Telepon (opsional)'),
+            decoration: InputDecoration(labelText: tr('Telepon (opsional)')),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _footer,
             readOnly: !canEdit,
-            decoration: const InputDecoration(labelText: 'Pesan penutup (footer)'),
+            decoration: InputDecoration(labelText: tr('Pesan penutup (footer)')),
             onChanged: (_) => setState(() {}),
           ),
         ],
@@ -481,21 +479,21 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     );
 
     final behaviorCard = SectionCard(
-      title: 'Akhir struk',
+      title: tr('Akhir struk'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Printer punya pemotong kertas otomatis'),
-            subtitle: const Text('Matikan untuk printer thermal kecil yang kertasnya disobek manual.'),
+            title: Text(tr('Printer punya pemotong kertas otomatis')),
+            subtitle: Text(tr('Matikan untuk printer thermal kecil yang kertasnya disobek manual.')),
             value: _s.autoCut,
             onChanged: (v) => _upd((s) => s.copyWith(autoCut: v)),
           ),
           if (!_s.autoCut) ...[
             const SizedBox(height: 4),
             Text(
-              'Jarak kosong sebelum disobek: ${_s.feedLines} baris',
+              tr('Jarak kosong sebelum disobek: {0} baris', [_s.feedLines]),
               style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
             Slider(
@@ -507,8 +505,7 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
               onChanged: (v) => _upd((s) => s.copyWith(feedLines: v.round())),
             ),
             Text(
-              'Kecilkan bila sisa kertas kosong terlalu panjang; besarkan bila baris terakhir '
-              'ikut tersobek. Coba dengan "Tes cetak".',
+              tr('Kecilkan bila sisa kertas kosong terlalu panjang; besarkan bila baris terakhir ikut tersobek. Coba dengan "Tes cetak".'),
               style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
             ),
           ],
@@ -517,12 +514,12 @@ class _PrinterSettingsPageState extends ConsumerState<PrinterSettingsPage> {
     );
 
     final previewCard = SectionCard(
-      title: 'Pratinjau (${cur.cols} kolom)',
+      title: tr('Pratinjau ({0} kolom)', [cur.cols]),
       child: _paper(preview),
     );
 
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Printer & Struk')),
+      appBar: RmsAppBar(title: Text(tr('Printer & Struk'))),
       body: LayoutBuilder(
         builder: (context, c) {
           final wide = c.maxWidth >= 900;

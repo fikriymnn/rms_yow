@@ -14,6 +14,7 @@ import 'accounting_api.dart';
 import 'accounting_forms.dart';
 import 'accounting_models.dart';
 import 'accounting_tabs3.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 // Kas & Bank ala Accurate: saldo kas/bank, Penerimaan, Pembayaran, Transfer Bank (semuanya jurnal manual),
 // Rekonsiliasi Bank hanya di Akuntansi lengkap.
@@ -30,14 +31,14 @@ enum CashKind { receipt, payment, transfer }
 
 extension on CashKind {
   String get title => switch (this) {
-    CashKind.receipt => 'Penerimaan',
-    CashKind.payment => 'Pembayaran',
+    CashKind.receipt => tr('Penerimaan'),
+    CashKind.payment => tr('Pembayaran'),
     CashKind.transfer => 'Transfer Bank',
   };
   String get hint => switch (this) {
-    CashKind.receipt => 'Uang masuk ke kas/bank: setoran modal, pencairan QRIS/online, pendapatan lain',
-    CashKind.payment => 'Uang keluar dari kas/bank: setor pajak, bayar gaji, prive, biaya yang belum tercatat',
-    CashKind.transfer => 'Pindah dana antar kas/bank: setor kas laci ke bank, tarik tunai',
+    CashKind.receipt => tr('Uang masuk ke kas/bank: setoran modal, pencairan QRIS/online, pendapatan lain'),
+    CashKind.payment => tr('Uang keluar dari kas/bank: setor pajak, bayar gaji, prive, biaya yang belum tercatat'),
+    CashKind.transfer => tr('Pindah dana antar kas/bank: setor kas laci ke bank, tarik tunai'),
   };
   IconData get icon => switch (this) {
     CashKind.receipt => Icons.south_west_rounded,
@@ -67,12 +68,21 @@ class AccCashBankTab extends ConsumerStatefulWidget {
 class _AccCashBankTabState extends ConsumerState<AccCashBankTab> {
   late Future<List<AccAccount>> _future = _load();
 
-  Future<List<AccAccount>> _load() async =>
-      [for (final a in await ref.read(accountingApiProvider).accounts()) if (a.active && a.isCash) a];
+  // saldo sampai akhir bulan terpilih, untuk outlet terpilih (kosong = gabungan)
+  Future<List<AccAccount>> _load() async => [
+    for (final a in await ref.read(accountingApiProvider).accounts(outletId: widget.outletId, at: widget.to))
+      if (a.active && a.isCash) a,
+  ];
 
   void _reload() => setState(() {
     _future = _load();
   });
+
+  @override
+  void didUpdateWidget(covariant AccCashBankTab old) {
+    super.didUpdateWidget(old);
+    if (old.outletId != widget.outletId || old.to != widget.to) _reload();
+  }
 
   Future<void> _form(CashKind kind) async {
     final ok = await Navigator.push<bool>(
@@ -95,7 +105,7 @@ class _AccCashBankTabState extends ConsumerState<AccCashBankTab> {
     context,
     MaterialPageRoute<void>(
       builder: (_) => Scaffold(
-        appBar: RmsAppBar(title: const Text('Rekonsiliasi Bank')),
+        appBar: RmsAppBar(title: Text(tr('Rekonsiliasi Bank'))),
         body: AccBankTab(from: widget.from, to: widget.to, outletId: widget.outletId),
       ),
     ),
@@ -117,9 +127,9 @@ class _AccCashBankTabState extends ConsumerState<AccCashBankTab> {
         if (snap.hasError) {
           return EmptyState(
             icon: Icons.error_outline,
-            title: 'Gagal memuat',
+            title: tr('Gagal memuat'),
             message: errorText(snap.error!),
-            actionLabel: 'Coba lagi',
+            actionLabel: tr('Coba lagi'),
             onAction: _reload,
           );
         }
@@ -149,7 +159,7 @@ class _AccCashBankTabState extends ConsumerState<AccCashBankTab> {
                         child: OutlinedButton.icon(
                           onPressed: _reconcile,
                           icon: const Icon(Icons.fact_check_outlined, size: 18),
-                          label: const Text('Rekonsiliasi Bank', overflow: TextOverflow.ellipsis),
+                          label: Text(tr('Rekonsiliasi Bank'), overflow: TextOverflow.ellipsis),
                         ),
                       ),
                     ],
@@ -163,7 +173,7 @@ class _AccCashBankTabState extends ConsumerState<AccCashBankTab> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('Total kas & bank', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+                      child: Text(tr('Total kas & bank'), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
                     ),
                     Text(
                       rupiah.format(total),
@@ -190,7 +200,7 @@ class _AccCashBankTabState extends ConsumerState<AccCashBankTab> {
                         color: AppColors.primary,
                       ),
                       title: Text(a.name),
-                      subtitle: Text('${a.code} • ketuk untuk Histori Bank'),
+                      subtitle: Text(tr('{0} • ketuk untuk Histori Bank', [a.code])),
                       trailing: Text(
                         rupiah.format(a.balance),
                         style: GoogleFonts.plusJakartaSans(
@@ -204,9 +214,8 @@ class _AccCashBankTabState extends ConsumerState<AccCashBankTab> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Saldo semua outlet sampai hari ini. Penjualan, setoran kasir, pembayaran supplier dan biaya dari '
-                  'menu lain sudah otomatis tercatat. Tambah rekening bank lewat Akun Perkiraan (tipe Aset, '
-                  'centang kas/bank).',
+                  '${tr(widget.outletId == null ? 'Saldo semua outlet sampai {0}.' : 'Saldo outlet terpilih sampai {0}.', [accDate(widget.to)])} '
+                  '${tr('Penjualan, setoran kasir, pembayaran supplier dan biaya dari menu lain sudah otomatis tercatat. Tambah rekening bank lewat Akun Perkiraan (tipe Aset, centang kas/bank).')}',
                   style: _muted,
                 ),
               ),
@@ -298,18 +307,18 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
     final s = widget.settings;
     return switch (widget.kind) {
       CashKind.receipt => [
-        ('3-1000', 'Setoran modal'),
-        ('1-1400', 'Pencairan QRIS/EDC'),
-        ('1-1500', 'Pencairan GoFood/Grab'),
-        ('7-1000', 'Pendapatan lain'),
+        ('3-1000', tr('Setoran modal')),
+        ('1-1400', tr('Pencairan QRIS/EDC')),
+        ('1-1500', tr('Pencairan GoFood/Grab')),
+        ('7-1000', tr('Pendapatan lain')),
       ],
       CashKind.payment => [
-        ('2-1300', 'Setor PB1'),
-        if (s.has('payroll')) ('2-1200', 'Bayar gaji'),
-        if (s.has('payroll')) ('2-1500', 'Setor PPh 21'),
-        if (s.serviceMode == 'employee') ('2-1600', 'Bagikan service'),
-        ('3-2000', 'Prive'),
-        ('6-5000', 'Biaya bank'),
+        ('2-1300', tr('Setor PB1')),
+        if (s.has('payroll')) ('2-1200', tr('Bayar gaji')),
+        if (s.has('payroll')) ('2-1500', tr('Setor PPh 21')),
+        if (s.serviceMode == 'employee') ('2-1600', tr('Bagikan service')),
+        ('3-2000', tr('Prive')),
+        ('6-5000', tr('Biaya bank')),
       ],
       CashKind.transfer => const [],
     };
@@ -333,13 +342,13 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
     final memo = _memo.text.trim();
     final total = _total;
     if (_bank == null || memo.isEmpty || total <= 0) {
-      _toast(context, 'Lengkapi akun kas/bank, keterangan dan nilai');
+      _toast(context, tr('Lengkapi akun kas/bank, keterangan dan nilai'));
       return;
     }
     final List<({String accountId, int debit, int credit, String memo, String? departmentId})> lines;
     if (_isTransfer) {
       if (_to == null || _to == _bank) {
-        _toast(context, 'Pilih kas/bank tujuan yang berbeda');
+        _toast(context, tr('Pilih kas/bank tujuan yang berbeda'));
         return;
       }
       lines = [
@@ -349,7 +358,7 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
     } else {
       final det = [for (final d in _details) if (d.accountId != null && _money(d.amount.text) > 0) d];
       if (det.length != _details.where((d) => _money(d.amount.text) > 0).length || det.isEmpty) {
-        _toast(context, 'Setiap rincian bernilai harus punya akun');
+        _toast(context, tr('Setiap rincian bernilai harus punya akun'));
         return;
       }
       final inbound = widget.kind == CashKind.receipt;
@@ -369,7 +378,7 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
     try {
       final j = await api.createJournal(date: accIso(_date), outletId: _outletId, memo: memo, lines: lines);
       if (!mounted) return;
-      if (j.pending) _toast(context, 'Diajukan, masuk buku setelah disetujui owner');
+      if (j.pending) _toast(context, tr('Diajukan, masuk buku setelah disetujui owner'));
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
@@ -386,38 +395,38 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
     return Scaffold(
       appBar: RmsAppBar(title: Text(widget.kind.title)),
       bottomNavigationBar: BottomActionBar(
-        top: Text('Total ${rupiah.format(_total)}', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
+        top: Text(tr('Total {0}', [rupiah.format(_total)]), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
         children: [
           FilledButton.icon(
             onPressed: _saving || accs == null ? null : _save,
             icon: const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Menyimpan…' : 'Simpan'),
+            label: Text(_saving ? tr('Menyimpan…') : tr('Simpan')),
           ),
         ],
       ),
       body: accs == null
           ? const Center(child: AppLoader())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: formPagePadding(context),
               children: [
                 Text(widget.kind.hint, style: _muted),
                 const SizedBox(height: 12),
                 AccountPicker(
                   accounts: cash,
                   value: _bank,
-                  label: _isTransfer ? 'Dari kas/bank' : (widget.kind == CashKind.receipt ? 'Masuk ke kas/bank' : 'Dibayar dari kas/bank'),
+                  label: _isTransfer ? tr('Dari kas/bank') : (widget.kind == CashKind.receipt ? tr('Masuk ke kas/bank') : tr('Dibayar dari kas/bank')),
                   onChanged: (v) => setState(() => _bank = v),
                 ),
                 if (_isTransfer) ...[
                   const SizedBox(height: 12),
-                  AccountPicker(accounts: cash, value: _to, label: 'Ke kas/bank', onChanged: (v) => setState(() => _to = v)),
+                  AccountPicker(accounts: cash, value: _to, label: tr('Ke kas/bank'), onChanged: (v) => setState(() => _to = v)),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _transfer,
                     keyboardType: TextInputType.number,
-                    inputFormatters: _digits,
+                    inputFormatters: const [ThousandsInputFormatter()],
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'Nilai transfer', prefixText: 'Rp '),
+                    decoration: InputDecoration(labelText: tr('Nilai transfer'), prefixText: tr('Rp ')),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -435,7 +444,7 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
                           if (d != null) setState(() => _date = d);
                         },
                         icon: const Icon(Icons.event_outlined, size: 18),
-                        label: Text('Tanggal ${accDate(accIso(_date))}'),
+                        label: Text(tr('Tanggal {0}', [accDate(accIso(_date))])),
                       ),
                     ),
                   ],
@@ -445,9 +454,9 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
                   DropdownButtonFormField<String?>(
                     isExpanded: true,
                     initialValue: _outletId,
-                    decoration: const InputDecoration(labelText: 'Outlet'),
+                    decoration: InputDecoration(labelText: tr('Outlet')),
                     items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('Pusat (tanpa outlet)')),
+                      DropdownMenuItem<String?>(value: null, child: Text(tr('Pusat (tanpa outlet)'))),
                       for (final o in widget.outlets) DropdownMenuItem<String?>(value: o.id, child: Text(o.name)),
                     ],
                     onChanged: (v) => setState(() => _outletId = v),
@@ -457,11 +466,11 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
                 TextField(
                   controller: _memo,
                   maxLength: 255,
-                  decoration: const InputDecoration(labelText: 'Keterangan', counterText: ''),
+                  decoration: InputDecoration(labelText: tr('Keterangan'), counterText: ''),
                 ),
                 if (!_isTransfer) ...[
                   const SizedBox(height: 16),
-                  Text('RINCIAN', style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                  Text(tr('RINCIAN'), style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.muted)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -486,12 +495,12 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
                                   key: ValueKey('cb_${identityHashCode(_details[i])}_${_details[i].accountId}'),
                                   accounts: others,
                                   value: _details[i].accountId,
-                                  label: 'Akun',
+                                  label: tr('Akun'),
                                   onChanged: (v) => setState(() => _details[i].accountId = v),
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Hapus rincian',
+                                tooltip: tr('Hapus rincian'),
                                 onPressed: _details.length <= 1
                                     ? null
                                     : () => setState(() {
@@ -506,23 +515,23 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
                           TextField(
                             controller: _details[i].amount,
                             keyboardType: TextInputType.number,
-                            inputFormatters: _digits,
+                            inputFormatters: const [ThousandsInputFormatter()],
                             onChanged: (_) => setState(() {}),
-                            decoration: const InputDecoration(labelText: 'Nilai', prefixText: 'Rp ', isDense: true),
+                            decoration: InputDecoration(labelText: tr('Nilai'), prefixText: tr('Rp '), isDense: true),
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _details[i].memo,
-                            decoration: const InputDecoration(labelText: 'Catatan (opsional)', isDense: true),
+                            decoration: InputDecoration(labelText: tr('Catatan (opsional)'), isDense: true),
                           ),
                           if (_depts.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             DropdownButtonFormField<String?>(
                               isExpanded: true,
                               initialValue: _details[i].departmentId,
-                              decoration: const InputDecoration(labelText: 'Departemen', isDense: true),
+                              decoration: InputDecoration(labelText: tr('Departemen'), isDense: true),
                               items: [
-                                const DropdownMenuItem<String?>(value: null, child: Text('Tanpa departemen')),
+                                DropdownMenuItem<String?>(value: null, child: Text(tr('Tanpa departemen'))),
                                 for (final d in _depts) DropdownMenuItem<String?>(value: d.id, child: Text(d.name)),
                               ],
                               onChanged: (v) => setState(() => _details[i].departmentId = v),
@@ -537,7 +546,7 @@ class _CashBankFormPageState extends ConsumerState<CashBankFormPage> {
                     child: TextButton.icon(
                       onPressed: () => setState(() => _details.add(_Detail())),
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Tambah rincian'),
+                      label: Text(tr('Tambah rincian')),
                     ),
                   ),
                 ],

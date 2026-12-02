@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class PeriodChips extends StatelessWidget {
   const PeriodChips({super.key, required this.range, required this.onChanged});
@@ -46,18 +47,26 @@ class PeriodChips extends StatelessWidget {
     );
     final preset =
         range == today() || range == thisMonth() || range == lastMonth();
-    return Wrap(
-      spacing: 8,
-      children: [
-        chip('Hari ini', today()),
-        chip('Bulan ini', thisMonth()),
-        chip('Bulan lalu', lastMonth()),
-        ChoiceChip(
-          label: const Text('Kustom'),
-          selected: !preset,
-          onSelected: (_) => _pick(context),
-        ),
-      ],
+    // satu baris yang bisa digeser: di HP "Kustom" tidak turun sendirian ke baris kedua
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final w in [
+            chip(tr('Hari ini'), today()),
+            chip(tr('Bulan ini'), thisMonth()),
+            chip(tr('Bulan lalu'), lastMonth()),
+            ChoiceChip(
+              avatar: const Icon(Icons.date_range_rounded, size: 18),
+              showCheckmark: false,
+              label: Text(tr('Kustom')),
+              selected: !preset,
+              onSelected: (_) => _pick(context),
+            ),
+          ])
+            Padding(padding: const EdgeInsets.only(right: 8), child: w),
+        ],
+      ),
     );
   }
 }

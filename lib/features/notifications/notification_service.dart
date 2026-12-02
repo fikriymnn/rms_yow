@@ -14,6 +14,7 @@ import 'notification_providers.dart';
 import 'notification_router.dart';
 import '../auth/auth_providers.dart';
 import '../voice/voice_service.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 // Kanal pesanan "_v2": memakai bunyi sendiri (res/raw). Bunyi kanal Android tidak bisa diubah
 // setelah dibuat, jadi kanal lama diganti id baru. Server mengirim id yang sama (fcm.py).
@@ -117,6 +118,7 @@ class NotificationService {
               'announce_new': v.newOrder,
               'announce_ready': v.ready,
               'outlet_id': ?outlet,
+              'lang': currentLang.name, // judul/isi push mengikuti bahasa aplikasi perangkat ini
             },
           );
     } catch (_) {

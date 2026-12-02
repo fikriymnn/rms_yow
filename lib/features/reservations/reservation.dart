@@ -1,11 +1,14 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 enum ReservationStatus {
   booked('Dipesan'),
   seated('Sudah duduk'),
   cancelled('Dibatalkan'),
   noShow('Tidak datang');
 
-  const ReservationStatus(this.label);
-  final String label;
+  const ReservationStatus(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
 class Reservation {

@@ -1,17 +1,20 @@
 /// Data akuntansi dari server (`/accounting`). Buku besar hanya ada di server.
 library;
 
+import 'package:intl/intl.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 int _i(Object? v) => (v as num?)?.toInt() ?? 0;
 
-const kAccTypeLabels = {
-  'asset': 'Aset',
-  'liability': 'Liabilitas',
-  'equity': 'Ekuitas',
-  'revenue': 'Pendapatan',
-  'cogs': 'Beban Pokok Penjualan',
-  'expense': 'Beban',
-  'other_income': 'Pendapatan Lainnya',
-  'other_expense': 'Beban Lainnya',
+Map<String, String> get kAccTypeLabels => {
+  'asset': tr('Aset'),
+  'liability': tr('Liabilitas'),
+  'equity': tr('Ekuitas'),
+  'revenue': tr('Pendapatan'),
+  'cogs': tr('Beban Pokok Penjualan'),
+  'expense': tr('Beban'),
+  'other_income': tr('Pendapatan Lainnya'),
+  'other_expense': tr('Beban Lainnya'),
 };
 
 /// Saldo normal debit?
@@ -92,12 +95,12 @@ class JournalLine {
   final String? departmentId;
 }
 
-const kJournalKindLabels = {
-  'auto': 'Otomatis',
-  'manual': 'Manual',
-  'opening': 'Saldo awal',
-  'reversal': 'Koreksi',
-  'settlement': 'Pencairan',
+Map<String, String> get kJournalKindLabels => {
+  'auto': tr('Otomatis'),
+  'manual': tr('Manual'),
+  'opening': tr('Saldo awal'),
+  'reversal': tr('Koreksi'),
+  'settlement': tr('Pencairan'),
 };
 
 class Journal {
@@ -279,11 +282,6 @@ class AccPeriod {
   final bool closed;
 }
 
-const _bulan = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-
 String accIso(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
@@ -291,14 +289,16 @@ String accIso(DateTime d) =>
 String accMonthTitle(String ym) {
   final p = ym.split('-');
   if (p.length < 2) return ym;
-  return '${_bulan[(int.tryParse(p[1]) ?? 1) - 1]} ${p[0]}';
+  final y = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  if (y == null || m == null) return ym;
+  return DateFormat('MMMM y').format(DateTime(y, m)); // ikut bahasa aplikasi
 }
 
 /// "2026-11-03" -> "3 Nov 2026"
 String accDate(String iso) {
   final d = DateTime.tryParse(iso);
   if (d == null) return iso;
-  return '${d.day} ${_bulan[d.month - 1].substring(0, 3)} ${d.year}';
+  return DateFormat('d MMM y').format(d); // ikut bahasa aplikasi
 }
 
 // ---------------------------------------------------------------- tahap 2: pajak, PPh 21, arus kas
@@ -544,27 +544,27 @@ class AccAuditItem {
   final String detail;
 }
 
-const kAuditLabels = {
-  'journal.create': 'Mencatat jurnal',
-  'journal.pending': 'Mengajukan jurnal',
-  'journal.approve': 'Menyetujui jurnal',
-  'journal.reject': 'Menolak jurnal',
-  'journal.void': 'Membatalkan jurnal',
-  'opening': 'Mengubah saldo awal',
-  'settings': 'Mengubah pengaturan',
-  'mappings': 'Mengubah pemetaan',
-  'period.close': 'Menutup buku',
-  'period.open': 'Membuka buku',
-  'account.create': 'Menambah akun',
-  'account.update': 'Mengubah akun',
-  'account.activate': 'Mengaktifkan akun',
-  'account.deactivate': 'Menonaktifkan akun',
-  'asset.create': 'Menambah aset',
-  'asset.update': 'Mengubah aset',
-  'asset.dispose': 'Melepas aset',
-  'asset.delete': 'Menghapus aset',
-  'budget': 'Mengubah anggaran',
-  'department': 'Mengubah departemen',
-  'supplier.pay': 'Membayar supplier',
-  'settlement': 'Mencatat pencairan',
+Map<String, String> get kAuditLabels => {
+  'journal.create': tr('Mencatat jurnal'),
+  'journal.pending': tr('Mengajukan jurnal'),
+  'journal.approve': tr('Menyetujui jurnal'),
+  'journal.reject': tr('Menolak jurnal'),
+  'journal.void': tr('Membatalkan jurnal'),
+  'opening': tr('Mengubah saldo awal'),
+  'settings': tr('Mengubah pengaturan'),
+  'mappings': tr('Mengubah pemetaan'),
+  'period.close': tr('Menutup buku'),
+  'period.open': tr('Membuka buku'),
+  'account.create': tr('Menambah akun'),
+  'account.update': tr('Mengubah akun'),
+  'account.activate': tr('Mengaktifkan akun'),
+  'account.deactivate': tr('Menonaktifkan akun'),
+  'asset.create': tr('Menambah aset'),
+  'asset.update': tr('Mengubah aset'),
+  'asset.dispose': tr('Melepas aset'),
+  'asset.delete': tr('Menghapus aset'),
+  'budget': tr('Mengubah anggaran'),
+  'department': tr('Mengubah departemen'),
+  'supplier.pay': tr('Membayar supplier'),
+  'settlement': tr('Mencatat pencairan'),
 };

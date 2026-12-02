@@ -16,6 +16,7 @@ import 'approval_ui.dart';
 import '../charges/charge_models.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Halaman penuh (HP). Di Tab lanskap dan Web, ApprovalDetailView dipakai langsung di panel kanan.
 class ApprovalDetailPage extends StatelessWidget {
@@ -27,7 +28,7 @@ class ApprovalDetailPage extends StatelessWidget {
     type: 'approval',
     refId: approvalId,
     child: Scaffold(
-      appBar: RmsAppBar(title: const Text('Detail pengajuan')),
+      appBar: RmsAppBar(title: Text(tr('Detail pengajuan'))),
       body: ApprovalDetailView(approvalId: approvalId),
     ),
   );
@@ -58,9 +59,9 @@ class ApprovalDetailView extends ConsumerWidget {
     WidgetRef ref,
     ApprovalRequest a,
   ) async {
-    final r = await formDialog(context, 'Setujui pengajuan', [
-      'Catatan (opsional)',
-    ], okLabel: 'Setujui');
+    final r = await formDialog(context, tr('Setujui pengajuan'), [
+      tr('Catatan (opsional)'),
+    ], okLabel: tr('Setujui'));
     if (r == null || !context.mounted) return;
     await _run(
       context,
@@ -68,36 +69,36 @@ class ApprovalDetailView extends ConsumerWidget {
       'approve',
       note: r[0],
       done: a.status == 'pending_l1'
-          ? 'Disetujui. Diteruskan ke owner.'
-          : 'Disetujui dan diterapkan.',
+          ? tr('Disetujui. Diteruskan ke owner.')
+          : tr('Disetujui dan diterapkan.'),
     );
   }
 
   Future<void> _reject(BuildContext context, WidgetRef ref) async {
-    final reason = await askReason(context, 'Alasan penolakan');
+    final reason = await askReason(context, tr('Alasan penolakan'));
     if (reason == null || !context.mounted) return;
-    await _run(context, ref, 'reject', note: reason, done: 'Pengajuan ditolak');
+    await _run(context, ref, 'reject', note: reason, done: tr('Pengajuan ditolak'));
   }
 
   Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Tarik pengajuan ini?'),
+        title: Text(tr('Tarik pengajuan ini?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Tarik'),
+            child: Text(tr('Tarik')),
           ),
         ],
       ),
     );
     if (ok != true || !context.mounted) return;
-    await _run(context, ref, 'withdraw', done: 'Pengajuan ditarik');
+    await _run(context, ref, 'withdraw', done: tr('Pengajuan ditarik'));
   }
 
   @override
@@ -137,7 +138,7 @@ class ApprovalDetailView extends ConsumerWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => _withdraw(context, ref),
-                  child: const Text('Tarik pengajuan'),
+                  child: Text(tr('Tarik pengajuan')),
                 ),
               ),
             if (a.canReject)
@@ -147,7 +148,7 @@ class ApprovalDetailView extends ConsumerWidget {
                     foregroundColor: AppColors.danger,
                   ),
                   onPressed: () => _reject(context, ref),
-                  child: const Text('Tolak'),
+                  child: Text(tr('Tolak')),
                 ),
               ),
             if (a.canReject && a.canApprove) const SizedBox(width: 12),
@@ -155,7 +156,7 @@ class ApprovalDetailView extends ConsumerWidget {
               Expanded(
                 child: FilledButton(
                   onPressed: () => _approve(context, ref, a),
-                  child: const Text('Setujui'),
+                  child: Text(tr('Setujui')),
                 ),
               ),
           ],
@@ -221,10 +222,10 @@ class ApprovalDetailView extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        SectionCard(title: 'Alur persetujuan', child: _Timeline(_steps(a, t))),
+        SectionCard(title: tr('Alur persetujuan'), child: _Timeline(_steps(a, t))),
         const SizedBox(height: 12),
         SectionCard(
-          title: 'Rincian',
+          title: tr('Rincian'),
           child: switch (a.type) {
             'purchase_order' => _po(a),
             'ingredient' => _ingredient(a),
@@ -241,7 +242,7 @@ class ApprovalDetailView extends ConsumerWidget {
     final s = a.status;
     final steps = <_Step>[
       _Step(
-        'Diajukan',
+        tr('Diajukan'),
         '${a.requestedByName}${t(a.createdAt)}',
         '',
         Tone.success,
@@ -252,7 +253,7 @@ class ApprovalDetailView extends ConsumerWidget {
       final rejected = s == 'rejected' && a.ownerByName == null;
       steps.add(
         _Step(
-          rejected ? 'Ditolak tingkat 1' : 'Disetujui tingkat 1',
+          rejected ? tr('Ditolak tingkat 1') : tr('Disetujui tingkat 1'),
           '${a.l1ByName}${t(a.l1At)}',
           a.l1Note,
           rejected ? Tone.danger : Tone.success,
@@ -272,13 +273,13 @@ class ApprovalDetailView extends ConsumerWidget {
     }
     if (s == 'withdrawn') {
       steps.add(
-        _Step('Ditarik oleh pemohon', null, '', Tone.neutral, Icons.undo),
+        _Step(tr('Ditarik oleh pemohon'), null, '', Tone.neutral, Icons.undo),
       );
     } else if (a.ownerByName != null) {
       final rejected = s == 'rejected';
       steps.add(
         _Step(
-          rejected ? 'Ditolak owner' : 'Disetujui owner',
+          rejected ? tr('Ditolak owner') : tr('Disetujui owner'),
           '${a.ownerByName}${t(a.ownerAt)}',
           a.ownerNote,
           rejected ? Tone.danger : Tone.success,
@@ -289,7 +290,7 @@ class ApprovalDetailView extends ConsumerWidget {
       final now = s == 'pending_owner';
       steps.add(
         _Step(
-          'Menunggu owner',
+          tr('Menunggu owner'),
           null,
           '',
           now ? Tone.warning : Tone.neutral,
@@ -334,8 +335,8 @@ class ApprovalDetailView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _row('Supplier', '${p['supplierName'] ?? ''}'),
-        _row('Nomor PO', '${p['number'] ?? ''}'),
+        _row(tr('Supplier'), '${p['supplierName'] ?? ''}'),
+        _row(tr('Nomor PO'), '${p['number'] ?? ''}'),
         const Divider(height: 24),
         for (final l in lines)
           Padding(
@@ -381,7 +382,7 @@ class ApprovalDetailView extends ConsumerWidget {
         Row(
           children: [
             Text(
-              'Total',
+              tr('Total'),
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -400,7 +401,7 @@ class ApprovalDetailView extends ConsumerWidget {
         ),
         if ('${p['note'] ?? ''}'.isNotEmpty) ...[
           const SizedBox(height: 8),
-          _row('Catatan', '${p['note']}'),
+          _row(tr('Catatan'), '${p['note']}'),
         ],
       ],
     );
@@ -412,19 +413,19 @@ class ApprovalDetailView extends ConsumerWidget {
     String change(String key) {
       final now = '${p[key] ?? ''}';
       final old = before == null ? null : '${before[key] ?? ''}';
-      return old == null || old == now ? now : '$now  (sebelumnya: $old)';
+      return old == null || old == now ? now : tr('{0}  (sebelumnya: {1})', [now, old]);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _row(
-          'Jenis',
-          p['action'] == 'create' ? 'Supplier baru' : 'Ubah supplier',
+          tr('Jenis'),
+          p['action'] == 'create' ? tr('Supplier baru') : tr('Ubah supplier'),
         ),
-        _row('Nama', change('name')),
-        _row('Telepon', change('phone')),
-        if ('${p['note'] ?? ''}'.isNotEmpty) _row('Catatan', change('note')),
+        _row(tr('Nama'), change('name')),
+        _row(tr('Telepon'), change('phone')),
+        if ('${p['note'] ?? ''}'.isNotEmpty) _row(tr('Catatan'), change('note')),
       ],
     );
   }
@@ -442,15 +443,15 @@ class ApprovalDetailView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _row('Jenis', '${p['kindLabel'] ?? 'Perubahan jadwal'}'),
-        _row('Karyawan', '${p['user_name'] ?? '-'}'),
-        _row(kind == 'claim' ? 'Shift terbuka' : 'Shift', sh(p['shift'])),
+        _row(tr('Jenis'), '${p['kindLabel'] ?? 'Perubahan jadwal'}'),
+        _row(tr('Karyawan'), '${p['user_name'] ?? '-'}'),
+        _row(kind == 'claim' ? tr('Shift terbuka') : tr('Shift'), sh(p['shift'])),
         if (kind == 'swap' || kind == 'give')
-          _row(kind == 'swap' ? 'Ditukar dengan' : 'Diberikan ke', '${p['peer_name'] ?? '-'}'),
-        if (kind == 'swap') _row('Shift rekan', sh(p['peer_shift'])),
-        if ('${p['reason'] ?? ''}'.isNotEmpty) _row('Alasan', '${p['reason']}'),
+          _row(kind == 'swap' ? tr('Ditukar dengan') : tr('Diberikan ke'), '${p['peer_name'] ?? '-'}'),
+        if (kind == 'swap') _row(tr('Shift rekan'), sh(p['peer_shift'])),
+        if ('${p['reason'] ?? ''}'.isNotEmpty) _row(tr('Alasan'), '${p['reason']}'),
         if (kind == 'leave')
-          _row('Setelah disetujui', 'Shift jadi terbuka dan bisa diambil rekan'),
+          _row(tr('Setelah disetujui'), tr('Shift jadi terbuka dan bisa diambil rekan')),
       ],
     );
   }
@@ -459,33 +460,33 @@ class ApprovalDetailView extends ConsumerWidget {
     final p = a.payload;
     final before = p['before'] as Map?;
     String pct(Object? v) => '${percentText((v as num?) ?? 0)}%';
-    String kind(Object? k) => k == 'service' ? 'Service' : 'Pajak';
+    String kind(Object? k) => k == 'service' ? tr('Service') : tr('Pajak');
     String base(Object? on) => on == true ? 'Subtotal + service' : 'Subtotal';
-    String status(Object? on) => on == false ? 'Nonaktif' : 'Aktif';
+    String status(Object? on) => on == false ? tr('Nonaktif') : tr('Aktif');
     String change(String now, String? old) =>
-        old == null || old == now ? now : '$now  (sebelumnya: $old)';
+        old == null || old == now ? now : tr('{0}  (sebelumnya: {1})', [now, old]);
     final action = p['action'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _row('Jenis', switch (action) {
-          'create' => 'Biaya baru',
-          'delete' => 'Hapus biaya',
-          _ => 'Ubah biaya',
+        _row(tr('Jenis'), switch (action) {
+          'create' => tr('Biaya baru'),
+          'delete' => tr('Hapus biaya'),
+          _ => tr('Ubah biaya'),
         }),
         _row(
-          'Nama',
+          tr('Nama'),
           change(
             '${p['name'] ?? ''}',
             before == null ? null : '${before['name']}',
           ),
         ),
         _row(
-          'Kategori',
+          tr('Kategori'),
           change(kind(p['kind']), before == null ? null : kind(before['kind'])),
         ),
         _row(
-          'Persentase',
+          tr('Persentase'),
           change(
             pct(p['percent']),
             before == null ? null : pct(before['percent']),
@@ -493,14 +494,14 @@ class ApprovalDetailView extends ConsumerWidget {
         ),
         if (action != 'delete') ...[
           _row(
-            'Dihitung atas',
+            tr('Dihitung atas'),
             change(
               base(p['onService']),
               before == null ? null : base(before['onService']),
             ),
           ),
           _row(
-            'Status',
+            tr('Status'),
             change(
               status(p['active']),
               before == null ? null : status(before['active']),
@@ -516,21 +517,21 @@ class ApprovalDetailView extends ConsumerWidget {
     final before = p['before'] as Map?;
     String q(Object? v) => qtyText((v as num?)?.toDouble() ?? 0);
     String change(String now, String? old) =>
-        old == null || old == now ? now : '$now  (sebelumnya: $old)';
+        old == null || old == now ? now : tr('{0}  (sebelumnya: {1})', [now, old]);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _row('Jenis', p['action'] == 'create' ? 'Bahan baru' : 'Ubah bahan'),
+        _row(tr('Jenis'), p['action'] == 'create' ? tr('Bahan baru') : tr('Ubah bahan')),
         _row(
-          'Nama',
+          tr('Nama'),
           change(
             '${p['name'] ?? ''}',
             before == null ? null : '${before['name']}',
           ),
         ),
-        _row('Satuan dasar', '${p['unit'] ?? ''}'),
+        _row(tr('Satuan dasar'), '${p['unit'] ?? ''}'),
         _row(
-          'Stok minimum',
+          tr('Stok minimum'),
           change(
             '${q(p['minStock'])} ${p['unit'] ?? ''}',
             before == null
@@ -540,7 +541,7 @@ class ApprovalDetailView extends ConsumerWidget {
         ),
         if ('${p['buyUnit'] ?? ''}'.isNotEmpty)
           _row(
-            'Satuan beli',
+            tr('Satuan beli'),
             'per ${p['buyUnit']} (= ${q(p['buyFactor'])} ${p['unit']})',
           ),
       ],

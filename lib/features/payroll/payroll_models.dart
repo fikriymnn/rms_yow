@@ -1,22 +1,28 @@
 /// Data penggajian dari server (/payroll). Nominal profil gaji hanya untuk pengelola.
 library;
 
-const kSchemeLabels = {
-  'monthly': 'Gaji pokok bulanan',
-  'daily': 'Harian (dari absensi)',
-  'monthly_daily': 'Gaji pokok + harian',
+import 'package:intl/intl.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
+
+/// Label tampilan (ikut bahasa aplikasi); kuncinya nilai yang tersimpan.
+Map<String, String> get kSchemeLabels => {
+  'monthly': tr('Gaji pokok bulanan'),
+  'daily': tr('Harian (dari absensi)'),
+  'monthly_daily': tr('Gaji pokok + harian'),
 };
 
 int _i(Object? v) => (v as num?)?.toInt() ?? 0;
 
 /// Dasar perhitungan komponen gaji.
-const kBasisLabels = {
-  'per_day': 'Per hari hadir',
-  'fixed': 'Tetap per periode',
-  'sales_target': 'Bonus target omzet outlet',
-  'absence': 'Per hari izin / sakit / alpa',
+/// Label tampilan (ikut bahasa aplikasi); kuncinya nilai yang tersimpan.
+Map<String, String> get kBasisLabels => {
+  'per_day': tr('Per hari hadir'),
+  'fixed': tr('Tetap per periode'),
+  'sales_target': tr('Bonus target omzet outlet'),
+  'absence': tr('Per hari izin / sakit / alpa'),
 };
-const kAbsenceLabels = {'leave': 'Izin', 'sick': 'Sakit', 'alpha': 'Alpa (ada jadwal, tidak absen)'};
+/// Label tampilan (ikut bahasa aplikasi); kuncinya nilai yang tersimpan.
+Map<String, String> get kAbsenceLabels => {'leave': tr('Izin'), 'sick': tr('Sakit'), 'alpha': tr('Alpa (ada jadwal, tidak absen)')};
 
 /// Master komponen gaji klien (Penggajian → Komponen gaji).
 class PayComponent {
@@ -55,18 +61,18 @@ class PayComponent {
 
   /// "Per hari hadir • Rp10.000"
   String get basisText => basis == 'absence'
-      ? 'Per hari ${(kAbsenceLabels[absence] ?? '').split(' ').first.toLowerCase()}'
+      ? tr('Per hari {0}', [(kAbsenceLabels[absence] ?? '').split(' ').first.toLowerCase()])
       : kBasisLabels[basis] ?? basis;
 
   String get rateSuffix => switch (basis) {
-    'per_day' => '/hari hadir',
-    'absence' => '/hari',
+    'per_day' => tr('/hari hadir'),
+    'absence' => tr('/hari'),
     _ => '',
   };
 
   List<String> get conditions => [
-    if (minDays > 0) 'hadir min. $minDays hari',
-    if (noAlpha) 'tanpa alpa',
+    if (minDays > 0) tr('hadir min. {0} hari', [minDays]),
+    if (noAlpha) tr('tanpa alpa'),
   ];
 
   Map<String, dynamic> toJson() => {
@@ -327,16 +333,21 @@ class PayRun {
   bool get isDraft => status == 'draft';
 }
 
-const _bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
 /// "2026-11-01" -> "1 Nov 2026"
 String fmtIsoDate(String? iso) {
   final d = DateTime.tryParse(iso ?? '');
   if (d == null) return iso ?? '';
-  return '${d.day} ${_bulan[d.month - 1]} ${d.year}';
+  return DateFormat('d MMM y').format(d); // ikut bahasa aplikasi
 }
 
-String periodText(String? start, String? end) => '${fmtIsoDate(start)} – ${fmtIsoDate(end)}';
+/// Ringkas agar muat di judul HP: "1–31 Des 2026", "21 Nov – 20 Des 2026", "21 Des 2026 – 20 Jan 2027".
+String periodText(String? start, String? end) {
+  final a = DateTime.tryParse(start ?? ''), b = DateTime.tryParse(end ?? '');
+  if (a == null || b == null) return '${fmtIsoDate(start)} – ${fmtIsoDate(end)}';
+  if (a.year == b.year && a.month == b.month) return '${a.day}–${DateFormat('d MMM y').format(b)}';
+  if (a.year == b.year) return '${DateFormat('d MMM').format(a)} – ${DateFormat('d MMM y').format(b)}';
+  return '${fmtIsoDate(start)} – ${fmtIsoDate(end)}';
+}
 
 String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

@@ -23,6 +23,7 @@ import 'face_check_page.dart';
 import 'location_service.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 const _maxAccuracyM = 80;
 const _toleranceM = 10;
@@ -61,8 +62,8 @@ class _KioskPageState extends ConsumerState<KioskPage>
   LocationException? _locError;
   bool _busy = false;
   String _query = '';
-  static final _hm = DateFormat('HH:mm');
-  static final _day = DateFormat('EEEE, d MMMM');
+  static DateFormat get _hm => DateFormat('HH:mm');
+  static DateFormat get _day => DateFormat('EEEE, d MMMM');
 
   @override
   void initState() {
@@ -128,17 +129,17 @@ class _KioskPageState extends ConsumerState<KioskPage>
   String? _blocker() {
     final outlet = ref.read(activeOutletProvider);
     final fix = _fix;
-    if (outlet == null) return 'Pilih outlet terlebih dahulu.';
+    if (outlet == null) return tr('Pilih outlet terlebih dahulu.');
     if (outlet.lat == null || outlet.lng == null) {
-      return 'Lokasi outlet belum diatur. Minta owner mengaturnya di Kelola outlet.';
+      return tr('Lokasi outlet belum diatur. Minta owner mengaturnya di Kelola outlet.');
     }
     if (_locError != null) return _locError!.message;
     if (fix == null) return 'Mencari sinyal GPS...';
     if (fix.mocked) {
-      return 'Lokasi palsu (mock location) terdeteksi. Matikan aplikasi lokasi palsu.';
+      return tr('Lokasi palsu (mock location) terdeteksi. Matikan aplikasi lokasi palsu.');
     }
     if (fix.accuracy > _maxAccuracyM) {
-      return 'Akurasi GPS kurang (±${fix.accuracy.round()} m). Pindahkan tablet ke tempat terbuka.';
+      return tr('Akurasi GPS kurang (±{0} m). Pindahkan tablet ke tempat terbuka.', [fix.accuracy.round()]);
     }
     final d = Geolocator.distanceBetween(
       fix.lat,
@@ -147,7 +148,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
       outlet.lng!,
     );
     if (d > outlet.radiusM + _toleranceM) {
-      return 'Tablet di luar area outlet (±${d.round()} m, batas ${outlet.radiusM} m).';
+      return tr('Tablet di luar area outlet (±{0} m, batas {1} m).', [d.round(), outlet.radiusM]);
     }
     return null;
   }
@@ -155,7 +156,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
   Future<void> _start(KioskStaff s) async {
     if (_busy) return;
     if (!s.hasPin) {
-      _toast('PIN ${s.name} belum diatur. Minta manager mengaturnya.');
+      _toast(tr('PIN {0} belum diatur. Minta manager mengaturnya.', [s.name]));
       return;
     }
     final block = _blocker();
@@ -214,7 +215,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
 
       final fix = _fix;
       if (fix == null || _blocker() != null) {
-        _toast('Lokasi tidak lagi memenuhi syarat. Coba lagi.');
+        _toast(tr('Lokasi tidak lagi memenuhi syarat. Coba lagi.'));
         return;
       }
       // arah absen: hormati catatan karyawan ini yang masih menunggu dikirim
@@ -264,7 +265,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
     AttendanceRecord? rec,
   ) async {
     if (!mounted) return;
-    final label = kind == 'in' ? 'masuk' : 'pulang';
+    final label = kind == 'in' ? tr('Absen masuk') : tr('Absen pulang');
     final note = rec == null ? null : punctualityText(rec, out: kind == 'out');
     final warn =
         rec == null ||
@@ -284,15 +285,15 @@ class _KioskPageState extends ConsumerState<KioskPage>
           color: c.fg,
         ),
         title: Text(name, textAlign: TextAlign.center),
-        content: SingleChildScrollView(
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 rec == null
-                    ? 'Absen $label disimpan. Akan dikirim otomatis saat online.'
-                    : 'Absen $label tercatat',
+                    ? tr('{0} disimpan. Akan dikirim otomatis saat online.', [label])
+                    : tr('{0} tercatat', [label]),
                 textAlign: TextAlign.center,
               ),
               if (note != null) ...[
@@ -309,7 +310,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
               ],
             ],
           ),
-        ),
+        )),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
@@ -325,21 +326,20 @@ class _KioskPageState extends ConsumerState<KioskPage>
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Keluar dari akun kiosk?'),
+        title: Text(tr('Keluar dari akun kiosk?')),
         content: Text(
           pending > 0
-              ? '$pending absen belum terkirim. Jika keluar sekarang, antrean tetap '
-                    'tersimpan di tablet ini dan terkirim saat akun kiosk login lagi.'
-              : 'Tablet tidak bisa dipakai absen sampai akun kiosk login lagi.',
+              ? tr('{0} absen belum terkirim. Jika keluar sekarang, antrean tetap tersimpan di tablet ini dan terkirim saat akun kiosk login lagi.', [pending])
+              : tr('Tablet tidak bisa dipakai absen sampai akun kiosk login lagi.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
+            child: Text(tr('Keluar')),
           ),
         ],
       ),
@@ -429,11 +429,11 @@ class _KioskPageState extends ConsumerState<KioskPage>
                 ),
               ),
               if (!s.hasPin)
-                const StatusPill('PIN belum diatur', tone: Tone.danger)
+                StatusPill(tr('PIN belum diatur'), tone: Tone.danger)
               else if (s.clockedIn)
-                const StatusPill('Sedang bekerja', tone: Tone.success)
+                StatusPill(tr('Sedang bekerja'), tone: Tone.success)
               else
-                const StatusPill('Belum masuk'),
+                StatusPill(tr('Belum masuk')),
             ],
           ),
         ),
@@ -445,10 +445,10 @@ class _KioskPageState extends ConsumerState<KioskPage>
   Widget build(BuildContext context) {
     if (kIsWeb) {
       return Scaffold(
-        appBar: RmsAppBar(title: const Text('Absensi')),
-        body: const EmptyState(
+        appBar: RmsAppBar(title: Text(tr('Absensi'))),
+        body: EmptyState(
           icon: Icons.tablet_android,
-          title: 'Kiosk absensi hanya tersedia di aplikasi Android',
+          title: tr('Kiosk absensi hanya tersedia di aplikasi Android'),
         ),
       );
     }
@@ -466,7 +466,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.embedded ? 'Absen bersama' : 'Absensi karyawan',
+              widget.embedded ? tr('Absen bersama') : tr('Absensi karyawan'),
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -482,15 +482,15 @@ class _KioskPageState extends ConsumerState<KioskPage>
         pageActions: [
           PageAction(
             icon: Icons.refresh_rounded,
-            label: 'Muat ulang daftar',
-            shortLabel: 'Muat ulang',
+            label: tr('Muat ulang daftar'),
+            shortLabel: tr('Muat ulang'),
             onPressed: () => ref.invalidate(kioskStaffProvider),
           ),
           if (!widget.embedded)
             PageAction(
               icon: Icons.logout_rounded,
-              label: 'Keluar akun kiosk',
-              shortLabel: 'Keluar',
+              label: tr('Keluar akun kiosk'),
+              shortLabel: tr('Keluar'),
               onPressed: () => _logout(pending),
             ),
         ],
@@ -522,7 +522,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
-                      '${_day.format(now)}\nPilih nama Anda untuk absen',
+                      tr('{0}\nPilih nama Anda untuk absen', [_day.format(now)]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         height: 1.4,
@@ -538,24 +538,24 @@ class _KioskPageState extends ConsumerState<KioskPage>
             if (pending > 0)
               _banner(
                 Icons.cloud_upload_outlined,
-                '$pending absen menunggu dikirim (otomatis saat online)',
+                tr('{0} absen menunggu dikirim (otomatis saat online)', [pending]),
                 Tone.warning,
               ),
             for (final q in rejected)
               _banner(
                 Icons.error_outline,
-                '${q.userName.isEmpty ? 'Absen' : q.userName} ditolak: ${q.error}',
+                tr('{0} ditolak: {1}', [q.userName.isEmpty ? tr('Absen') : q.userName, q.error]),
                 Tone.danger,
                 trailing: TextButton(
                   onPressed: () =>
                       ref.read(attendanceQueueProvider).dismiss(q.eventId),
-                  child: const Text('Hapus'),
+                  child: Text(tr('Hapus')),
                 ),
               ),
             TextField(
               onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-              decoration: const InputDecoration(
-                hintText: 'Cari nama',
+              decoration: InputDecoration(
+                hintText: tr('Cari nama'),
                 isDense: true,
                 prefixIcon: Icon(Icons.search),
               ),
@@ -572,7 +572,7 @@ class _KioskPageState extends ConsumerState<KioskPage>
                       const SizedBox(height: 8),
                       FilledButton(
                         onPressed: () => ref.invalidate(kioskStaffProvider),
-                        child: const Text('Coba lagi'),
+                        child: Text(tr('Coba lagi')),
                       ),
                     ],
                   ),
@@ -585,11 +585,11 @@ class _KioskPageState extends ConsumerState<KioskPage>
                         s,
                   ];
                   if (shown.isEmpty) {
-                    return const EmptyState(
+                    return EmptyState(
                       icon: Icons.group_outlined,
-                      title: 'Tidak ada karyawan',
+                      title: tr('Tidak ada karyawan'),
                       message:
-                          'Belum ada karyawan yang boleh absen di outlet ini',
+                          tr('Belum ada karyawan yang boleh absen di outlet ini'),
                     );
                   }
                   return RefreshIndicator(
@@ -661,13 +661,13 @@ class _PinDialogState extends State<_PinDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Halo, ${widget.name}'),
-      content: SingleChildScrollView(
+      title: Text(tr('Halo, {0}', [widget.name])),
+      content: SizedBox(width: 420, child: SingleChildScrollView(
         // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Masukkan PIN absensi Anda'),
+            Text(tr('Masukkan PIN absensi Anda')),
             const SizedBox(height: 12),
             TextField(
               controller: _c,
@@ -689,11 +689,11 @@ class _PinDialogState extends State<_PinDialog> {
             ),
           ],
         ),
-      ),
+      )),
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Batal'),
+          child: Text(tr('Batal')),
         ),
         FilledButton(
           onPressed: (_busy || _c.text.length < 4) ? null : _submit,
@@ -703,7 +703,7 @@ class _PinDialogState extends State<_PinDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Lanjut'),
+              : Text(tr('Lanjut')),
         ),
       ],
     );

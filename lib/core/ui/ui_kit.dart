@@ -515,13 +515,20 @@ class BottomActionBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (top != null) ...[top!, const SizedBox(height: 10)],
-            ButtonRow(children: children),
-          ],
+        // tablet: tombol selebar kolom formulir (maks. 720 px), tidak membentang selebar layar
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (top != null) ...[top!, const SizedBox(height: 10)],
+                ButtonRow(children: children),
+              ],
+            ),
+          ),
         ),
       ),
     ),
@@ -690,11 +697,24 @@ class AdaptiveGrid extends StatelessWidget {
       );
       // dibulatkan ke bawah: selisih pecahan piksel bisa membuat tile terakhir turun baris
       final w = ((c.maxWidth - spacing * (cols - 1)) / cols).floorToDouble();
+      // satu kartu tersisa sendirian di baris terakhir -> lebar penuh (tidak ada lubang di kanannya)
+      final orphan = cols > 1 && children.length % cols == 1;
       return Wrap(
         spacing: spacing,
         runSpacing: spacing,
-        children: [for (final ch in children) SizedBox(width: w, child: ch)],
+        children: [
+          for (final (i, ch) in children.indexed)
+            SizedBox(width: orphan && i == children.length - 1 ? c.maxWidth.floorToDouble() : w, child: ch),
+        ],
       );
     },
   );
+}
+
+/// Padding halaman formulir penuh: di tablet isi formulir tidak melebar selebar layar
+/// (kolom isian maks. [maxWidth], di tengah), di HP tetap 16.
+EdgeInsets formPagePadding(BuildContext context, {double maxWidth = 720, double vertical = 16}) {
+  final w = MediaQuery.sizeOf(context).width;
+  final side = w > maxWidth + 32 ? (w - maxWidth) / 2 : 16.0;
+  return EdgeInsets.fromLTRB(side, vertical, side, vertical);
 }

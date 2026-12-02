@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:rms_yow/features/attendance/clock_page.dart';
@@ -56,6 +57,7 @@ import 'features/client/client_models.dart';
 import 'features/client/client_pages.dart';
 import 'features/client/client_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Koleksi yang di-mirror ke lokal. Tambah di sini tiap modul baru.
 
@@ -75,6 +77,7 @@ class RmsApp extends ConsumerWidget {
     final forced = ref.watch(mandatoryUpdateProvider).value;
     // tema warna milik klien (dipilih owner); berlaku di semua outlet & perangkat
     applyClientTheme(client.value?.info.theme);
+    final lang = ref.watch(langProvider); // ganti bahasa di Akun -> seluruh aplikasi dibangun ulang
     return MaterialApp(
       title: 'RMS',
       navigatorKey: rootNavigatorKey,
@@ -93,6 +96,10 @@ class RmsApp extends ConsumerWidget {
         );
       },
       debugShowCheckedModeBanner: false,
+      // teks bawaan Material (pemilih tanggal/jam, tombol Batal/OK, dll.) dalam bahasa Indonesia
+      locale: lang.locale,
+      supportedLocales: [for (final l in AppLang.values) l.locale],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
       // urutan: update wajib -> aktivasi perangkat klien -> langganan -> login RMS
@@ -254,8 +261,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
     );
     final user = ref.watch(appUserProvider).value;
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Akun belum punya role. Hubungi owner.')),
+      return Scaffold(
+        body: Center(child: Text(tr('Akun belum punya role. Hubungi owner.'))),
       );
     }
     // akun tablet absen bersama: layar penuh. Owner memakainya sebagai menu (lihat di bawah).
@@ -431,7 +438,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       items: [
         for (final d in dests)
           ShellItem(
-            label: d.label,
+            label: tr(d.label), // label asli tetap jadi kunci (badge, halaman)
             icon: d.icon,
             group: d.group,
             rank: d.rank,

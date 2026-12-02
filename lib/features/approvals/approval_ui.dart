@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/ui/ui_kit.dart';
 import 'approval_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 extension ApprovalUi on ApprovalRequest {
   Tone get tone => switch (status) {
@@ -12,7 +13,7 @@ extension ApprovalUi on ApprovalRequest {
   };
 
   String get shortStatus => switch (status) {
-    'pending_l1' => 'Menunggu tingkat 1',
+    'pending_l1' => tr('Menunggu tingkat 1'),
     'pending_owner' => statusLabel,
     _ => statusLabel,
   };

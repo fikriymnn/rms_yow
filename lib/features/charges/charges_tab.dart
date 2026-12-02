@@ -14,6 +14,7 @@ import '../orders/order_models.dart';
 import 'charge_models.dart';
 import 'charge_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Master pajak & biaya layanan. Owner menyimpan langsung; manager mengajukan
 /// perubahan yang baru berlaku setelah disetujui owner.
@@ -44,7 +45,7 @@ class ChargesTab extends ConsumerWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(c == null ? 'Biaya baru' : 'Ubah biaya'),
+          title: Text(c == null ? tr('Biaya baru') : tr('Ubah biaya')),
           content: SizedBox(
             width: 400,
             child: SingleChildScrollView(
@@ -55,21 +56,21 @@ class ChargesTab extends ConsumerWidget {
                   TextField(
                     controller: name,
                     autofocus: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama (mis. PB1, Service)',
+                    decoration: InputDecoration(
+                      labelText: tr('Nama (mis. PB1, Service)'),
                     ),
                   ),
                   const SizedBox(height: 12),
                   SegmentedButton<ChargeKind>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: ChargeKind.tax,
-                        label: Text('Pajak'),
+                        label: Text(tr('Pajak')),
                       ),
                       ButtonSegment(
                         value: ChargeKind.service,
-                        label: Text('Service'),
+                        label: Text(tr('Service')),
                       ),
                     ],
                     selected: {kind},
@@ -81,26 +82,26 @@ class ChargesTab extends ConsumerWidget {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Persentase',
+                    decoration: InputDecoration(
+                      labelText: tr('Persentase'),
                       suffixText: '%',
                     ),
                   ),
                   if (kind == ChargeKind.tax)
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Dihitung atas subtotal + service'),
-                      subtitle: const Text(
-                        'Bila mati, pajak hanya dihitung atas subtotal',
+                      title: Text(tr('Dihitung atas subtotal + service')),
+                      subtitle: Text(
+                        tr('Bila mati, pajak hanya dihitung atas subtotal'),
                       ),
                       value: onService,
                       onChanged: (v) => setS(() => onService = v),
                     ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Aktif'),
-                    subtitle: const Text(
-                      'Biaya nonaktif tidak dipakai di order',
+                    title: Text(tr('Aktif')),
+                    subtitle: Text(
+                      tr('Biaya nonaktif tidak dipakai di order'),
                     ),
                     value: active,
                     onChanged: (v) => setS(() => active = v),
@@ -112,11 +113,11 @@ class ChargesTab extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(direct ? 'Simpan' : 'Ajukan'),
+              child: Text(direct ? tr('Simpan') : tr('Ajukan')),
             ),
           ],
         ),
@@ -127,17 +128,17 @@ class ChargesTab extends ConsumerWidget {
     final n = name.text.trim();
     final p = double.tryParse(pct.text.trim().replaceAll(',', '.'));
     if (n.isEmpty) {
-      _toast(context, 'Nama wajib diisi');
+      _toast(context, tr('Nama wajib diisi'));
       return;
     }
     if (p == null || p < 0 || p > 100) {
-      _toast(context, 'Persentase harus 0 sampai 100');
+      _toast(context, tr('Persentase harus 0 sampai 100'));
       return;
     }
     if (all.any(
       (x) => x.id != c?.id && x.name.trim().toLowerCase() == n.toLowerCase(),
     )) {
-      _toast(context, 'Biaya dengan nama itu sudah ada');
+      _toast(context, tr('Biaya dengan nama itu sudah ada'));
       return;
     }
     final useOnService = kind == ChargeKind.tax && onService;
@@ -155,7 +156,7 @@ class ChargesTab extends ConsumerWidget {
                 active: active,
               ),
             );
-        _toast(context, 'Disimpan');
+        _toast(context, tr('Disimpan'));
       } else {
         await submitCharge(
           ref,
@@ -167,7 +168,7 @@ class ChargesTab extends ConsumerWidget {
           onService: useOnService,
           active: active,
         );
-        _toast(context, 'Pengajuan dikirim. Menunggu persetujuan owner.');
+        _toast(context, tr('Pengajuan dikirim. Menunggu persetujuan owner.'));
       }
     } catch (e) {
       _toast(context, errorText(e));
@@ -183,22 +184,20 @@ class ChargesTab extends ConsumerWidget {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Hapus ${c.name}?'),
+        title: Text(tr('Hapus {0}?', [c.name])),
         content: Text(
           direct
-              ? 'Order yang sudah dibayar tidak berubah. Order baru tidak lagi '
-                    'memakai biaya ini.'
-              : 'Penghapusan dikirim sebagai pengajuan dan baru berlaku setelah '
-                    'disetujui owner.',
+              ? tr('Order yang sudah dibayar tidak berubah. Order baru tidak lagi memakai biaya ini.')
+              : tr('Penghapusan dikirim sebagai pengajuan dan baru berlaku setelah disetujui owner.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(direct ? 'Hapus' : 'Ajukan hapus'),
+            child: Text(direct ? tr('Hapus') : tr('Ajukan hapus')),
           ),
         ],
       ),
@@ -207,10 +206,10 @@ class ChargesTab extends ConsumerWidget {
     try {
       if (direct) {
         await ref.read(chargeRepositoryProvider).remove(c.id);
-        _toast(context, 'Dihapus');
+        _toast(context, tr('Dihapus'));
       } else {
         await submitCharge(ref, action: 'delete', chargeId: c.id);
-        _toast(context, 'Pengajuan hapus dikirim. Menunggu persetujuan owner.');
+        _toast(context, tr('Pengajuan hapus dikirim. Menunggu persetujuan owner.'));
       }
     } catch (e) {
       _toast(context, errorText(e));
@@ -264,11 +263,11 @@ class ChargesTab extends ConsumerWidget {
                               : Tone.warning,
                         ),
                         StatusPill(
-                          c.active ? 'Aktif' : 'Nonaktif',
+                          c.active ? tr('Aktif') : tr('Nonaktif'),
                           tone: c.active ? Tone.success : Tone.neutral,
                         ),
                         if (c.onService)
-                          const StatusPill('Atas subtotal + service'),
+                          StatusPill(tr('Atas subtotal + service')),
                       ],
                     ),
                   ],
@@ -284,7 +283,7 @@ class ChargesTab extends ConsumerWidget {
               ),
               if (canEdit)
                 IconButton(
-                  tooltip: 'Hapus',
+                  tooltip: tr('Hapus'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _delete(context, ref, c, direct: direct),
                 ),
@@ -335,7 +334,7 @@ class ChargesTab extends ConsumerWidget {
       ),
     );
     return SectionCard(
-      title: 'Contoh pesanan Rp100.000',
+      title: tr('Contoh pesanan Rp100.000'),
       child: Column(
         children: [
           row('Subtotal', sample.subtotal),
@@ -362,7 +361,7 @@ class ChargesTab extends ConsumerWidget {
               onPressed: () =>
                   _edit(context, ref, null, direct: direct, all: charges),
               icon: const Icon(Icons.add),
-              label: const Text('Tambah biaya'),
+              label: Text(tr('Tambah biaya')),
             )
           : null,
       body: ListView(
@@ -387,8 +386,7 @@ class ChargesTab extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Perubahan pajak dan biaya layanan dikirim sebagai pengajuan '
-                      'dan baru berlaku setelah disetujui owner.',
+                      tr('Perubahan pajak dan biaya layanan dikirim sebagai pengajuan dan baru berlaku setelah disetujui owner.'),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
                         color: AppColors.ink,
@@ -400,10 +398,10 @@ class ChargesTab extends ConsumerWidget {
             ),
           const PendingRequestsCard(type: 'charge'),
           if (charges.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.percent,
-              title: 'Belum ada pajak atau biaya layanan',
-              message: 'Order baru tidak dikenai pajak atau service',
+              title: tr('Belum ada pajak atau biaya layanan'),
+              message: tr('Order baru tidak dikenai pajak atau service'),
             )
           else ...[
             for (final c in charges)

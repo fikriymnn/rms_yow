@@ -14,11 +14,12 @@ import '../auth/auth_providers.dart';
 import 'accounting_api.dart';
 import 'accounting_forms.dart';
 import 'accounting_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 // Tahap 4: Aset tetap, Anggaran vs realisasi, Departemen, Catatan aktivitas.
 
 int _money(String s) => int.tryParse(s.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-String _plain(int v) => v == 0 ? '' : '$v';
+String _plain(int v) => v == 0 ? '' : rupiahInput(v);
 final _digits = [FilteringTextInputFormatter.digitsOnly];
 TextStyle get _muted => GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted);
 
@@ -81,27 +82,26 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text('Lepas ${a.name}'),
-          content: SingleChildScrollView(
+          title: Text(tr('Lepas {0}', [a.name])),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             child: SizedBox(
               width: 400,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Nilai buku ${rupiah.format(a.bookValue)}. Isi 0 bila dibuang / rusak. Selisih harga jual dan nilai '
-                      'buku dicatat sebagai laba / rugi pelepasan aset.', style: _muted),
+                  Text(tr('Nilai buku {0}. Isi 0 bila dibuang / rusak. Selisih harga jual dan nilai buku dicatat sebagai laba / rugi pelepasan aset.', [rupiah.format(a.bookValue)]), style: _muted),
                   const SizedBox(height: 12),
                   TextField(
                     controller: amount,
                     keyboardType: TextInputType.number,
-                    inputFormatters: _digits,
+                    inputFormatters: const [ThousandsInputFormatter()],
                     onChanged: (_) => setS(() {}),
-                    decoration: const InputDecoration(labelText: 'Harga jual', prefixText: 'Rp '),
+                    decoration: InputDecoration(labelText: tr('Harga jual'), prefixText: tr('Rp ')),
                   ),
                   if (_money(amount.text) > 0) ...[
                     const SizedBox(height: 12),
-                    AccountPicker(accounts: cash, value: account, label: 'Uang masuk ke', onChanged: (v) => setS(() => account = v)),
+                    AccountPicker(accounts: cash, value: account, label: tr('Uang masuk ke'), onChanged: (v) => setS(() => account = v)),
                   ],
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -115,17 +115,17 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
                       if (d != null) setS(() => day = d);
                     },
                     icon: const Icon(Icons.event_outlined, size: 18),
-                    label: Text('Tanggal ${accDate(accIso(day))}'),
+                    label: Text(tr('Tanggal {0}', [accDate(accIso(day))])),
                   ),
                   const SizedBox(height: 12),
-                  TextField(controller: note, maxLength: 255, decoration: const InputDecoration(labelText: 'Catatan', counterText: '')),
+                  TextField(controller: note, maxLength: 255, decoration: InputDecoration(labelText: tr('Catatan'), counterText: '')),
                 ],
               ),
             ),
-          ),
+          )),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Lepas aset')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Lepas aset'))),
           ],
         ),
       ),
@@ -135,7 +135,7 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
     if (ok != true) return;
     try {
       await ref.read(accountingApiProvider).disposeAsset(a.id, date: accIso(day), amount: amt, accountId: amt > 0 ? account : null, note: n);
-      if (mounted) _toast(context, 'Aset dilepas');
+      if (mounted) _toast(context, tr('Aset dilepas'));
       _reload();
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
@@ -147,11 +147,11 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
     final v = await showChoiceSheet<String>(
       context: context,
       title: a.name,
-      subtitle: 'Nilai buku ${rupiah.format(a.bookValue)}',
+      subtitle: tr('Nilai buku {0}', [rupiah.format(a.bookValue)]),
       choices: [
-        if (!a.disposed) const SheetChoice(value: 'edit', icon: Icons.edit_outlined, label: 'Ubah'),
-        if (!a.disposed) const SheetChoice(value: 'dispose', icon: Icons.sell_outlined, label: 'Jual / buang (lepas aset)'),
-        const SheetChoice(value: 'delete', icon: Icons.delete_outline_rounded, label: 'Hapus (salah input)', destructive: true),
+        if (!a.disposed) SheetChoice(value: 'edit', icon: Icons.edit_outlined, label: tr('Ubah')),
+        if (!a.disposed) SheetChoice(value: 'dispose', icon: Icons.sell_outlined, label: tr('Jual / buang (lepas aset)')),
+        SheetChoice(value: 'delete', icon: Icons.delete_outline_rounded, label: tr('Hapus (salah input)'), destructive: true),
       ],
     );
     if (!mounted || v == null) return;
@@ -171,12 +171,12 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: manage
-          ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: const Text('Tambah aset'))
+          ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('Tambah aset')))
           : null,
       body: FutureBuilder<List<AccAsset>>(
         future: _future,
         builder: (context, snap) {
-          if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+          if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
           if (snap.connectionState != ConnectionState.done) return const Center(child: AppLoader());
           final list = snap.data!;
           final active = [for (final a in list) if (!a.disposed) a];
@@ -189,19 +189,18 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Nilai buku aset tetap', style: _muted),
+                      Text(tr('Nilai buku aset tetap'), style: _muted),
                       Text(rupiah.format(active.fold<int>(0, (s, a) => s + a.bookValue)),
                           style: GoogleFonts.plusJakartaSans(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
-                      Text('Penyusutan per bulan ${rupiah.format(active.fold<int>(0, (s, a) => s + (a.monthsLeft > 0 ? a.monthly : 0)))} • '
-                          'dijurnal otomatis tiap akhir bulan (garis lurus)', style: _muted),
+                      Text(tr('Penyusutan per bulan {0} • dijurnal otomatis tiap akhir bulan (garis lurus)', [rupiah.format(active.fold<int>(0, (s, a) => s + (a.monthsLeft > 0 ? a.monthly : 0)))]), style: _muted),
                     ],
                   ),
                 ),
                 if (list.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.chair_outlined,
-                    title: 'Belum ada aset tetap',
-                    message: 'Peralatan dapur, mesin kopi, furnitur, renovasi, kendaraan, dll.',
+                    title: tr('Belum ada aset tetap'),
+                    message: tr('Peralatan dapur, mesin kopi, furnitur, renovasi, kendaraan, dll.'),
                   ),
                 for (final a in list)
                   _box(
@@ -217,11 +216,11 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
                                 Text(
                                   [
                                     if (a.category.isNotEmpty) a.category,
-                                    'perolehan ${accDate(a.acquiredDate)} ${rupiah.format(a.cost)}',
+                                    tr('perolehan {0} {1}', [accDate(a.acquiredDate), rupiah.format(a.cost)]),
                                     if (a.disposed)
-                                      'dilepas ${accDate(a.disposedDate ?? '')}'
+                                      tr('dilepas {0}', [accDate(a.disposedDate ?? '')])
                                     else
-                                      '${rupiah.format(a.monthly)}/bln • sisa ${a.monthsLeft} bln',
+                                      tr('{0}/bln • sisa {1} bln', [rupiah.format(a.monthly), a.monthsLeft]),
                                   ].join(' • '),
                                   style: _muted,
                                 ),
@@ -229,7 +228,7 @@ class _AccAssetsTabState extends ConsumerState<AccAssetsTab> {
                             ),
                           ),
                           if (a.disposed)
-                            const StatusPill('Dilepas')
+                            StatusPill(tr('Dilepas'))
                           else
                             Text(rupiah.format(a.bookValue), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800)),
                         ],
@@ -298,7 +297,7 @@ class _AssetFormPageState extends ConsumerState<AssetFormPage> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty || _money(_cost.text) <= 0 || _money(_life.text) <= 0) {
-      _toast(context, 'Isi nama, harga perolehan, dan umur');
+      _toast(context, tr('Isi nama, harga perolehan, dan umur'));
       return;
     }
     setState(() => _saving = true);
@@ -330,21 +329,21 @@ class _AssetFormPageState extends ConsumerState<AssetFormPage> {
     final monthly = life > 0 ? ((cost - _money(_salvage.text)) / life).ceil() : 0;
     Widget gap() => const SizedBox(height: 12);
     return Scaffold(
-      appBar: RmsAppBar(title: Text(a == null ? 'Aset baru' : 'Ubah aset')),
+      appBar: RmsAppBar(title: Text(a == null ? tr('Aset baru') : tr('Ubah aset'))),
       bottomNavigationBar: BottomActionBar(
-        top: Text('Penyusutan ${rupiah.format(monthly < 0 ? 0 : monthly)} per bulan, mulai bulan setelah perolehan', style: _muted),
+        top: Text(tr('Penyusutan {0} per bulan, mulai bulan setelah perolehan', [rupiah.format(monthly < 0 ? 0 : monthly)]), style: _muted),
         children: [
           FilledButton.icon(
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Menyimpan…' : 'Simpan aset'),
+            label: Text(_saving ? tr('Menyimpan…') : tr('Simpan aset')),
           ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: formPagePadding(context),
         children: [
-          TextField(controller: _name, maxLength: 100, decoration: const InputDecoration(labelText: 'Nama aset', counterText: '')),
+          TextField(controller: _name, maxLength: 100, decoration: InputDecoration(labelText: tr('Nama aset'), counterText: '')),
           gap(),
           Wrap(
             spacing: 6,
@@ -368,15 +367,15 @@ class _AssetFormPageState extends ConsumerState<AssetFormPage> {
               if (d != null) setState(() => _date = d);
             },
             icon: const Icon(Icons.event_outlined, size: 18),
-            label: Text('Tanggal perolehan ${accDate(accIso(_date))}'),
+            label: Text(tr('Tanggal perolehan {0}', [accDate(accIso(_date))])),
           ),
           gap(),
           TextField(
             controller: _cost,
             keyboardType: TextInputType.number,
-            inputFormatters: _digits,
+            inputFormatters: const [ThousandsInputFormatter()],
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Harga perolehan', prefixText: 'Rp '),
+            decoration: InputDecoration(labelText: tr('Harga perolehan'), prefixText: tr('Rp ')),
           ),
           gap(),
           Row(
@@ -387,7 +386,7 @@ class _AssetFormPageState extends ConsumerState<AssetFormPage> {
                   keyboardType: TextInputType.number,
                   inputFormatters: _digits,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(labelText: 'Umur', suffixText: 'bulan'),
+                  decoration: InputDecoration(labelText: tr('Umur'), suffixText: tr('bulan')),
                 ),
               ),
               const SizedBox(width: 12),
@@ -395,34 +394,34 @@ class _AssetFormPageState extends ConsumerState<AssetFormPage> {
                 child: TextField(
                   controller: _salvage,
                   keyboardType: TextInputType.number,
-                  inputFormatters: _digits,
+                  inputFormatters: const [ThousandsInputFormatter()],
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(labelText: 'Nilai sisa', prefixText: 'Rp '),
+                  decoration: InputDecoration(labelText: tr('Nilai sisa'), prefixText: tr('Rp ')),
                 ),
               ),
             ],
           ),
           gap(),
           if (_old) ...[
-            InfoBanner('Dibeli sebelum mulai pembukuan (${accDate(widget.startDate)}): dicatat sebagai saldo awal aset.'),
+            InfoBanner(tr('Dibeli sebelum mulai pembukuan ({0}): dicatat sebagai saldo awal aset.', [accDate(widget.startDate)])),
             gap(),
             TextField(
               controller: _accum,
               keyboardType: TextInputType.number,
-              inputFormatters: _digits,
-              decoration: const InputDecoration(
-                labelText: 'Akumulasi penyusutan s.d. mulai pembukuan',
-                prefixText: 'Rp ',
-                helperText: 'Kosongkan bila belum pernah disusutkan',
+              inputFormatters: const [ThousandsInputFormatter()],
+              decoration: InputDecoration(
+                labelText: tr('Akumulasi penyusutan s.d. mulai pembukuan'),
+                prefixText: tr('Rp '),
+                helperText: tr('Kosongkan bila belum pernah disusutkan'),
               ),
             ),
           ] else
             DropdownButtonFormField<String?>(
               isExpanded: true,
               initialValue: _payAccounts.any((x) => x.id == _paid) ? _paid : null,
-              decoration: const InputDecoration(labelText: 'Dibayar dari'),
+              decoration: InputDecoration(labelText: tr('Dibayar dari')),
               items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Belum dibayar (utang supplier)')),
+                DropdownMenuItem<String?>(value: null, child: Text(tr('Belum dibayar (utang supplier)'))),
                 for (final x in _payAccounts) DropdownMenuItem<String?>(value: x.id, child: Text(x.label, overflow: TextOverflow.ellipsis)),
               ],
               onChanged: (v) => setState(() => _paid = v),
@@ -432,9 +431,9 @@ class _AssetFormPageState extends ConsumerState<AssetFormPage> {
             DropdownButtonFormField<String?>(
               isExpanded: true,
               initialValue: _outlet,
-              decoration: const InputDecoration(labelText: 'Outlet'),
+              decoration: InputDecoration(labelText: tr('Outlet')),
               items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Pusat')),
+                DropdownMenuItem<String?>(value: null, child: Text(tr('Pusat'))),
                 for (final o in widget.outlets) DropdownMenuItem<String?>(value: o.id, child: Text(o.name)),
               ],
               onChanged: (v) => setState(() => _outlet = v),
@@ -445,16 +444,16 @@ class _AssetFormPageState extends ConsumerState<AssetFormPage> {
             DropdownButtonFormField<String?>(
               isExpanded: true,
               initialValue: _depts.any((d) => d.id == _dept) ? _dept : null,
-              decoration: const InputDecoration(labelText: 'Departemen'),
+              decoration: InputDecoration(labelText: tr('Departemen')),
               items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Tanpa departemen')),
+                DropdownMenuItem<String?>(value: null, child: Text(tr('Tanpa departemen'))),
                 for (final d in _depts) DropdownMenuItem<String?>(value: d.id, child: Text(d.name)),
               ],
               onChanged: (v) => setState(() => _dept = v),
             ),
           ],
           gap(),
-          TextField(controller: _note, maxLength: 255, decoration: const InputDecoration(labelText: 'Catatan', counterText: '')),
+          TextField(controller: _note, maxLength: 255, decoration: InputDecoration(labelText: tr('Catatan'), counterText: '')),
           const SizedBox(height: 80),
         ],
       ),
@@ -505,8 +504,8 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(row == null ? 'Tambah anggaran $_year' : 'Anggaran ${row.name} $_year'),
-          content: SingleChildScrollView(
+          title: Text(row == null ? tr('Tambah anggaran {0}', [_year]) : tr('Anggaran {0} {1}', [row.name, _year])),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             child: SizedBox(
               width: 420,
               child: Column(
@@ -514,7 +513,7 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (row == null) ...[
-                    AccountPicker(accounts: accs, value: accountId, label: 'Akun pendapatan / beban', onChanged: (v) => setS(() => accountId = v)),
+                    AccountPicker(accounts: accs, value: accountId, label: tr('Akun pendapatan / beban'), onChanged: (v) => setS(() => accountId = v)),
                     const SizedBox(height: 12),
                   ],
                   Row(
@@ -523,8 +522,8 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
                         child: TextField(
                           controller: same,
                           keyboardType: TextInputType.number,
-                          inputFormatters: _digits,
-                          decoration: const InputDecoration(labelText: 'Sama tiap bulan', prefixText: 'Rp ', isDense: true),
+                          inputFormatters: const [ThousandsInputFormatter()],
+                          decoration: InputDecoration(labelText: tr('Sama tiap bulan'), prefixText: tr('Rp '), isDense: true),
                         ),
                       ),
                       TextButton(
@@ -533,7 +532,7 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
                             c.text = same.text;
                           }
                         }),
-                        child: const Text('Isi semua'),
+                        child: Text(tr('Isi semua')),
                       ),
                     ],
                   ),
@@ -544,10 +543,10 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
                       child: TextField(
                         controller: ctl[i],
                         keyboardType: TextInputType.number,
-                        inputFormatters: _digits,
+                        inputFormatters: const [ThousandsInputFormatter()],
                         decoration: InputDecoration(
-                          labelText: DateFormat('MMMM', 'id_ID').format(DateTime(_year, i + 1)),
-                          prefixText: 'Rp ',
+                          labelText: DateFormat('MMMM').format(DateTime(_year, i + 1)),
+                          prefixText: tr('Rp '),
                           isDense: true,
                         ),
                       ),
@@ -555,10 +554,10 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
                 ],
               ),
             ),
-          ),
+          )),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Simpan'))),
           ],
         ),
       ),
@@ -580,22 +579,22 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: manage
-          ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: const Text('Tambah anggaran'))
+          ? FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('Tambah anggaran')))
           : null,
       body: FutureBuilder<BudgetReport>(
         future: _future,
         builder: (context, snap) {
-          if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+          if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
           if (snap.connectionState != ConnectionState.done) return const Center(child: AppLoader());
           final rows = [for (final r in snap.data!.rows) if (r.budget.any((v) => v != 0)) r];
           final m = _m - 1;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
             children: [
-              Text('Bulan ${accMonthTitle(widget.month)} dan total s.d. bulan ini (tahun $_year). Hijau = sesuai rencana.', style: _muted),
+              Text(tr('Bulan {0} dan total s.d. bulan ini (tahun {1}). Hijau = sesuai rencana.', [accMonthTitle(widget.month), _year]), style: _muted),
               const SizedBox(height: 8),
               if (rows.isEmpty)
-                const EmptyState(icon: Icons.savings_outlined, title: 'Belum ada anggaran', message: 'Tambahkan anggaran pendapatan / beban per bulan.'),
+                EmptyState(icon: Icons.savings_outlined, title: tr('Belum ada anggaran'), message: tr('Tambahkan anggaran pendapatan / beban per bulan.')),
               for (final r in rows) ...[
                 Builder(builder: (_) {
                   final isIncome = r.type == 'revenue' || r.type == 'other_income';
@@ -624,9 +623,9 @@ class _AccBudgetTabState extends ConsumerState<AccBudgetTab> {
                         children: [
                           Text('${r.code}  ${r.name}', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
                           const SizedBox(height: 6),
-                          line('Bulan ini', b, act),
+                          line(tr('Bulan ini'), b, act),
                           const SizedBox(height: 2),
-                          line('S.d. bulan ini', yb, ya),
+                          line(tr('S.d. bulan ini'), yb, ya),
                           const SizedBox(height: 6),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(6),
@@ -673,18 +672,18 @@ class _DepartmentsPageState extends ConsumerState<DepartmentsPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(d == null ? 'Departemen baru' : 'Ubah departemen'),
+          title: Text(d == null ? tr('Departemen baru') : tr('Ubah departemen')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: c, autofocus: true, maxLength: 60, decoration: const InputDecoration(labelText: 'Nama', hintText: 'mis. Dapur, Bar, Pelayanan', counterText: '')),
+              TextField(controller: c, autofocus: true, maxLength: 60, decoration: InputDecoration(labelText: tr('Nama'), hintText: tr('mis. Dapur, Bar, Pelayanan'), counterText: '')),
               if (d != null)
-                SwitchListTile(contentPadding: EdgeInsets.zero, value: active, title: const Text('Aktif'), onChanged: (v) => setS(() => active = v)),
+                SwitchListTile(contentPadding: EdgeInsets.zero, value: active, title: Text(tr('Aktif')), onChanged: (v) => setS(() => active = v)),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Simpan'))),
           ],
         ),
       ),
@@ -702,26 +701,25 @@ class _DepartmentsPageState extends ConsumerState<DepartmentsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: RmsAppBar(title: const Text('Departemen')),
-    floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: const Text('Tambah departemen')),
+    appBar: RmsAppBar(title: Text(tr('Departemen'))),
+    floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add_rounded), label: Text(tr('Tambah departemen'))),
     body: FutureBuilder<List<AccDepartment>>(
       future: _future,
       builder: (context, snap) {
-        if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+        if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
         if (!snap.hasData) return const Center(child: AppLoader());
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
           children: [
-            const InfoBanner(
-              'Departemen / pusat biaya dipakai untuk laporan laba rugi per departemen. Pilih departemen di baris jurnal '
-              'manual dan di aset tetap.',
+            InfoBanner(
+              tr('Departemen / pusat biaya dipakai untuk laporan laba rugi per departemen. Pilih departemen di baris jurnal manual dan di aset tetap.'),
             ),
             const SizedBox(height: 8),
-            if (snap.data!.isEmpty) const EmptyState(icon: Icons.workspaces_outline, title: 'Belum ada departemen'),
+            if (snap.data!.isEmpty) EmptyState(icon: Icons.workspaces_outline, title: tr('Belum ada departemen')),
             for (final d in snap.data!)
               ListTile(
                 title: Text(d.name),
-                subtitle: d.active ? null : const Text('Nonaktif'),
+                subtitle: d.active ? null : Text(tr('Nonaktif')),
                 trailing: const Icon(Icons.edit_outlined, size: 18),
                 onTap: () => _edit(d),
               ),
@@ -738,15 +736,15 @@ class AuditPage extends ConsumerWidget {
   const AuditPage({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: RmsAppBar(title: const Text('Catatan aktivitas')),
+    appBar: RmsAppBar(title: Text(tr('Catatan aktivitas'))),
     body: FutureBuilder<List<AccAuditItem>>(
       future: ref.read(accountingApiProvider).audit(),
       builder: (context, snap) {
-        if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+        if (snap.hasError) return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
         if (!snap.hasData) return const Center(child: AppLoader());
         final list = snap.data!;
-        if (list.isEmpty) return const EmptyState(icon: Icons.history, title: 'Belum ada aktivitas');
-        final fmt = DateFormat('d MMM yyyy HH:mm', 'id_ID');
+        if (list.isEmpty) return EmptyState(icon: Icons.history, title: tr('Belum ada aktivitas'));
+        final fmt = DateFormat('d MMM yyyy HH:mm');
         return ListView.separated(
           padding: const EdgeInsets.all(16),
           itemCount: list.length,

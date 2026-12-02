@@ -14,6 +14,7 @@ import 'managed_user.dart';
 import 'account_dialog.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class _Data {
   _Data(this.users, this.outlets);
@@ -104,7 +105,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
         .where((o) => o.assignable && (u != null || o.key == 'kiosk'))
         .toList();
     if (roles.isEmpty) {
-      _toast('Anda tidak punya role yang boleh diberikan.');
+      _toast(tr('Anda tidak punya role yang boleh diberikan.'));
       return Future.value(null);
     }
     final isOwner = me.isOwner;
@@ -128,7 +129,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                       password.text.length >= 8)) &&
               (u != null || !isOwner || outletId != null);
           return AlertDialog(
-            title: Text(u == null ? 'Akun perangkat Absen bersama' : 'Ubah role ${u.name}'),
+            title: Text(u == null ? tr('Akun perangkat Absen bersama') : tr('Ubah role {0}', [u.name])),
             content: SizedBox(
               width: 420,
               child: SingleChildScrollView(
@@ -138,7 +139,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                   children: [
                     if (u != null) ...[
                       Text(
-                        'Nama, jabatan, outlet, dan PIN diubah di Data Master → Karyawan.',
+                        tr('Nama, jabatan, outlet, dan PIN diubah di Data Master → Karyawan.'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           height: 1.4,
@@ -149,8 +150,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                     ],
                     if (u == null) ...[
                       Text(
-                        'Akun untuk HP/tablet yang dipakai bersama untuk absen. '
-                        'Akun untuk karyawan dibuat dari data karyawan.',
+                        tr('Akun untuk HP/tablet yang dipakai bersama untuk absen. Akun untuk karyawan dibuat dari data karyawan.'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           height: 1.4,
@@ -160,8 +160,8 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                       const SizedBox(height: 12),
                       TextField(
                         controller: name,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama perangkat (mis. Tablet kasir)',
+                        decoration: InputDecoration(
+                          labelText: tr('Nama perangkat (mis. Tablet kasir)'),
                         ),
                         onChanged: (_) => setS(() {}),
                       ),
@@ -170,8 +170,8 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                         controller: username,
                         autofocus: true,
                         autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'Username (huruf, angka, . _ -)',
+                        decoration: InputDecoration(
+                          labelText: tr('Username (huruf, angka, . _ -)'),
                         ),
                         onChanged: (_) => setS(() {}),
                       ),
@@ -179,8 +179,8 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                       TextField(
                         controller: password,
                         obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Password awal (min. 8)',
+                        decoration: InputDecoration(
+                          labelText: tr('Password awal (min. 8)'),
                         ),
                         onChanged: (_) => setS(() {}),
                       ),
@@ -189,7 +189,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                     DropdownButtonFormField<String>(
                       isExpanded: true, // pilihan bernama panjang tidak overflow
                       initialValue: role,
-                      decoration: const InputDecoration(labelText: 'Role'),
+                      decoration: InputDecoration(labelText: tr('Role')),
                       items: [
                         for (final r in roles)
                           DropdownMenuItem(value: r.key, child: Text(r.name)),
@@ -201,8 +201,8 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                       DropdownButtonFormField<String>(
                         initialValue: outletId,
                         isExpanded: true,
-                        hint: const Text('Pilih outlet'),
-                        decoration: const InputDecoration(labelText: 'Outlet'),
+                        hint: Text(tr('Pilih outlet')),
+                        decoration: InputDecoration(labelText: tr('Outlet')),
                         items: [
                           for (final o in outlets)
                             DropdownMenuItem(value: o.id, child: Text(o.name)),
@@ -217,7 +217,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Batal'),
+                child: Text(tr('Batal')),
               ),
               FilledButton(
                 onPressed: valid
@@ -229,7 +229,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                         'outlet_id': outletId,
                       })
                     : null,
-                child: const Text('Simpan'),
+                child: Text(tr('Simpan')),
               ),
             ],
           );
@@ -255,14 +255,14 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.badge_outlined),
-                  title: const Text('Akun untuk karyawan'),
-                  subtitle: const Text('Pilih dari data karyawan'),
+                  title: Text(tr('Akun untuk karyawan')),
+                  subtitle: Text(tr('Pilih dari data karyawan')),
                   onTap: () => Navigator.pop(ctx, 'employee'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.tablet_android_outlined),
-                  title: const Text('Akun perangkat Absen bersama'),
-                  subtitle: const Text('HP/tablet bersama untuk absen dengan PIN'),
+                  title: Text(tr('Akun perangkat Absen bersama')),
+                  subtitle: Text(tr('HP/tablet bersama untuk absen dengan PIN')),
                   onTap: () => Navigator.pop(ctx, 'kiosk'),
                 ),
               ],
@@ -275,7 +275,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
     }
     if (kind == 'employee') {
       if (await showCreateAccountDialog(context, ref)) {
-        _toast('Akun login dibuat');
+        _toast(tr('Akun login dibuat'));
         _reload();
       }
       return;
@@ -296,7 +296,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
               if (isOwner) 'outlet_id': r['outlet_id'],
             },
           );
-    }, ok: 'Akun perangkat dibuat');
+    }, ok: tr('Akun perangkat dibuat'));
   }
 
   Future<void> _edit(ManagedUser u, List<OutletInfo> outlets) async {
@@ -310,27 +310,27 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
             '/users/${u.id}',
             data: {'role': r['role']},
           );
-    }, ok: 'Role diubah');
+    }, ok: tr('Role diubah'));
   }
 
   Future<void> _resetPassword(ManagedUser u) async {
     final r = await formDialog(
       context,
-      'Reset password ${u.name}',
-      ['Password baru (min. 8 karakter)'],
+      tr('Reset password {0}', [u.name]),
+      [tr('Password baru (min. 8 karakter)')],
       obscure: {0},
-      okLabel: 'Reset',
+      okLabel: tr('Reset'),
     );
     if (r == null) return;
     if (r[0].length < 8) {
-      _toast('Password minimal 8 karakter');
+      _toast(tr('Password minimal 8 karakter'));
       return;
     }
     await _run(() async {
       await ref
           .read(apiClientProvider)
           .post('/users/${u.id}/reset-password', data: {'new_password': r[0]});
-    }, ok: 'Password direset. ${u.name} harus login ulang.');
+    }, ok: tr('Password direset. {0} harus login ulang.', [u.name]));
   }
 
   Future<void> _actions(ManagedUser u, List<OutletInfo> outlets) async {
@@ -357,12 +357,12 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('Ubah role'),
+                title: Text(tr('Ubah role')),
                 onTap: () => Navigator.pop(ctx, 'edit'),
               ),
               ListTile(
                 leading: const Icon(Icons.lock_reset),
-                title: const Text('Reset password'),
+                title: Text(tr('Reset password')),
                 onTap: () => Navigator.pop(ctx, 'reset'),
               ),
               ListTile(
@@ -370,7 +370,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                   u.active ? Icons.block : Icons.check_circle_outline,
                   color: u.active ? AppColors.danger : AppColors.success,
                 ),
-                title: Text(u.active ? 'Nonaktifkan' : 'Aktifkan'),
+                title: Text(u.active ? tr('Nonaktifkan') : tr('Aktifkan')),
                 onTap: () => Navigator.pop(ctx, 'toggle'),
               ),
             ],
@@ -389,7 +389,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
           await ref
               .read(apiClientProvider)
               .post('/users/${u.id}/${u.active ? 'deactivate' : 'activate'}');
-        }, ok: u.active ? 'Akun dinonaktifkan' : 'Akun diaktifkan');
+        }, ok: u.active ? tr('Akun dinonaktifkan') : tr('Akun diaktifkan'));
     }
   }
 
@@ -465,7 +465,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                           tone: senior ? Tone.info : Tone.neutral,
                         ),
                         if (!u.active)
-                          const StatusPill('Nonaktif', tone: Tone.danger),
+                          StatusPill(tr('Nonaktif'), tone: Tone.danger),
                       ],
                     ),
                   ],
@@ -486,7 +486,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
     if (me == null) return const SizedBox.shrink();
 
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Akun login')),
+      appBar: RmsAppBar(title: Text(tr('Akun login'))),
       body: FutureBuilder<_Data>(
         future: _future,
         builder: (context, snap) {
@@ -502,7 +502,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _reload,
-                    child: const Text('Coba lagi'),
+                    child: Text(tr('Coba lagi')),
                   ),
                 ],
               ),
@@ -511,7 +511,7 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
           final d = snap.data!;
           String outletName(String? id) =>
               d.outlets.where((o) => o.id == id).firstOrNull?.name ??
-              (id == null ? 'Semua outlet' : '-');
+              (id == null ? tr('Semua outlet') : '-');
           final shown = d.users
               .where(
                 (u) =>
@@ -527,24 +527,24 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
             floatingActionButton: FloatingActionButton.extended(
               onPressed: d.outlets.isEmpty ? null : () => _create(d.outlets),
               icon: const Icon(Icons.person_add_alt),
-              label: const Text('Buat akun login'),
+              label: Text(tr('Buat akun login')),
             ),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: [
                 Row(
                   children: [
-                    StatusPill('${d.users.length} akun', tone: Tone.info),
+                    StatusPill(tr('{0} akun', [d.users.length]), tone: Tone.info),
                     const SizedBox(width: 8),
-                    if (inactive > 0) StatusPill('$inactive nonaktif'),
+                    if (inactive > 0) StatusPill(tr('{0} nonaktif', [inactive])),
                   ],
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   onChanged: (v) =>
                       setState(() => _query = v.trim().toLowerCase()),
-                  decoration: const InputDecoration(
-                    hintText: 'Cari nama atau username',
+                  decoration: InputDecoration(
+                    hintText: tr('Cari nama atau username'),
                     isDense: true,
                     prefixIcon: Icon(Icons.search),
                   ),
@@ -554,13 +554,13 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                   DropdownButtonFormField<String?>(
                     initialValue: _filterOutlet,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Filter outlet',
+                    decoration: InputDecoration(
+                      labelText: tr('Filter outlet'),
                     ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('Semua outlet'),
+                        child: Text(tr('Semua outlet')),
                       ),
                       for (final o in d.outlets)
                         DropdownMenuItem<String?>(
@@ -576,9 +576,9 @@ class _UsersAdminPageState extends ConsumerState<UsersAdminPage> {
                 ],
                 const SizedBox(height: 12),
                 if (shown.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     icon: Icons.people_outline,
-                    title: 'Belum ada akun',
+                    title: tr('Belum ada akun'),
                   )
                 else
                   AdaptiveGrid(

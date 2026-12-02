@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -27,6 +28,7 @@ import '../orders/queue_board_page.dart';
 import '../orders/queue_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class PosPage extends ConsumerStatefulWidget {
   const PosPage({
@@ -95,8 +97,8 @@ class _PosPageState extends ConsumerState<PosPage>
     if (widget.order != null)
       PageAction(
         icon: Icons.delete_outline,
-        label: 'Batalkan order',
-        shortLabel: 'Batalkan',
+        label: tr('Batalkan order'),
+        shortLabel: tr('Batalkan'),
         destructive: true,
         onPressed: _cancel,
       ),
@@ -108,19 +110,19 @@ class _PosPageState extends ConsumerState<PosPage>
     final processed = o.items.any((e) => _st(e) != KitchenStatus.newItem);
     if (processed && !_isManager) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sebagian item sudah diproses dapur, butuh manager'),
+        SnackBar(
+          content: Text(tr('Sebagian item sudah diproses dapur, butuh manager')),
         ),
       );
       return;
     }
-    final reason = await askReason(context, 'Batalkan order ${o.number}');
+    final reason = await askReason(context, tr('Batalkan order {0}', [o.number]));
     if (reason == null) return;
     _audits.clear();
     _audits.add((
       action: AuditAction.cancelOrder,
       reason: reason,
-      detail: '${o.items.length} item',
+      detail: tr('{0} item', [o.items.length]),
       amount: o.total,
     ));
     _order = o.copyWith(status: OrderStatus.voided);
@@ -137,20 +139,20 @@ class _PosPageState extends ConsumerState<PosPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) {
-          final n = int.tryParse(c.text) ?? 0;
+          final n = parseRupiah(c.text);
           final amount = (pct ? (sub * n / 100).round() : n)
               .clamp(0, sub)
               .toInt();
           return AlertDialog(
-            title: const Text('Diskon manual'),
-            content: SingleChildScrollView(
+            title: Text(tr('Diskon manual')),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Rp')),
+                    segments: [
+                      ButtonSegment(value: false, label: Text(tr('Rp'))),
                       ButtonSegment(value: true, label: Text('%')),
                     ],
                     selected: {pct},
@@ -161,29 +163,32 @@ class _PosPageState extends ConsumerState<PosPage>
                     controller: c,
                     autofocus: true,
                     keyboardType: TextInputType.number,
+                    inputFormatters: const [ThousandsInputFormatter()],
                     decoration: InputDecoration(
-                      labelText: pct ? 'Persen' : 'Nominal (Rp)',
+                      labelText: pct ? tr('Persen') : tr('Nominal'),
+                      prefixText: pct ? null : tr('Rp '),
+                      suffixText: pct ? '%' : null,
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
                   const SizedBox(height: 8),
-                  Text('Potongan: ${rupiah.format(amount)}'),
+                  Text(tr('Potongan: {0}', [rupiah.format(amount)])),
                 ],
               ),
-            ),
+            )),
             actions: [
               if (_order.discount > 0)
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, 0),
-                  child: const Text('Hapus diskon'),
+                  child: Text(tr('Hapus diskon')),
                 ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Batal'),
+                child: Text(tr('Batal')),
               ),
               FilledButton(
                 onPressed: amount > 0 ? () => Navigator.pop(ctx, amount) : null,
-                child: const Text('Terapkan'),
+                child: Text(tr('Terapkan')),
               ),
             ],
           );
@@ -193,14 +198,14 @@ class _PosPageState extends ConsumerState<PosPage>
     if (v == null || !mounted) return;
     final reason = await askReason(
       context,
-      v == 0 ? 'Alasan hapus diskon' : 'Alasan diskon',
+      v == 0 ? tr('Alasan hapus diskon') : tr('Alasan diskon'),
     );
     if (reason == null) return;
     setState(() => _order = _order.copyWith(discount: v));
     _audits.add((
       action: AuditAction.discount,
       reason: reason,
-      detail: v == 0 ? 'Diskon dihapus' : 'Diskon ${rupiah.format(v)}',
+      detail: v == 0 ? tr('Diskon dihapus') : tr('Diskon {0}', [rupiah.format(v)]),
       amount: v,
     ));
   }
@@ -264,20 +269,20 @@ class _PosPageState extends ConsumerState<PosPage>
     final v = await showAppDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Catatan'),
+        title: Text(tr('Catatan')),
         content: TextField(
           controller: c,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'mis. tidak pedas'),
+          decoration: InputDecoration(hintText: tr('mis. tidak pedas')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text('Simpan'),
+            child: Text(tr('Simpan')),
           ),
         ],
       ),
@@ -289,6 +294,7 @@ class _PosPageState extends ConsumerState<PosPage>
   }
 
   void _add(MenuItem m) {
+    HapticFeedback.selectionClick();
     final items = [..._order.items];
     final i = items.indexWhere(
       (e) =>
@@ -338,13 +344,13 @@ class _PosPageState extends ConsumerState<PosPage>
       // item sudah pernah disimpan/dikirim ke dapur -> wajib alasan + audit
       if (_st(it) != KitchenStatus.newItem && !_isManager) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Item sudah diproses dapur, butuh manager'),
+          SnackBar(
+            content: Text(tr('Item sudah diproses dapur, butuh manager')),
           ),
         );
         return;
       }
-      final reason = await askReason(context, 'Void ${it.name}');
+      final reason = await askReason(context, tr('Void {0}', [it.name]));
       if (reason == null) return;
       _audits.add((
         action: AuditAction.voidItem,
@@ -386,7 +392,7 @@ class _PosPageState extends ConsumerState<PosPage>
   Future<void> _save() async {
     if (_order.items.isEmpty) return;
     if (!_nameOk) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Isi atas nama pelanggan dulu')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Isi atas nama pelanggan dulu'))));
       return;
     }
     _applyName();
@@ -408,7 +414,7 @@ class _PosPageState extends ConsumerState<PosPage>
       tableName: widget.table?.name,
       cashier: ref.read(appUserProvider).value?.name,
     );
-    messenger.showSnackBar(const SnackBar(content: Text('Order disimpan')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('Order disimpan'))));
     nav.pop();
   }
 
@@ -417,7 +423,7 @@ class _PosPageState extends ConsumerState<PosPage>
   Future<void> _pay() async {
     if (_paying || _order.items.isEmpty) return;
     if (!_nameOk) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Isi atas nama pelanggan dulu')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Isi atas nama pelanggan dulu'))));
       return;
     }
     _applyName();
@@ -435,7 +441,7 @@ class _PosPageState extends ConsumerState<PosPage>
 
     final shift = await resolveCurrentShift(ref);
     if (shift == null) {
-      say('Buka shift dulu di tab Kas');
+      say(tr('Buka shift dulu di tab Kas'));
       return;
     }
     final foodcourt = widget.foodcourt;
@@ -498,7 +504,7 @@ class _PosPageState extends ConsumerState<PosPage>
     } catch (e, st) {
       debugPrint('Pembayaran gagal: $e\n$st');
       _paying = false;
-      say('Pembayaran gagal disimpan: $e', sec: 8);
+      say(tr('Pembayaran gagal disimpan: {0}', [e]), sec: 8);
       return;
     }
     widget.onOrderSaved?.call();
@@ -547,7 +553,7 @@ class _PosPageState extends ConsumerState<PosPage>
     final w = MediaQuery.sizeOf(context).width;
     final wide = w >= 720;
     final title =
-        widget.table?.name ?? (widget.foodcourt ? 'Order' : 'Takeaway');
+        widget.table != null ? tr('Meja {0}', [widget.table!.name]) : (widget.foodcourt ? tr('Order') : tr('Takeaway'));
     final qtyAll = _order.items.fold<int>(0, (s, i) => s + i.qty);
 
     final titleWidget = Column(
@@ -591,8 +597,8 @@ class _PosPageState extends ConsumerState<PosPage>
         bottom: TabBar(
           controller: _tab,
           tabs: [
-            const Tab(text: 'Menu'),
-            Tab(text: 'Pesanan ($qtyAll)'),
+            Tab(text: tr('Menu')),
+            Tab(text: tr('Pesanan ({0})', [qtyAll])),
           ],
         ),
       ),
@@ -641,7 +647,7 @@ class _PosPageState extends ConsumerState<PosPage>
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      '$qty item',
+                      tr('{0} item', [qty]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -652,7 +658,7 @@ class _PosPageState extends ConsumerState<PosPage>
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Lihat pesanan',
+                      tr('Lihat pesanan'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
@@ -687,6 +693,26 @@ class _PosPageState extends ConsumerState<PosPage>
     (bg: AppColors.sageSoft, fg: AppColors.sageInk),
     (bg: AppColors.divider, fg: Color(0xFF1D4ED8)),
   ];
+
+  /// Ikon dari kata kunci nama lalu kategori menu (lebih mudah dikenali daripada huruf awal).
+  static IconData? _categoryIcon(String name, String category) => _iconFor(name) ?? _iconFor(category);
+
+  static IconData? _iconFor(String text) {
+    final t = text.toLowerCase();
+    bool has(List<String> k) => k.any(t.contains);
+    if (has(['teh', 'tea', 'matcha', 'jus', 'juice', 'minum', 'drink', 'soda', 'non-kopi', 'non kopi', 'lemon'])) {
+      return Icons.local_drink_rounded;
+    }
+    if (has(['kopi', 'coffee', 'espresso', 'latte', 'cappuc', 'americano'])) return Icons.coffee_rounded;
+    if (has(['mie', 'bakmi', 'noodle', 'ramen', 'pasta', 'kwetiau'])) return Icons.ramen_dining_rounded;
+    if (has(['sop', 'soto', 'sup ', 'kuah', 'bakso'])) return Icons.soup_kitchen_rounded;
+    if (has(['dessert', 'kue', 'cake', 'roti', 'croissant', 'pastry', 'es krim', 'ice cream'])) {
+      return Icons.bakery_dining_rounded;
+    }
+    if (has(['camilan', 'cemilan', 'snack', 'gorengan', 'kentang', 'pisang'])) return Icons.cookie_rounded;
+    if (has(['makan', 'nasi', 'ayam', 'daging', 'ikan', 'food', 'menu utama'])) return Icons.rice_bowl_rounded;
+    return null;
+  }
 
   Widget _menuCard(MenuItem m) {
     final inCart = _order.items
@@ -726,35 +752,69 @@ class _PosPageState extends ConsumerState<PosPage>
                       color: tone.bg,
                       borderRadius: BorderRadius.circular(9),
                     ),
-                    child: Text(
-                      initial,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: tone.fg,
+                    child: switch (_categoryIcon(m.name, m.category)) {
+                      final IconData icon => Icon(icon, size: 17, color: tone.fg),
+                      null => Text(
+                        initial,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: tone.fg,
+                        ),
                       ),
-                    ),
+                    },
                   ),
                   const Spacer(),
-                  if (inCart > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.rose,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '×$inCart',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                  if (inCart > 0) ...[
+                    // kurangi langsung dari kartu, tanpa pindah ke tab Pesanan
+                    Semantics(
+                      button: true,
+                      label: tr('Kurangi {0}', [m.name]),
+                      child: InkResponse(
+                        radius: 22,
+                        onTap: () {
+                          final k = _order.items.lastIndexWhere((e) => e.menuItemId == m.id);
+                          if (k >= 0) _dec(k);
+                        },
+                        child: Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.border),
+                            color: AppColors.surface,
+                          ),
+                          child: Icon(Icons.remove_rounded, size: 16, color: AppColors.ink),
                         ),
                       ),
                     ),
+                    const SizedBox(width: 6),
+                  ],
+                  AnimatedSwitcher(
+                    duration: Motion.fast,
+                    transitionBuilder: (c, a) => ScaleTransition(
+                      scale: Tween(begin: 1.35, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
+                      child: FadeTransition(opacity: a, child: c),
+                    ),
+                    child: inCart > 0
+                        ? Container(
+                            key: ValueKey(inCart),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.rose,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '×$inCart',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          )
+                        : Icon(Icons.add_circle_outline_rounded, key: const ValueKey(0), size: 20, color: AppColors.faint),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -806,13 +866,13 @@ class _PosPageState extends ConsumerState<PosPage>
             controller: _search,
             onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
             decoration: InputDecoration(
-              hintText: 'Cari menu',
+              hintText: tr('Cari menu'),
               isDense: true,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: 'Hapus pencarian',
+                      tooltip: tr('Hapus pencarian'),
                       icon: const Icon(Icons.close),
                       onPressed: () {
                         _search.clear();
@@ -832,7 +892,7 @@ class _PosPageState extends ConsumerState<PosPage>
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(c),
+                    label: Text(c == tr('Semua') ? tr('Semua') : c), // 'Semua' = penanda semua kategori
                     selected: _category == c,
                     onSelected: (_) => setState(() => _category = c),
                   ),
@@ -842,16 +902,16 @@ class _PosPageState extends ConsumerState<PosPage>
         ),
         Expanded(
           child: menu.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.restaurant_menu,
-                  title: 'Belum ada menu',
-                  message: 'Owner/manager menambahkan menu lewat tab Menu.',
+                  title: tr('Belum ada menu'),
+                  message: tr('Owner/manager menambahkan menu lewat tab Menu.'),
                 )
               : shown.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.search_off,
-                  title: 'Menu tidak ditemukan',
-                  message: 'Coba kata lain atau pilih kategori "Semua".',
+                  title: tr('Menu tidak ditemukan'),
+                  message: tr('Coba kata lain atau pilih kategori "Semua".'),
                 )
               : GridView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -976,7 +1036,7 @@ class _PosPageState extends ConsumerState<PosPage>
                     visualDensity: VisualDensity.compact,
                   ),
                   icon: const Icon(Icons.edit_note, size: 20),
-                  label: Text(it.note.isEmpty ? 'Catatan' : 'Ubah'),
+                  label: Text(it.note.isEmpty ? tr('Catatan') : tr('Ubah')),
                   onPressed: () => _note(i),
                 ),
                 _Stepper(
@@ -1010,20 +1070,20 @@ class _PosPageState extends ConsumerState<PosPage>
               children: [
                 Expanded(
                   child: Text(
-                    'Pesanan',
+                    tr('Pesanan'),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                if (qty > 0) StatusPill('$qty item', tone: Tone.info),
+                if (qty > 0) StatusPill(tr('{0} item', [qty]), tone: Tone.info),
               ],
             ),
           ),
         Expanded(
           child: o.items.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.shopping_cart_outlined,
-                  title: 'Belum ada item',
-                  message: 'Ketuk menu untuk menambahkan',
+                  title: tr('Belum ada item'),
+                  message: tr('Ketuk menu untuk menambahkan'),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1053,9 +1113,9 @@ class _PosPageState extends ConsumerState<PosPage>
                       controller: _name,
                       maxLength: 40,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Atas nama',
-                        hintText: 'Nama pelanggan takeaway',
+                      decoration: InputDecoration(
+                        labelText: tr('Atas nama'),
+                        hintText: tr('Nama pelanggan takeaway'),
                         prefixIcon: Icon(Icons.person_outline_rounded),
                         isDense: true,
                         counterText: '',
@@ -1065,19 +1125,19 @@ class _PosPageState extends ConsumerState<PosPage>
                     const SizedBox(height: 10),
                   ],
                   if (noShift)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(bottom: 10),
                       child: InfoBanner(
-                        'Pesanan tetap bisa disimpan. Buka kas di menu Kas sebelum menerima pembayaran.',
-                        title: 'Kas belum dibuka',
+                        tr('Pesanan tetap bisa disimpan. Buka kas di menu Kas sebelum menerima pembayaran.'),
+                        title: tr('Kas belum dibuka'),
                         tone: Tone.warning,
                       ),
                     ),
-                  _line('Subtotal', o.subtotal),
-                  if (o.discount > 0) _line('Diskon', -o.discount),
+                  _line(tr('Subtotal'), o.subtotal),
+                  if (o.discount > 0) _line(tr('Diskon'), -o.discount),
                   for (final a in o.appliedCharges) _line(a.line.label, a.amount),
                   const Divider(height: 20),
-                  _line('Total', o.total, bold: true),
+                  _line(tr('Total'), o.total, bold: true),
                   const SizedBox(height: 6),
                   if (isManager && o.items.isNotEmpty)
                     Align(
@@ -1085,7 +1145,7 @@ class _PosPageState extends ConsumerState<PosPage>
                       child: TextButton.icon(
                         onPressed: _discount,
                         icon: const Icon(Icons.sell_outlined, size: 18),
-                        label: Text(o.discount > 0 ? 'Ubah diskon' : 'Diskon'),
+                        label: Text(o.discount > 0 ? tr('Ubah diskon') : tr('Diskon')),
                       ),
                     ),
                   const SizedBox(height: 4),
@@ -1093,23 +1153,28 @@ class _PosPageState extends ConsumerState<PosPage>
                     children: [
                       if (!widget.foodcourt) ...[
                         Expanded(
+                          flex: 2,
                           child: OutlinedButton.icon(
                             onPressed: o.items.isEmpty ? null : _save,
                             icon: const Icon(Icons.receipt_long_outlined, size: 19),
-                            label: const Text('Open Bill'),
+                            // tidak boleh turun 2 baris di kolom keranjang yang sempit
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(tr('Open Bill'), maxLines: 1, softWrap: false),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
                       ],
                       Expanded(
-                        flex: 2,
+                        flex: 3,
                         child: FilledButton.icon(
                           onPressed: (o.items.isEmpty || !canPay) ? null : _pay,
                           icon: const Icon(Icons.payments_outlined, size: 20),
                           label: Text(
                             o.items.isEmpty
-                                ? 'Bayar'
-                                : 'Bayar ${rupiah.format(o.total)}',
+                                ? tr('Bayar')
+                                : tr('Bayar {0}', [rupiah.format(o.total)]),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1171,7 +1236,7 @@ class _Stepper extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Kurangi',
+          tooltip: tr('Kurangi'),
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.remove, size: 20),
           onPressed: onDec,
@@ -1185,7 +1250,7 @@ class _Stepper extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Tambah',
+          tooltip: tr('Tambah'),
           visualDensity: VisualDensity.compact,
           icon: Icon(Icons.add, size: 20, color: AppColors.primary),
           onPressed: onInc,
@@ -1229,7 +1294,7 @@ class _PayDialog extends StatefulWidget {
 class _PayDialogState extends State<_PayDialog> {
   PayMethod _method = PayMethod.cash;
   late final TextEditingController _cash = TextEditingController(
-    text: '${widget.total}',
+    text: rupiahInput(widget.total),
   );
   bool _hold = false;
   final _queue = TextEditingController();
@@ -1243,7 +1308,7 @@ class _PayDialogState extends State<_PayDialog> {
   bool get _online => _source.isOnline;
   PayMethod get _effMethod => _online ? PayMethod.online : _method;
   int get _paid => _effMethod == PayMethod.cash
-      ? (int.tryParse(_cash.text) ?? 0)
+      ? parseRupiah(_cash.text)
       : widget.total;
   bool get _ok =>
       _paid >= widget.total &&
@@ -1283,7 +1348,7 @@ class _PayDialogState extends State<_PayDialog> {
         ? widget.recentExternal['${_source.name}:${_ext.text.trim().toLowerCase()}']
         : null;
     return AlertDialog(
-      title: const Text('Pembayaran'),
+      title: Text(tr('Pembayaran')),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -1300,7 +1365,7 @@ class _PayDialogState extends State<_PayDialog> {
                 child: Column(
                   children: [
                     Text(
-                      'Total tagihan',
+                      tr('Total tagihan'),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
                         color: AppColors.muted,
@@ -1321,7 +1386,7 @@ class _PayDialogState extends State<_PayDialog> {
               if (widget.sourceMode) ...[
                 const SizedBox(height: 16),
                 Text(
-                  'Sumber pesanan',
+                  tr('Sumber pesanan'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.muted),
                 ),
                 const SizedBox(height: 6),
@@ -1344,12 +1409,12 @@ class _PayDialogState extends State<_PayDialog> {
                     maxLength: 40,
                     textCapitalization: TextCapitalization.characters,
                     decoration: InputDecoration(
-                      labelText: 'Nomor pesanan ${_source.label}',
-                      hintText: 'Lihat di aplikasi ${_source.label}',
+                      labelText: tr('Nomor pesanan {0}', [_source.label]),
+                      hintText: tr('Lihat di aplikasi {0}', [_source.label]),
                       counterText: '',
                       helperText: extDup != null
-                          ? 'Nomor ini sudah dicatat di pesanan $extDup. Pastikan tidak dobel.'
-                          : 'Untuk cek silang dengan riwayat di aplikasi ${_source.label}.',
+                          ? tr('Nomor ini sudah dicatat di pesanan {0}. Pastikan tidak dobel.', [extDup])
+                          : tr('Untuk cek silang dengan riwayat di aplikasi {0}.', [_source.label]),
                       helperMaxLines: 2,
                       helperStyle: extDup != null ? const TextStyle(color: Color(0xFF8A5A12)) : null,
                     ),
@@ -1361,9 +1426,9 @@ class _PayDialogState extends State<_PayDialog> {
                 const SizedBox(height: 12),
                 SegmentedButton<bool>(
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, icon: Icon(Icons.restaurant_outlined, size: 18), label: Text('Makan di sini')),
-                    ButtonSegment(value: true, icon: Icon(Icons.shopping_bag_outlined, size: 18), label: Text('Takeaway')),
+                  segments: [
+                    ButtonSegment(value: false, icon: Icon(Icons.restaurant_outlined, size: 18), label: Text(tr('Makan di sini'))),
+                    ButtonSegment(value: true, icon: Icon(Icons.shopping_bag_outlined, size: 18), label: Text(tr('Takeaway'))),
                   ],
                   selected: {_takeaway},
                   onSelectionChanged: (v) => setState(() => _takeaway = v.first),
@@ -1374,9 +1439,9 @@ class _PayDialogState extends State<_PayDialog> {
                 // pelanggan dipanggil dengan nomor antrean atau namanya (dibacakan suara)
                 SegmentedButton<bool>(
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: false, icon: Icon(Icons.tag_rounded, size: 18), label: Text('Nomor')),
-                    ButtonSegment(value: true, icon: Icon(Icons.person_outline_rounded, size: 18), label: Text('Atas nama')),
+                  segments: [
+                    ButtonSegment(value: false, icon: Icon(Icons.tag_rounded, size: 18), label: Text(tr('Nomor'))),
+                    ButtonSegment(value: true, icon: Icon(Icons.person_outline_rounded, size: 18), label: Text(tr('Atas nama'))),
                   ],
                   selected: {_byName},
                   onSelectionChanged: (v) => setState(() {
@@ -1392,11 +1457,11 @@ class _PayDialogState extends State<_PayDialog> {
                   maxLength: _byName ? 40 : 10,
                   textCapitalization: _byName ? TextCapitalization.words : TextCapitalization.characters,
                   decoration: InputDecoration(
-                    labelText: _byName ? 'Atas nama' : 'Nomor antrian',
-                    hintText: _byName ? 'Nama pelanggan, mis. Budi' : 'Nomor yang diberikan ke pelanggan',
+                    labelText: _byName ? tr('Atas nama') : tr('Nomor antrian'),
+                    hintText: _byName ? tr('Nama pelanggan, mis. Budi') : tr('Nomor yang diberikan ke pelanggan'),
                     counterText: '',
                     helperText: dup != null
-                        ? '${_byName ? 'Nama' : 'Nomor'} ini masih dipakai pesanan $dup yang belum selesai.'
+                        ? tr(_byName ? 'Nama ini masih dipakai pesanan {0} yang belum selesai.' : 'Nomor ini masih dipakai pesanan {0} yang belum selesai.', [dup])
                         : null,
                     helperMaxLines: 2,
                     helperStyle: const TextStyle(color: Color(0xFF8A5A12)),
@@ -1409,7 +1474,7 @@ class _PayDialogState extends State<_PayDialog> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
-                    'Metode pembayaran',
+                    tr('Metode pembayaran'),
                     style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.muted),
                   ),
                 ),
@@ -1426,7 +1491,7 @@ class _PayDialogState extends State<_PayDialog> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Dibayar lewat aplikasi ${_source.label}. Tidak masuk uang laci.',
+                          tr('Dibayar lewat aplikasi {0}. Tidak masuk uang laci.', [_source.label]),
                           style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.sageInk, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -1442,6 +1507,7 @@ class _PayDialogState extends State<_PayDialog> {
                       if (m != PayMethod.online)
                         ChoiceChip(
                           avatar: Icon(_icon(m), size: 18),
+                          showCheckmark: false, // ikon metode tetap terlihat saat dipilih
                           label: Text(m.label),
                           selected: _method == m,
                           onSelected: (_) => setState(() => _method = m),
@@ -1454,9 +1520,10 @@ class _PayDialogState extends State<_PayDialog> {
                   controller: _cash,
                   autofocus: !widget.queueMode,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Uang diterima',
-                    prefixText: 'Rp ',
+                  inputFormatters: const [ThousandsInputFormatter()],
+                  decoration: InputDecoration(
+                    labelText: tr('Uang diterima'),
+                    prefixText: tr('Rp '),
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -1468,9 +1535,9 @@ class _PayDialogState extends State<_PayDialog> {
                     for (final v in _quick)
                       ActionChip(
                         label: Text(
-                          v == widget.total ? 'Uang pas' : rupiah.format(v),
+                          v == widget.total ? tr('Uang pas') : rupiah.format(v),
                         ),
-                        onPressed: () => setState(() => _cash.text = '$v'),
+                        onPressed: () => setState(() => _cash.text = rupiahInput(v)),
                       ),
                   ],
                 ),
@@ -1485,7 +1552,7 @@ class _PayDialogState extends State<_PayDialog> {
                     children: [
                       Expanded(
                         child: Text(
-                        ok ? 'Kembalian' : 'Uang kurang',
+                        ok ? tr('Kembalian') : tr('Uang kurang'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
@@ -1522,9 +1589,9 @@ class _PayDialogState extends State<_PayDialog> {
                     border: Border.all(color: AppColors.border),
                   ),
                   child: SwitchListTile(
-                    title: const Text('Pelanggan masih di meja'),
-                    subtitle: const Text(
-                      'Meja tetap terisi setelah dibayar sampai dikosongkan',
+                    title: Text(tr('Pelanggan masih di meja')),
+                    subtitle: Text(
+                      tr('Meja tetap terisi setelah dibayar sampai dikosongkan'),
                     ),
                     value: _hold,
                     onChanged: (v) => setState(() => _hold = v),
@@ -1538,7 +1605,7 @@ class _PayDialogState extends State<_PayDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Batal'),
+          child: Text(tr('Batal')),
         ),
         FilledButton.icon(
           icon: const Icon(Icons.check_rounded, size: 20),
@@ -1554,7 +1621,7 @@ class _PayDialogState extends State<_PayDialog> {
                   takeaway: widget.queueMode ? (_online || _takeaway) : null,
                 ))
               : null,
-          label: Text(dup != null ? 'Tetap pakai nomor ini' : 'Konfirmasi bayar'),
+          label: Text(dup != null ? tr('Tetap pakai nomor ini') : tr('Konfirmasi bayar')),
         ),
       ],
     );

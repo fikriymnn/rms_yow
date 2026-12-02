@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,29 +15,21 @@ import 'client_models.dart';
 import 'client_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
-];
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// "selamanya" atau "s.d. 12 Des 2026".
 String formatValidUntil(Subscription s) =>
-    s.lifetime ? 'selamanya' : 's.d. ${formatClientDate(s.validUntil)}';
+    s.lifetime ? trBoth('selamanya', 'forever') : trBoth('s.d. ', 'until ') + formatClientDate(s.validUntil);
 
 String formatClientDate(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  return '${d.day} ${_months[d.month - 1]} ${d.year}';
+  return DateFormat('d MMM y').format(d); // ikut bahasa aplikasi
 }
-
-const _monthsLong = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
 
 /// "16 Desember 2026".
 String formatClientDateLong(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms);
-  return '${d.day} ${_monthsLong[d.month - 1]} ${d.year}';
+  return DateFormat('d MMMM y').format(d);
 }
 
 /// Sisa hari langganan menurut jam server (dibulatkan ke atas).
@@ -110,7 +103,7 @@ class _ClientLoginPageState extends ConsumerState<ClientLoginPage> {
 
   Future<void> _submit() async {
     if (_email.text.trim().isEmpty || _pass.text.isEmpty) {
-      setState(() => _error = 'Email dan password restoran wajib diisi');
+      setState(() => _error = tr('Email dan password restoran wajib diisi'));
       return;
     }
     setState(() {
@@ -135,8 +128,8 @@ class _ClientLoginPageState extends ConsumerState<ClientLoginPage> {
 
   @override
   Widget build(BuildContext context) => AuthLayout(
-    title: 'Masuk ke akun restoran',
-    subtitle: 'Gunakan email dan password restoran yang terdaftar',
+    title: tr('Masuk ke akun restoran'),
+    subtitle: tr('Gunakan email dan password restoran yang terdaftar'),
     child: AutofillGroup(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -148,8 +141,8 @@ class _ClientLoginPageState extends ConsumerState<ClientLoginPage> {
             autocorrect: false,
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.email],
-            decoration: const InputDecoration(
-              labelText: 'Email restoran',
+            decoration: InputDecoration(
+              labelText: tr('Email restoran'),
               prefixIcon: Icon(Icons.storefront_outlined),
             ),
           ),
@@ -160,10 +153,10 @@ class _ClientLoginPageState extends ConsumerState<ClientLoginPage> {
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.password],
             decoration: InputDecoration(
-              labelText: 'Password restoran',
+              labelText: tr('Password restoran'),
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
-                tooltip: _showPass ? 'Sembunyikan' : 'Tampilkan',
+                tooltip: _showPass ? tr('Sembunyikan') : tr('Tampilkan'),
                 icon: Icon(
                   _showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                 ),
@@ -182,11 +175,11 @@ class _ClientLoginPageState extends ConsumerState<ClientLoginPage> {
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
             onPressed: _loading ? null : _submit,
-            child: _loading ? _busy() : const Text('Masuk'),
+            child: _loading ? _busy() : Text(tr('Masuk')),
           ),
           const SizedBox(height: 14),
           Text(
-            'Belum memiliki akun restoran? Hubungi $kCsName.',
+            tr('Belum memiliki akun restoran? Hubungi {0}.', [kCsName]),
             textAlign: TextAlign.center,
             style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
           ),
@@ -219,7 +212,7 @@ class DeviceNameTile extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Perangkat ini',
+                  tr('Perangkat ini'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: AppColors.muted),
                 ),
                 Text(
@@ -255,12 +248,11 @@ Future<void> contactCs(BuildContext context, ClientState? c) async {
   await showAppDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text('Hubungi $kCsName'),
+      title: Text(tr('Hubungi {0}', [kCsName])),
       content: Text(
         kCsWhatsapp.isEmpty
-            ? 'Sampaikan kepada $kCsName bahwa Anda ingin memperpanjang langganan RMS$who.'
-            : 'WhatsApp: +$kCsWhatsapp\n\n'
-                  'Sampaikan bahwa Anda ingin memperpanjang langganan RMS$who.',
+            ? tr('Sampaikan kepada {0} bahwa Anda ingin memperpanjang langganan RMS{1}.', [kCsName, who])
+            : tr('WhatsApp: +{0}\n\nSampaikan bahwa Anda ingin memperpanjang langganan RMS{1}.', [kCsWhatsapp, who]),
       ),
       actions: [
         if (kCsWhatsapp.isNotEmpty)
@@ -269,12 +261,12 @@ Future<void> contactCs(BuildContext context, ClientState? c) async {
               Clipboard.setData(ClipboardData(text: '+$kCsWhatsapp'));
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Nomor CS disalin')),
+                SnackBar(content: Text(tr('Nomor CS disalin'))),
               );
             },
-            child: const Text('Salin nomor'),
+            child: Text(tr('Salin nomor')),
           ),
-        FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
+        FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Tutup'))),
       ],
     ),
   );
@@ -288,9 +280,8 @@ Future<void> showActivatedDialog(
 }) {
   final s = info.subscription;
   final period = s.lifetime
-      ? 'Langganan ${info.name} kini aktif selamanya.'
-      : 'Langganan ${info.name} kini aktif selama ${daysLeftOf(s)} hari, '
-            'hingga ${formatClientDateLong(s.validUntil)}.';
+      ? tr('Langganan {0} kini aktif selamanya.', [info.name])
+      : tr('Langganan {0} kini aktif selama {1} hari, hingga {2}.', [info.name, daysLeftOf(s), formatClientDateLong(s.validUntil)]);
   return showAppDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -304,13 +295,13 @@ Future<void> showActivatedDialog(
         child: Icon(Icons.check_rounded, size: 34, color: AppColors.success),
       ),
       title: Text(
-        reactivated ? 'Selamat, akun Anda aktif kembali!' : 'Langganan berhasil diperpanjang',
+        reactivated ? tr('Selamat, akun Anda aktif kembali!') : tr('Langganan berhasil diperpanjang'),
         textAlign: TextAlign.center,
       ),
       content: Text(
         reactivated
-            ? '$period\n\nSilakan masuk untuk mulai menggunakan aplikasi kembali.'
-            : '$period\n\nTerima kasih telah memperpanjang langganan.',
+            ? tr('{0}\n\nSilakan masuk untuk mulai menggunakan aplikasi kembali.', [period])
+            : tr('{0}\n\nTerima kasih telah memperpanjang langganan.', [period]),
         textAlign: TextAlign.center,
         style: GoogleFonts.plusJakartaSans(fontSize: 14, height: 1.5),
       ),
@@ -319,7 +310,7 @@ Future<void> showActivatedDialog(
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
           onPressed: () => Navigator.pop(ctx),
-          child: Text(reactivated ? 'OK, masuk sekarang' : 'OK'),
+          child: Text(reactivated ? tr('OK, masuk sekarang') : 'OK'),
         ),
       ],
     ),
@@ -349,7 +340,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
 
   Future<void> _redeem() async {
     if (_coupon.text.trim().isEmpty) {
-      setState(() => _error = 'Masukkan kode aktivasi dari $kCsName');
+      setState(() => _error = tr('Masukkan kode aktivasi dari {0}', [kCsName]));
       return;
     }
     setState(() {
@@ -384,7 +375,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     setState(() => _checking = false);
     if (ref.read(clientBlockProvider) != BlockReason.none) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Status langganan belum berubah')),
+        SnackBar(content: Text(tr('Status langganan belum berubah'))),
       );
     }
   }
@@ -393,14 +384,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Keluar dari akun restoran?'),
-        content: const Text(
-          'Anda perlu masuk lagi dengan email dan password restoran. '
-          'Data yang belum terkirim tetap tersimpan di perangkat ini.',
+        title: Text(tr('Keluar dari akun restoran?')),
+        content: Text(
+          tr('Anda perlu masuk lagi dengan email dan password restoran. Data yang belum terkirim tetap tersimpan di perangkat ini.'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Keluar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Keluar'))),
         ],
       ),
     );
@@ -472,7 +462,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           )
         : null;
     const icon = Icon(Icons.chat_outlined);
-    final label = Text(primary ? 'Hubungi CS via WhatsApp' : 'Belum punya kode? Hubungi CS');
+    final label = Text(primary ? tr('Hubungi CS via WhatsApp') : tr('Belum punya kode? Hubungi CS'));
     return primary
         ? FilledButton.icon(
             style: style,
@@ -495,9 +485,9 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
       textCapitalization: TextCapitalization.characters,
       inputFormatters: [_CouponFormatter()],
       textInputAction: TextInputAction.done,
-      decoration: const InputDecoration(
-        labelText: 'Kode aktivasi',
-        hintText: 'XXXX-XXXX-XXXX-XXXX',
+      decoration: InputDecoration(
+        labelText: tr('Kode aktivasi'),
+        hintText: tr('XXXX-XXXX-XXXX-XXXX'),
         prefixIcon: Icon(Icons.confirmation_number_outlined),
       ),
       onSubmitted: (_) => _loading ? null : _redeem(),
@@ -515,7 +505,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
   Widget build(BuildContext context) {
     final c = ref.watch(clientProvider).value;
     final reason = ref.watch(clientBlockProvider);
-    final name = c?.info.name ?? 'restoran Anda';
+    final name = c?.info.name ?? tr('restoran Anda');
     final sub = c?.info.subscription;
 
     if (!widget.blocked) return _extendPage(c, sub);
@@ -525,36 +515,33 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
         icon: Icons.pause_circle_outline,
         fg: AppColors.danger,
         bg: AppColors.roseSoft,
-        title: 'Akun sedang ditangguhkan',
+        title: tr('Akun sedang ditangguhkan'),
         message:
-            'Mohon maaf, akun $name sedang ditangguhkan sehingga aplikasi belum dapat '
-            'digunakan. Silakan hubungi $kCsName untuk informasi lebih lanjut.',
+            tr('Mohon maaf, akun {0} sedang ditangguhkan sehingga aplikasi belum dapat digunakan. Silakan hubungi {1} untuk informasi lebih lanjut.', [name, kCsName]),
       ),
       BlockReason.offlineTooLong => _statusCard(
         icon: Icons.wifi_off_rounded,
         fg: AppColors.warning,
         bg: const Color(0xFFF7EBD6),
-        title: 'Perlu terhubung ke internet',
+        title: tr('Perlu terhubung ke internet'),
         message:
-            'Status langganan belum diperiksa lebih dari $kOfflineGraceDays hari. '
-            'Sambungkan perangkat ke internet, lalu ketuk "Periksa lagi".',
+            tr('Status langganan belum diperiksa lebih dari {0} hari. Sambungkan perangkat ke internet, lalu ketuk "Periksa lagi".', [kOfflineGraceDays]),
       ),
       _ => _statusCard(
         icon: Icons.event_busy_outlined,
         fg: AppColors.danger,
         bg: AppColors.roseSoft,
-        title: 'Masa aktif langganan telah berakhir',
+        title: tr('Masa aktif langganan telah berakhir'),
         message:
-            'Mohon maaf, langganan $name telah berakhir'
-            '${sub == null || sub.validUntil <= 0 ? '' : ' pada ${formatClientDateLong(sub.validUntil)}'}'
-            ' sehingga aplikasi untuk sementara tidak dapat digunakan. '
-            'Jika belum melakukan pemesanan perpanjangan, silakan hubungi $kCsName.',
+            sub == null || sub.validUntil <= 0
+                ? tr('Mohon maaf, langganan {0} telah berakhir sehingga aplikasi untuk sementara tidak dapat digunakan. Jika belum melakukan pemesanan perpanjangan, silakan hubungi {1}.', [name, kCsName])
+                : tr('Mohon maaf, langganan {0} telah berakhir pada {1} sehingga aplikasi untuk sementara tidak dapat digunakan. Jika belum melakukan pemesanan perpanjangan, silakan hubungi {2}.', [name, formatClientDateLong(sub.validUntil), kCsName]),
       ),
     };
     final canRedeem = reason == BlockReason.expired || reason == BlockReason.none;
 
     return AuthLayout(
-      title: reason == BlockReason.suspended ? 'Akun tidak aktif' : 'Langganan tidak aktif',
+      title: reason == BlockReason.suspended ? tr('Akun tidak aktif') : tr('Langganan tidak aktif'),
       subtitle: c?.info.name,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -565,25 +552,25 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
           if (reason != BlockReason.offlineTooLong) _whatsappButton(c, primary: true),
           if (canRedeem) ...[
             const SizedBox(height: 22),
-            _orDivider('Sudah memiliki kode aktivasi?'),
+            _orDivider(tr('Sudah memiliki kode aktivasi?')),
             const SizedBox(height: 8),
             Text(
-              'Masukkan kode dari $kCsName di bawah ini untuk mengaktifkan kembali akun Anda.',
+              tr('Masukkan kode dari {0} di bawah ini untuk mengaktifkan kembali akun Anda.', [kCsName]),
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted, height: 1.45),
             ),
             const SizedBox(height: 14),
-            ..._codeForm('Aktifkan'),
+            ..._codeForm(tr('Aktifkan')),
           ],
           const SizedBox(height: 10),
           TextButton.icon(
             onPressed: _checking ? null : _recheck,
             icon: const Icon(Icons.refresh),
-            label: const Text('Periksa lagi'),
+            label: Text(tr('Periksa lagi')),
           ),
           TextButton(
             onPressed: _switchClient,
-            child: const Text('Keluar dari akun restoran'),
+            child: Text(tr('Keluar dari akun restoran')),
           ),
         ],
       ),
@@ -598,30 +585,28 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
             icon: Icons.all_inclusive_rounded,
             fg: AppColors.primary,
             bg: AppColors.primarySoft,
-            title: 'Langganan aktif selamanya',
-            message: 'Langganan ${c!.info.name} tidak memiliki batas waktu.',
+            title: tr('Langganan aktif selamanya'),
+            message: tr('Langganan {0} tidak memiliki batas waktu.', [c!.info.name]),
           )
         : sub.inGrace
         ? _statusCard(
             icon: Icons.hourglass_bottom_rounded,
             fg: AppColors.warning,
             bg: const Color(0xFFF7EBD6),
-            title: 'Masa tenggang',
+            title: tr('Masa tenggang'),
             message:
-                'Langganan ${c!.info.name} berakhir pada ${formatClientDateLong(sub.validUntil)}. '
-                'Segera perpanjang agar aplikasi tetap dapat digunakan.',
+                tr('Langganan {0} berakhir pada {1}. Segera perpanjang agar aplikasi tetap dapat digunakan.', [c!.info.name, formatClientDateLong(sub.validUntil)]),
           )
         : _statusCard(
             icon: Icons.verified_outlined,
             fg: AppColors.success,
             bg: AppColors.sageSoft,
-            title: 'Langganan aktif',
+            title: tr('Langganan aktif'),
             message:
-                'Langganan ${c!.info.name} aktif hingga ${formatClientDateLong(sub.validUntil)} '
-                '(${daysLeftOf(sub)} hari lagi).',
+                tr('Langganan {0} aktif hingga {1} ({2} hari lagi).', [c!.info.name, formatClientDateLong(sub.validUntil), daysLeftOf(sub)]),
           );
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Perpanjang langganan')),
+      appBar: RmsAppBar(title: Text(tr('Perpanjang langganan'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
@@ -631,11 +616,11 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage> {
               if (status != null) status,
               const SizedBox(height: 20),
               Text(
-                'Masukkan kode aktivasi dari $kCsName untuk menambah masa aktif langganan.',
+                tr('Masukkan kode aktivasi dari {0} untuk menambah masa aktif langganan.', [kCsName]),
                 style: GoogleFonts.plusJakartaSans(fontSize: 14, height: 1.45),
               ),
               const SizedBox(height: 14),
-              ..._codeForm('Perpanjang'),
+              ..._codeForm(tr('Perpanjang')),
               const SizedBox(height: 22),
               _whatsappButton(c, primary: false),
             ],

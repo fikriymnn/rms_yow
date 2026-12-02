@@ -13,6 +13,7 @@ import '../auth/auth_providers.dart';
 import '../client/client_providers.dart';
 import 'account_dialog.dart';
 import 'employee_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class _Data {
   _Data(this.items, this.outlets);
@@ -92,7 +93,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
           final pinOk = p.isEmpty || RegExp(r'^\d{4,6}$').hasMatch(p);
           final valid = name.text.trim().isNotEmpty && outletId != null && pinOk;
           return AlertDialog(
-            title: Text(e == null ? 'Karyawan baru' : 'Edit karyawan'),
+            title: Text(e == null ? tr('Karyawan baru') : tr('Edit karyawan')),
             content: SizedBox(
               width: 420,
               child: SingleChildScrollView(
@@ -104,21 +105,21 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                       controller: name,
                       autofocus: e == null,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(labelText: 'Nama'),
+                      decoration: InputDecoration(labelText: tr('Nama')),
                       onChanged: (_) => setS(() {}),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: position,
-                      decoration: const InputDecoration(labelText: 'Jabatan (mis. Kasir, Cook)'),
+                      decoration: InputDecoration(labelText: tr('Jabatan (mis. Kasir, Cook)')),
                     ),
                     if (isOwner) ...[
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         initialValue: outletId,
                         isExpanded: true,
-                        hint: const Text('Pilih outlet'),
-                        decoration: const InputDecoration(labelText: 'Outlet'),
+                        hint: Text(tr('Pilih outlet')),
+                        decoration: InputDecoration(labelText: tr('Outlet')),
                         items: [
                           for (final o in outlets) DropdownMenuItem(value: o.id, child: Text(o.name)),
                         ],
@@ -135,13 +136,13 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                       maxLength: 6,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
-                        labelText: 'PIN absensi (4–6 angka)',
+                        labelText: tr('PIN absensi (4–6 angka)'),
                         helperText: e == null
-                            ? 'Dipakai saat absen di Absen bersama. Boleh diisi nanti.'
+                            ? tr('Dipakai saat absen di Absen bersama. Boleh diisi nanti.')
                             : (e.pinSet
-                                ? 'Sudah diatur. Kosongkan bila tidak ingin mengganti.'
-                                : 'Belum diatur. Isi agar bisa absen di Absen bersama.'),
-                        errorText: pinOk ? null : 'PIN harus 4–6 angka',
+                                ? tr('Sudah diatur. Kosongkan bila tidak ingin mengganti.')
+                                : tr('Belum diatur. Isi agar bisa absen di Absen bersama.')),
+                        errorText: pinOk ? null : tr('PIN harus 4–6 angka'),
                         counterText: '',
                       ),
                       onChanged: (_) => setS(() {}),
@@ -152,7 +153,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                         contentPadding: EdgeInsets.zero,
                         dense: true,
                         value: clearPin,
-                        title: const Text('Hapus PIN'),
+                        title: Text(tr('Hapus PIN')),
                         onChanged: (v) => setS(() {
                           clearPin = v ?? false;
                           if (clearPin) pin.clear();
@@ -162,13 +163,13 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         value: active,
-                        title: const Text('Aktif'),
+                        title: Text(tr('Aktif')),
                         subtitle: Text(
                           active
-                              ? 'Ikut absensi & penggajian'
+                              ? tr('Ikut absensi & penggajian')
                               : e.hasAccount
-                                  ? 'Akun loginnya ikut dinonaktifkan'
-                                  : 'Tidak ikut absensi & penggajian',
+                                  ? tr('Akun loginnya ikut dinonaktifkan')
+                                  : tr('Tidak ikut absensi & penggajian'),
                         ),
                         onChanged: (v) => setS(() => active = v),
                       ),
@@ -177,7 +178,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Batal'))),
               FilledButton(
                 onPressed: valid
                     ? () => Navigator.pop(ctx, {
@@ -189,7 +190,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                           if (e != null && active != e.active) 'active': active,
                         })
                     : null,
-                child: const Text('Simpan'),
+                child: Text(tr('Simpan')),
               ),
             ],
           );
@@ -203,7 +204,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     if (body == null) return;
     await _run(() async {
       await ref.read(apiClientProvider).post('/employees', data: body);
-    }, ok: 'Karyawan ditambahkan');
+    }, ok: tr('Karyawan ditambahkan'));
   }
 
   Future<void> _edit(EmployeeInfo e, List<OutletInfo> outlets) async {
@@ -211,24 +212,23 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     if (body == null) return;
     await _run(() async {
       await ref.read(apiClientProvider).request('PATCH', '/employees/${e.id}', data: body);
-    }, ok: 'Perubahan disimpan');
+    }, ok: tr('Perubahan disimpan'));
   }
 
   Future<void> _delete(EmployeeInfo e) async {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Hapus ${e.name}?'),
-        content: const Text(
-          'Data karyawan dihapus permanen. Karyawan yang sudah punya riwayat absensi atau '
-          'slip gaji tidak bisa dihapus — nonaktifkan saja.',
+        title: Text(tr('Hapus {0}?', [e.name])),
+        content: Text(
+          tr('Data karyawan dihapus permanen. Karyawan yang sudah punya riwayat absensi atau slip gaji tidak bisa dihapus — nonaktifkan saja.'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Hapus'),
+            child: Text(tr('Hapus')),
           ),
         ],
       ),
@@ -236,7 +236,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     if (ok != true) return;
     await _run(() async {
       await ref.read(apiClientProvider).request('DELETE', '/employees/${e.id}');
-    }, ok: 'Karyawan dihapus');
+    }, ok: tr('Karyawan dihapus'));
   }
 
   Future<void> _actions(EmployeeInfo e, List<OutletInfo> outlets) async {
@@ -258,26 +258,26 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                   style: GoogleFonts.plusJakartaSans(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  e.hasAccount ? '@${e.username} • ${e.roleName}' : 'Belum punya akun login',
+                  e.hasAccount ? '@${e.username} • ${localRoleName(e.role, e.roleName)}' : tr('Belum punya akun login'),
                 ),
               ),
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit data & PIN'),
+                title: Text(tr('Edit data & PIN')),
                 onTap: () => Navigator.pop(ctx, 'edit'),
               ),
               if (!e.hasAccount && e.active && canAccount)
                 ListTile(
                   leading: const Icon(Icons.key_outlined),
-                  title: const Text('Buat akun login'),
-                  subtitle: const Text('Agar karyawan bisa masuk aplikasi'),
+                  title: Text(tr('Buat akun login')),
+                  subtitle: Text(tr('Agar karyawan bisa masuk aplikasi')),
                   onTap: () => Navigator.pop(ctx, 'account'),
                 ),
               if (!e.hasAccount)
                 ListTile(
                   leading: Icon(Icons.delete_outline, color: AppColors.danger),
-                  title: const Text('Hapus'),
+                  title: Text(tr('Hapus')),
                   onTap: () => Navigator.pop(ctx, 'delete'),
                 ),
             ],
@@ -291,7 +291,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
         await _edit(e, outlets);
       case 'account':
         if (await showCreateAccountDialog(context, ref, preset: e)) {
-          _toast('Akun login dibuat untuk ${e.name}');
+          _toast(tr('Akun login dibuat untuk {0}', [e.name]));
           _reload();
         }
       case 'delete':
@@ -356,13 +356,13 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                       runSpacing: 4,
                       children: [
                         e.hasAccount
-                            ? StatusPill('Akun: ${e.roleName}', tone: Tone.info)
-                            : const StatusPill('Tanpa akun'),
+                            ? StatusPill(tr('Akun: {0}', [localRoleName(e.role, e.roleName)]), tone: Tone.info)
+                            : StatusPill(tr('Tanpa akun')),
                         if (attendanceOn)
                           e.pinSet
-                              ? const StatusPill('PIN siap', tone: Tone.success)
-                              : const StatusPill('PIN belum', tone: Tone.warning),
-                        if (!e.active) const StatusPill('Nonaktif', tone: Tone.danger),
+                              ? StatusPill(tr('PIN siap'), tone: Tone.success)
+                              : StatusPill(tr('PIN belum'), tone: Tone.warning),
+                        if (!e.active) StatusPill(tr('Nonaktif'), tone: Tone.danger),
                       ],
                     ),
                   ],
@@ -384,7 +384,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
     final attendanceOn = ref.watch(moduleEnabledProvider('attendance'));
 
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Data karyawan')),
+      appBar: RmsAppBar(title: Text(tr('Data karyawan'))),
       body: FutureBuilder<_Data>(
         future: _future,
         builder: (context, snap) {
@@ -398,7 +398,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                 children: [
                   Text(errorText(snap.error!)),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _reload, child: const Text('Coba lagi')),
+                  FilledButton(onPressed: _reload, child: Text(tr('Coba lagi'))),
                 ],
               ),
             );
@@ -424,7 +424,7 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                 ? FloatingActionButton.extended(
                     onPressed: d.outlets.isEmpty ? null : () => _create(d.outlets),
                     icon: const Icon(Icons.person_add_alt),
-                    label: const Text('Tambah karyawan'),
+                    label: Text(tr('Tambah karyawan')),
                   )
                 : null,
             body: ListView(
@@ -432,9 +432,8 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
               children: [
                 Text(
                   attendanceOn
-                      ? 'Karyawan tidak wajib punya akun. Tanpa akun pun tetap bisa absen di '
-                          'Absen bersama memakai PIN, dan ikut penggajian.'
-                      : 'Karyawan tidak wajib punya akun. Akun login dibuat dari data karyawan.',
+                      ? tr('Karyawan tidak wajib punya akun. Tanpa akun pun tetap bisa absen di Absen bersama memakai PIN, dan ikut penggajian.')
+                      : tr('Karyawan tidak wajib punya akun. Akun login dibuat dari data karyawan.'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.4, color: AppColors.muted),
                 ),
                 const SizedBox(height: 12),
@@ -442,16 +441,16 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    StatusPill('${inOutlet.length} karyawan', tone: Tone.info),
-                    if (noAccount > 0) StatusPill('$noAccount tanpa akun'),
-                    if (noPin > 0) StatusPill('$noPin belum ada PIN', tone: Tone.warning),
+                    StatusPill(tr('{0} karyawan', [inOutlet.length]), tone: Tone.info),
+                    if (noAccount > 0) StatusPill(tr('{0} tanpa akun', [noAccount])),
+                    if (noPin > 0) StatusPill(tr('{0} belum ada PIN', [noPin]), tone: Tone.warning),
                   ],
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
-                  decoration: const InputDecoration(
-                    hintText: 'Cari nama atau jabatan',
+                  decoration: InputDecoration(
+                    hintText: tr('Cari nama atau jabatan'),
                     isDense: true,
                     prefixIcon: Icon(Icons.search),
                   ),
@@ -461,9 +460,9 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                   DropdownButtonFormField<String?>(
                     initialValue: filter,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Filter outlet'),
+                    decoration: InputDecoration(labelText: tr('Filter outlet')),
                     items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('Semua outlet')),
+                      DropdownMenuItem<String?>(value: null, child: Text(tr('Semua outlet'))),
                       for (final o in d.outlets)
                         DropdownMenuItem<String?>(value: o.id, child: Text(o.name)),
                     ],
@@ -474,10 +473,10 @@ class _EmployeesPageState extends ConsumerState<EmployeesPage> {
                 if (shown.isEmpty)
                   EmptyState(
                     icon: Icons.badge_outlined,
-                    title: d.items.isEmpty ? 'Belum ada karyawan' : 'Tidak ada karyawan yang cocok',
+                    title: d.items.isEmpty ? tr('Belum ada karyawan') : tr('Tidak ada karyawan yang cocok'),
                     message: d.items.isEmpty
-                        ? 'Tambahkan karyawan dengan tombol di kanan bawah.'
-                        : 'Ganti filter outlet atau kata pencarian.',
+                        ? tr('Tambahkan karyawan dengan tombol di kanan bawah.')
+                        : tr('Ganti filter outlet atau kata pencarian.'),
                   )
                 else
                   AdaptiveGrid(

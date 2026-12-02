@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../export/export_service.dart';
 import '../export/xlsx_writer.dart';
 import 'accounting_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Tabel laporan akuntansi (untuk Excel & PDF): judul, baris (baris 0 = judul kolom), baris tebal.
 typedef AccTable = ({String title, List<List<Object?>> rows, Set<int> bold});
@@ -19,7 +20,7 @@ AccTable reportTable(Object d) {
 
   switch (d) {
     case ProfitLoss p:
-      add(['Kode', 'Akun', 'Jumlah', 'Periode lalu'], b: true);
+      add([tr('Kode'), tr('Akun'), tr('Jumlah'), tr('Periode lalu')], b: true);
       for (final s in p.sections) {
         if (s.rows.isEmpty) continue;
         add(['', s.title.toUpperCase(), null, null], b: true);
@@ -27,72 +28,72 @@ AccTable reportTable(Object d) {
           add([r.code, r.name, r.amount, r.compare]);
         }
         add(['', 'Total ${s.title.toLowerCase()}', s.total, s.compareTotal], b: true);
-        if (s.key == 'cogs') add(['', 'LABA KOTOR', p.grossProfit, null], b: true);
-        if (s.key == 'expense') add(['', 'LABA OPERASIONAL', p.operatingProfit, null], b: true);
+        if (s.key == 'cogs') add(['', tr('LABA KOTOR'), p.grossProfit, null], b: true);
+        if (s.key == 'expense') add(['', tr('LABA OPERASIONAL'), p.operatingProfit, null], b: true);
       }
-      add(['', 'LABA BERSIH', p.netProfit, p.compareNet], b: true);
-      return (title: 'Laba/Rugi', rows: rows, bold: bold);
+      add(['', tr('LABA BERSIH'), p.netProfit, p.compareNet], b: true);
+      return (title: tr('Laba/Rugi'), rows: rows, bold: bold);
     case BalanceSheet b:
-      add(['Kode', 'Akun', 'Saldo'], b: true);
+      add([tr('Kode'), tr('Akun'), tr('Saldo')], b: true);
       for (final s in [b.assets, b.liabilities, b.equity]) {
         add(['', s.title.toUpperCase(), null], b: true);
         for (final r in s.rows) {
           add([r.code, r.name, r.amount]);
         }
-        if (s.key == 'equity') add(['', 'Laba berjalan', b.currentEarnings]);
+        if (s.key == 'equity') add(['', tr('Laba berjalan'), b.currentEarnings]);
         add(['', 'Total ${s.title.toLowerCase()}', s.total], b: true);
       }
-      add(['', 'TOTAL ASET', b.totalAssets], b: true);
-      add(['', 'TOTAL LIABILITAS + EKUITAS', b.totalLiabilitiesEquity], b: true);
-      return (title: 'Neraca', rows: rows, bold: bold);
+      add(['', tr('TOTAL ASET'), b.totalAssets], b: true);
+      add(['', tr('TOTAL LIABILITAS + EKUITAS'), b.totalLiabilitiesEquity], b: true);
+      return (title: tr('Neraca'), rows: rows, bold: bold);
     case TrialBalance t:
-      add(['Kode', 'Akun', 'Saldo awal (D-K)', 'Debit', 'Kredit', 'Saldo akhir (D-K)'], b: true);
+      add([tr('Kode'), tr('Akun'), tr('Saldo awal (D-K)'), tr('Debit'), tr('Kredit'), tr('Saldo akhir (D-K)')], b: true);
       for (final r in t.rows) {
         add([r.code, r.name, r.opening, r.debit, r.credit, r.closing]);
       }
       add(['', 'TOTAL', null, t.totalDebit, t.totalCredit, null], b: true);
-      return (title: 'Neraca Saldo', rows: rows, bold: bold);
+      return (title: tr('Neraca Saldo'), rows: rows, bold: bold);
     case CashFlow c:
-      add(['Kode', 'Akun', 'Jumlah'], b: true);
-      add(['', 'Saldo kas & bank awal', c.opening], b: true);
+      add([tr('Kode'), tr('Akun'), tr('Jumlah')], b: true);
+      add(['', tr('Saldo kas & bank awal'), c.opening], b: true);
       for (final s in c.sections) {
         add(['', s.title.toUpperCase(), null], b: true);
         for (final r in s.rows) {
           add([r.code, r.name, r.amount]);
         }
-        add(['', 'Kas bersih', s.total], b: true);
+        add(['', tr('Kas bersih'), s.total], b: true);
       }
-      add(['', 'Kenaikan (penurunan) kas', c.netChange], b: true);
-      add(['', 'Saldo kas & bank akhir', c.closing], b: true);
+      add(['', tr('Kenaikan (penurunan) kas'), c.netChange], b: true);
+      add(['', tr('Saldo kas & bank akhir'), c.closing], b: true);
       add(['', '', null]);
-      add(['', 'SALDO PER AKUN KAS & BANK', null], b: true);
+      add(['', tr('SALDO PER AKUN KAS & BANK'), null], b: true);
       for (final a in c.accounts) {
         add([a.code, a.name, a.closing]);
       }
-      return (title: 'Arus Kas', rows: rows, bold: bold);
+      return (title: tr('Arus Kas'), rows: rows, bold: bold);
     case TaxReport t:
-      add(['Outlet', 'Pajak', 'Jumlah pesanan', 'Dasar pengenaan', 'Pajak dipungut', 'Refund', 'Pajak bersih'], b: true);
+      add([tr('Outlet'), tr('Pajak'), tr('Jumlah pesanan'), tr('Dasar pengenaan'), tr('Pajak dipungut'), tr('Refund'), tr('Pajak bersih')], b: true);
       for (final r in t.rows) {
         add([r.outletName, r.name, r.orders, r.base, r.tax, r.refunded, r.net]);
       }
       add(['TOTAL', '', null, t.totalBase, null, null, t.totalTax], b: true);
       add(['', '', null, null, null, null, null]);
-      add(['Akun', 'Terutang awal', 'Bertambah', 'Disetor', 'Terutang akhir', null, null], b: true);
+      add([tr('Akun'), tr('Terutang awal'), tr('Bertambah'), tr('Disetor'), tr('Terutang akhir'), null, null], b: true);
       for (final a in t.accounts) {
         add(['${a.code} ${a.name}', a.opening, a.accrued, a.paid, a.closing, null, null]);
       }
-      return (title: 'Pajak penjualan', rows: rows, bold: bold);
+      return (title: tr('Pajak penjualan'), rows: rows, bold: bold);
     case Pph21Report p:
-      add(['Nama', 'Jabatan', 'Outlet', 'Periode', 'Penghasilan bruto', 'PPh 21'], b: true);
+      add([tr('Nama'), tr('Jabatan'), tr('Outlet'), tr('Periode'), tr('Penghasilan bruto'), tr('PPh 21')], b: true);
       for (final r in p.rows) {
         add([r.userName, r.position, r.outletName, r.period, r.gross, r.pph21]);
       }
       add(['TOTAL', '', '', '', p.totalGross, p.totalPph21], b: true);
-      add(['Disetor bulan ini', '', '', '', null, p.paid]);
-      add(['Terutang akhir bulan', '', '', '', null, p.outstanding], b: true);
-      return (title: 'PPh 21', rows: rows, bold: bold);
+      add([tr('Disetor bulan ini'), '', '', '', null, p.paid]);
+      add([tr('Terutang akhir bulan'), '', '', '', null, p.outstanding], b: true);
+      return (title: tr('PPh 21'), rows: rows, bold: bold);
   }
-  return (title: 'Laporan', rows: rows, bold: bold);
+  return (title: tr('Laporan'), rows: rows, bold: bold);
 }
 
 String _safe(String s) => s.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-');
@@ -101,8 +102,8 @@ Future<void> exportReportXlsx(Object d, {required String period, required String
   final t = reportTable(d);
   final info = [
     [t.title],
-    ['Periode', period],
-    ['Outlet', outlet],
+    [tr('Periode'), period],
+    [tr('Outlet'), outlet],
   ];
   await shareBytes(
     'akuntansi-${_safe(t.title)}-${_safe(period)}.xlsx',
@@ -138,7 +139,7 @@ Future<void> exportReportPdf(Object d, {required String period, required String 
       ),
       footer: (ctx) => pw.Align(
         alignment: pw.Alignment.centerRight,
-        child: pw.Text('Halaman ${ctx.pageNumber}/${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 8)),
+        child: pw.Text(tr('Halaman {0}/{1}', [ctx.pageNumber, ctx.pagesCount]), style: const pw.TextStyle(fontSize: 8)),
       ),
       build: (_) => [
         pw.Table(

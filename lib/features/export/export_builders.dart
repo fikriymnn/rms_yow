@@ -17,6 +17,7 @@ class ExportData {
     required this.start,
     required this.end,
     this.source,
+    this.payroll = 0,
   });
 
   final List<Order> orders;
@@ -31,6 +32,9 @@ class ExportData {
   /// Filter sumber pesanan untuk data penjualan (null = semua). Laba rugi selalu semua sumber,
   /// karena biaya & HPP tidak bisa dipisah per sumber.
   final OrderSource? source;
+
+  /// Beban gaji slip terbit (server); 0 bila modul Penggajian mati / offline.
+  final int payroll;
 
   String get sourceLabel => source?.label ?? 'Semua sumber';
 
@@ -248,6 +252,7 @@ ProfitLoss profitLossOf(ExportData d) => computeProfitLoss(
   moves: d.moves,
   avgCost: d.avgCost,
   expenses: d.expenses,
+  payroll: d.payroll,
   start: d.start,
   end: d.end,
 );

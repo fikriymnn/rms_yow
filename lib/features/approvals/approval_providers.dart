@@ -7,6 +7,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/sync/sync_controller.dart';
 import '../auth/auth_providers.dart';
 import 'approval_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Jumlah di kotak masuk dan pengajuan terbuka, disegarkan tiap 20 detik.
 final approvalCountsProvider = StreamProvider<ApprovalCounts>((ref) async* {
@@ -98,7 +99,7 @@ Future<ApprovalRequest> submitPurchaseOrder(WidgetRef ref, String poId) async {
   if (!await waitUntilSynced(ref, 'purchase_orders', poId)) {
     throw ApiException(
       null,
-      'Draf PO belum tersinkron ke server. Periksa koneksi lalu coba lagi.',
+      tr('Draf PO belum tersinkron ke server. Periksa koneksi lalu coba lagi.'),
     );
   }
   final m =

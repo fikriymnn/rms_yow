@@ -22,10 +22,11 @@ import 'purchasing_providers.dart';
 import '../approvals/pending_requests_card.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 String poStatusText(PurchaseOrder po, Map<String, double>? received) =>
     (po.status == PoStatus.ordered && received != null && received.isNotEmpty)
-    ? 'Diterima sebagian'
+    ? tr('Diterima sebagian')
     : po.status.label;
 
 Tone poTone(PurchaseOrder po, Map<String, double>? received) =>
@@ -60,7 +61,7 @@ class PoTab extends ConsumerStatefulWidget {
 class _PoTabState extends ConsumerState<PoTab> {
   PoStatus? _filter;
   String? _selected;
-  static final _fmt = DateFormat('d MMM yyyy');
+  static DateFormat get _fmt => DateFormat('d MMM yyyy');
 
   void _open(PurchaseOrder po, bool wide) {
     if (wide) {
@@ -92,7 +93,7 @@ class _PoTabState extends ConsumerState<PoTab> {
               MaterialPageRoute(builder: (_) => const PoEditorPage()),
             ),
             icon: const Icon(Icons.add),
-            label: const Text('Buat PO'),
+            label: Text(tr('Buat PO')),
           ),
           body: Column(
             children: [
@@ -109,7 +110,7 @@ class _PoTabState extends ConsumerState<PoTab> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text(s?.label ?? 'Semua'),
+                          label: Text(s?.label ?? tr('Semua')),
                           selected: _filter == s,
                           onSelected: (_) => setState(() => _filter = s),
                         ),
@@ -126,8 +127,8 @@ class _PoTabState extends ConsumerState<PoTab> {
                     ? EmptyState(
                         icon: Icons.shopping_cart_outlined,
                         title: all.isEmpty
-                            ? 'Belum ada PO'
-                            : 'Tidak ada PO pada filter ini',
+                            ? tr('Belum ada PO')
+                            : tr('Tidak ada PO pada filter ini'),
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
@@ -190,7 +191,7 @@ class _PoTabState extends ConsumerState<PoTab> {
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            '${_fmt.format(DateTime.fromMillisecondsSinceEpoch(po.createdAt))} • ${po.lines.length} item',
+                                            tr('{0} • {1} item', [_fmt.format(DateTime.fromMillisecondsSinceEpoch(po.createdAt)), po.lines.length]),
                                             style: GoogleFonts.plusJakartaSans(
                                               fontSize: 12,
                                               color: AppColors.muted,
@@ -241,10 +242,10 @@ class _PoTabState extends ConsumerState<PoTab> {
             const VerticalDivider(width: 1),
             Expanded(
               child: _selected == null
-                  ? const EmptyState(
+                  ? EmptyState(
                       icon: Icons.touch_app_outlined,
-                      title: 'Pilih PO',
-                      message: 'Rinciannya tampil di sini',
+                      title: tr('Pilih PO'),
+                      message: tr('Rinciannya tampil di sini'),
                     )
                   : PoDetailView(key: ValueKey(_selected), poId: _selected!),
             ),
@@ -289,13 +290,13 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
         .where((i) => !_lines.any((l) => l.ingredientId == i.id))
         .toList();
     if (ings.isEmpty) {
-      _toast('Tidak ada bahan lain. Tambahkan di Stok → Bahan.');
+      _toast(tr('Tidak ada bahan lain. Tambahkan di Stok → Bahan.'));
       return;
     }
     final ing = await showAppDialog<Ingredient>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Pilih bahan'),
+        title: Text(tr('Pilih bahan')),
         children: [
           for (final i in ings)
             SimpleDialogOption(
@@ -312,14 +313,17 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     final r = await formDialog(
       context,
       ing.name,
-      ['Jumlah ($unit)', 'Harga per $unit (Rp)'],
-      initial: ['', avg == null ? '' : '${(avg * factor).round()}'],
-      numeric: {0, 1},
+      [tr('Jumlah'), tr('Harga per {0}', [unit])],
+      initial: ['', avg == null ? '' : rupiahInput((avg * factor).round())],
+      numeric: {0},
+      money: {1},
+      suffixes: {0: unit},
+      helpers: {if (avg != null) 1: tr('Terisi dari harga beli rata-rata, ubah bila berbeda')},
     );
     if (r == null) return;
-    final q = parseNum(r[0]), p = parseNum(r[1]);
+    final q = parseNum(r[0]), p = r[1].isEmpty ? null : parseRupiah(r[1]);
     if (q == null || q <= 0 || p == null || p < 0) {
-      _toast('Jumlah dan harga harus diisi');
+      _toast(tr('Jumlah dan harga harus diisi'));
       return;
     }
     setState(
@@ -341,12 +345,14 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     final r = await formDialog(
       context,
       l.name,
-      ['Jumlah (${l.unitLabel})', 'Harga per ${l.unitLabel} (Rp)'],
-      initial: [qtyPlain(l.qty), '${l.unitPrice}'],
-      numeric: {0, 1},
+      [tr('Jumlah'), tr('Harga per {0}', [l.unitLabel])],
+      initial: [qtyPlain(l.qty), rupiahInput(l.unitPrice)],
+      numeric: {0},
+      money: {1},
+      suffixes: {0: l.unitLabel},
     );
     if (r == null) return;
-    final q = parseNum(r[0]), p = parseNum(r[1]);
+    final q = parseNum(r[0]), p = r[1].isEmpty ? null : parseRupiah(r[1]);
     if (q == null || q <= 0 || p == null || p < 0) return;
     setState(() => _lines[i] = l.copyWith(qty: q, unitPrice: p.round()));
   }
@@ -357,7 +363,7 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     final suppliers = ref.read(suppliersProvider).value ?? <Supplier>[];
     final sup = suppliers.where((s) => s.id == _supplierId).firstOrNull;
     if (sup == null || _lines.isEmpty) {
-      _toast('Pilih supplier dan tambahkan minimal satu bahan');
+      _toast(tr('Pilih supplier dan tambahkan minimal satu bahan'));
       return false;
     }
     await ref
@@ -392,7 +398,7 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     try {
       await submitPurchaseOrder(ref, _id);
       messenger.showSnackBar(
-        const SnackBar(content: Text('PO diajukan untuk persetujuan')),
+        SnackBar(content: Text(tr('PO diajukan untuk persetujuan'))),
       );
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -402,11 +408,11 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
 
   String? _chainNote(AppUser? u, Map<String, String>? labels) {
     if (u == null || u.can('purchase_orders.direct_order')) return null;
-    final l1 = labels?['l1'] ?? 'penyetuju tingkat 1';
+    final l1 = labels?['l1'] ?? tr('penyetuju tingkat 1');
     final last = labels?['final'] ?? 'owner';
     return u.can('approvals.approve_l1')
-        ? 'Pengajuan diteruskan langsung ke $last.'
-        : 'Pengajuan diteruskan ke $l1, lalu ke $last.';
+        ? tr('Pengajuan diteruskan langsung ke {0}.', [last])
+        : tr('Pengajuan diteruskan ke {0}, lalu ke {1}.', [l1, last]);
   }
 
   Widget _lineTile(int i) {
@@ -454,7 +460,7 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
                 ),
               ),
               IconButton(
-                tooltip: 'Hapus',
+                tooltip: tr('Hapus'),
                 icon: const Icon(Icons.close, size: 20),
                 onPressed: () => setState(() => _lines.removeAt(i)),
               ),
@@ -481,7 +487,7 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
         Row(
           children: [
             Text(
-              'Total PO',
+              tr('Total PO'),
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -524,14 +530,14 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
             Expanded(
               child: OutlinedButton(
                 onPressed: () => _save(order: false),
-                child: const Text('Simpan draft'),
+                child: Text(tr('Simpan draft')),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton(
                 onPressed: () => isOwner ? _save(order: true) : _submit(),
-                child: Text(isOwner ? 'Pesan' : 'Ajukan'),
+                child: Text(isOwner ? tr('Pesan') : tr('Ajukan')),
               ),
             ),
           ],
@@ -569,16 +575,16 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
     final supplierCard = SectionCard(
-      title: 'Supplier',
+      title: tr('Supplier'),
       child: suppliers.isEmpty
           ? Text(
-              'Tambahkan supplier dulu di tab Supplier.',
+              tr('Tambahkan supplier dulu di tab Supplier.'),
               style: GoogleFonts.plusJakartaSans(fontSize: 13.5, color: AppColors.muted),
             )
           : DropdownButtonFormField<String>(
               initialValue: _supplierId,
               isExpanded: true,
-              decoration: const InputDecoration(hintText: 'Pilih supplier'),
+              decoration: InputDecoration(hintText: tr('Pilih supplier')),
               items: [
                 for (final s in suppliers)
                   DropdownMenuItem(value: s.id, child: Text(s.name)),
@@ -588,17 +594,17 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     );
 
     final itemsCard = SectionCard(
-      title: 'Item (${_lines.length})',
+      title: tr('Item ({0})', [_lines.length]),
       trailing: TextButton.icon(
         onPressed: _addLine,
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('Tambah bahan'),
+        label: Text(tr('Tambah bahan')),
       ),
       child: _lines.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.inventory_2_outlined,
-              title: 'Belum ada item',
-              message: 'Ketuk "Tambah bahan"',
+              title: tr('Belum ada item'),
+              message: tr('Ketuk "Tambah bahan"'),
             )
           : Column(
               children: [for (var i = 0; i < _lines.length; i++) _lineTile(i)],
@@ -606,11 +612,11 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     );
 
     final noteCard = SectionCard(
-      title: 'Catatan',
+      title: tr('Catatan'),
       child: TextField(
         controller: _note,
         maxLines: 2,
-        decoration: const InputDecoration(hintText: 'Opsional'),
+        decoration: InputDecoration(hintText: tr('Opsional')),
       ),
     );
 
@@ -626,7 +632,7 @@ class _PoEditorPageState extends ConsumerState<PoEditorPage> {
     );
 
     return Scaffold(
-      appBar: RmsAppBar(title: Text(widget.po == null ? 'PO baru' : _number)),
+      appBar: RmsAppBar(title: Text(widget.po == null ? tr('PO baru') : _number)),
       body: wide
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -658,7 +664,7 @@ class PoDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: RmsAppBar(title: const Text('Detail PO')),
+    appBar: RmsAppBar(title: Text(tr('Detail PO'))),
     body: PoDetailView(poId: poId),
   );
 }
@@ -672,7 +678,7 @@ class _PoSteps extends StatelessWidget {
     if (po.status == PoStatus.rejected || po.status == PoStatus.cancelled) {
       return const SizedBox.shrink();
     }
-    const labels = ['Draft', 'Diajukan', 'Dipesan', 'Selesai'];
+    final labels = [tr('Draft'), tr('Diajukan'), tr('Dipesan'), tr('Selesai')];
     final current = switch (po.status) {
       PoStatus.draft => 0,
       PoStatus.pending => 1,
@@ -750,11 +756,11 @@ class PoDetailView extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ya'),
+              child: Text(tr('Ya')),
             ),
           ],
         ),
@@ -770,7 +776,7 @@ class PoDetailView extends ConsumerWidget {
     try {
       await submitPurchaseOrder(ref, po.id);
       messenger.showSnackBar(
-        const SnackBar(content: Text('PO diajukan untuk persetujuan')),
+        SnackBar(content: Text(tr('PO diajukan untuk persetujuan'))),
       );
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
@@ -805,11 +811,11 @@ class PoDetailView extends ConsumerWidget {
         TextButton(
           style: TextButton.styleFrom(foregroundColor: AppColors.danger),
           onPressed: () async {
-            if (await _confirm(context, 'Batalkan PO ini?')) {
+            if (await _confirm(context, tr('Batalkan PO ini?'))) {
               await repo.save(po.copyWith(status: PoStatus.cancelled));
             }
           },
-          child: const Text('Batalkan'),
+          child: Text(tr('Batalkan')),
         ),
       if (po.status == PoStatus.draft) ...[
         OutlinedButton(
@@ -817,32 +823,32 @@ class PoDetailView extends ConsumerWidget {
             context,
             MaterialPageRoute(builder: (_) => PoEditorPage(po: po)),
           ),
-          child: const Text('Edit'),
+          child: Text(tr('Edit')),
         ),
         if (isOwner)
           FilledButton(
             onPressed: () => repo.save(po.copyWith(status: PoStatus.ordered)),
-            child: const Text('Pesan'),
+            child: Text(tr('Pesan')),
           )
         else
           FilledButton(
             onPressed: () => _submit(context, ref, po),
-            child: const Text('Ajukan'),
+            child: Text(tr('Ajukan')),
           ),
       ],
       if (po.status == PoStatus.ordered) ...[
         OutlinedButton(
           onPressed: () async {
-            if (await _confirm(context, 'Tutup PO ini (sisa tidak dikirim)?')) {
+            if (await _confirm(context, tr('Tutup PO ini (sisa tidak dikirim)?'))) {
               await repo.save(po.copyWith(status: PoStatus.closed));
             }
           },
-          child: const Text('Tutup PO'),
+          child: Text(tr('Tutup PO')),
         ),
         if (canReceive)
           FilledButton(
             onPressed: () => showReceiveDialog(context, ref, po, received),
-            child: const Text('Terima barang'),
+            child: Text(tr('Terima barang')),
           ),
       ],
     ];
@@ -878,21 +884,21 @@ class PoDetailView extends ConsumerWidget {
               if (po.status == PoStatus.pending)
                 banner(
                   Icons.hourglass_top,
-                  'Menunggu persetujuan. Pantau di tab Persetujuan.',
+                  tr('Menunggu persetujuan. Pantau di tab Persetujuan.'),
                   const Color(0xFFF7EBD6),
                   const Color(0xFF8A5A12),
                 ),
               if (po.status == PoStatus.rejected)
                 banner(
                   Icons.cancel_outlined,
-                  'Ditolak. Alasannya ada di Persetujuan → Pengajuan saya. Buat PO baru bila perlu.',
+                  tr('Ditolak. Alasannya ada di Persetujuan → Pengajuan saya. Buat PO baru bila perlu.'),
                   AppColors.roseSoft,
                   AppColors.primary,
                 ),
               if (po.status == PoStatus.cancelled)
                 banner(
                   Icons.block,
-                  'PO ini dibatalkan.',
+                  tr('PO ini dibatalkan.'),
                   AppColors.divider,
                   AppColors.muted,
                 ),
@@ -945,26 +951,26 @@ class PoDetailView extends ConsumerWidget {
                     const Divider(height: 1),
                     const SizedBox(height: 8),
                     KvRow(
-                      'Tanggal',
+                      tr('Tanggal'),
                       fmt.format(
                         DateTime.fromMillisecondsSinceEpoch(po.createdAt),
                       ),
                     ),
                     if (po.createdByName.isNotEmpty)
-                      KvRow('Dibuat oleh', po.createdByName),
+                      KvRow(tr('Dibuat oleh'), po.createdByName),
                     KvRow(
-                      'Total PO',
+                      tr('Total PO'),
                       rupiah.format(po.total),
                       bold: true,
                       color: AppColors.primary,
                     ),
-                    if (po.note.isNotEmpty) KvRow('Catatan', po.note),
+                    if (po.note.isNotEmpty) KvRow(tr('Catatan'), po.note),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
               SectionCard(
-                title: 'Item (${po.lines.length})',
+                title: tr('Item ({0})', [po.lines.length]),
                 child: Column(
                   children: [
                     for (final l in po.lines)
@@ -1009,7 +1015,7 @@ class PoDetailView extends ConsumerWidget {
                                     ),
                                     if (showProgress)
                                       Text(
-                                        'Diterima ${qtyText(received[l.ingredientId] ?? 0)}/${qtyText(l.qty)}',
+                                        tr('Diterima {0}/{1}', [qtyText(received[l.ingredientId] ?? 0), qtyText(l.qty)]),
                                         style: GoogleFonts.plusJakartaSans(
                                           fontSize: 12,
                                           color: AppColors.muted,
@@ -1043,7 +1049,7 @@ class PoDetailView extends ConsumerWidget {
               if (receipts.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Penerimaan (${receipts.length})',
+                  title: tr('Penerimaan ({0})', [receipts.length]),
                   child: Column(
                     children: [
                       for (final r in receipts)
@@ -1143,15 +1149,15 @@ Future<void> showReceiveDialog(
       ),
   ];
   final price = [
-    for (final l in po.lines) TextEditingController(text: '${l.unitPrice}'),
+    for (final l in po.lines) TextEditingController(text: rupiahInput(l.unitPrice)),
   ];
   final invoice = TextEditingController();
-  final paid = TextEditingController(text: '0');
+  final paid = TextEditingController();
   var fromDrawer = false;
   final canPay = user?.can('supplier_payments.create') ?? false;
 
   int lineTotal(int i) =>
-      ((parseNum(qty[i].text) ?? 0) * (int.tryParse(price[i].text) ?? 0))
+      ((parseNum(qty[i].text) ?? 0) * parseRupiah(price[i].text))
           .round();
 
   final ok = await showAppDialog<bool>(
@@ -1161,7 +1167,7 @@ Future<void> showReceiveDialog(
         final total = [
           for (var i = 0; i < po.lines.length; i++) lineTotal(i),
         ].fold<int>(0, (a, b) => a + b);
-        final paidNow = int.tryParse(paid.text) ?? 0;
+        final paidNow = parseRupiah(paid.text);
         final drawerOn = fromDrawer && paidNow > 0;
         final valid =
             total > 0 &&
@@ -1170,7 +1176,7 @@ Future<void> showReceiveDialog(
             (!drawerOn || canDrawer);
 
         return AlertDialog(
-          title: const Text('Terima barang'),
+          title: Text(tr('Terima barang')),
           content: SizedBox(
             width: 460,
             child: ListView(
@@ -1200,7 +1206,7 @@ Future<void> showReceiveDialog(
                               ),
                             ),
                             Text(
-                              'Dipesan ${qtyText(po.lines[i].qty)} • sudah ${qtyText(before[po.lines[i].ingredientId] ?? 0)}',
+                              tr('Dipesan {0} • sudah {1}', [qtyText(po.lines[i].qty), qtyText(before[po.lines[i].ingredientId] ?? 0)]),
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11.5,
                                 color: AppColors.muted,
@@ -1218,8 +1224,8 @@ Future<void> showReceiveDialog(
                                     const TextInputType.numberWithOptions(
                                       decimal: true,
                                     ),
-                                decoration: const InputDecoration(
-                                  labelText: 'Diterima',
+                                decoration: InputDecoration(
+                                  labelText: tr('Diterima'),
                                   isDense: true,
                                 ),
                                 onChanged: (_) => setS(() {}),
@@ -1230,8 +1236,10 @@ Future<void> showReceiveDialog(
                               child: TextField(
                                 controller: price[i],
                                 keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                  labelText: 'Harga/satuan',
+                                inputFormatters: const [ThousandsInputFormatter()],
+                                decoration: InputDecoration(
+                                  labelText: tr('Harga/satuan'),
+                                  prefixText: tr('Rp '),
                                   isDense: true,
                                 ),
                                 onChanged: (_) => setS(() {}),
@@ -1257,8 +1265,8 @@ Future<void> showReceiveDialog(
                   ),
                 TextField(
                   controller: invoice,
-                  decoration: const InputDecoration(
-                    labelText: 'No. faktur / nota (opsional)',
+                  decoration: InputDecoration(
+                    labelText: tr('No. faktur / nota (opsional)'),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1274,7 +1282,7 @@ Future<void> showReceiveDialog(
                   child: Row(
                     children: [
                       Text(
-                        'Total diterima',
+                        tr('Total diterima'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13.5,
                           color: AppColors.muted,
@@ -1297,19 +1305,20 @@ Future<void> showReceiveDialog(
                   TextField(
                     controller: paid,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Dibayar sekarang (Rp)',
-                      prefixText: 'Rp ',
+                    inputFormatters: const [ThousandsInputFormatter()],
+                    decoration: InputDecoration(
+                      labelText: tr('Dibayar sekarang (Rp)'),
+                      prefixText: tr('Rp '),
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Dibayar dari kas laci'),
+                    title: Text(tr('Dibayar dari kas laci')),
                     subtitle: Text(
                       canDrawer
-                          ? 'Mengurangi kas shift berjalan'
-                          : 'Butuh shift aktif milik Anda',
+                          ? tr('Mengurangi kas shift berjalan')
+                          : tr('Butuh shift aktif milik Anda'),
                     ),
                     value: fromDrawer,
                     onChanged: (canDrawer && paidNow > 0)
@@ -1324,7 +1333,7 @@ Future<void> showReceiveDialog(
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        'Pembayaran melebihi total',
+                        tr('Pembayaran melebihi total'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           color: AppColors.primary,
@@ -1339,7 +1348,7 @@ Future<void> showReceiveDialog(
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        'Sisa menjadi hutang: ${rupiah.format(total - paidNow)}',
+                        tr('Sisa menjadi hutang: {0}', [rupiah.format(total - paidNow)]),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1354,11 +1363,11 @@ Future<void> showReceiveDialog(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: valid ? () => Navigator.pop(ctx, true) : null,
-              child: const Text('Terima'),
+              child: Text(tr('Terima')),
             ),
           ],
         );
@@ -1374,12 +1383,12 @@ Future<void> showReceiveDialog(
     received.add(
       po.lines[i].copyWith(
         qty: q,
-        unitPrice: int.tryParse(price[i].text) ?? po.lines[i].unitPrice,
+        unitPrice: price[i].text.trim().isEmpty ? po.lines[i].unitPrice : parseRupiah(price[i].text),
       ),
     );
   }
   if (received.isEmpty) return;
-  final paidNow = int.tryParse(paid.text) ?? 0;
+  final paidNow = parseRupiah(paid.text);
   await receiveGoods(
     ref,
     po: po,
@@ -1391,7 +1400,7 @@ Future<void> showReceiveDialog(
   );
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Barang diterima, stok diperbarui')),
+      SnackBar(content: Text(tr('Barang diterima, stok diperbarui'))),
     );
   }
 }

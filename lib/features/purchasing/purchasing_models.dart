@@ -1,3 +1,5 @@
+import 'package:rms_yow/core/l10n/l10n.dart';
+
 double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
 
 class Supplier {
@@ -94,8 +96,9 @@ enum PoStatus {
   cancelled('Dibatalkan'),
   rejected('Ditolak'); // diatur server
 
-  const PoStatus(this.label);
-  final String label;
+  const PoStatus(this._label);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
 }
 
 class PurchaseOrder {

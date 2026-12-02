@@ -19,6 +19,7 @@ import 'proposal_providers.dart';
 import 'proposals_page.dart' show proposalTone;
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Halaman penuh (HP). Di Tab lanskap dan Web, ProposalDetailView dipakai di panel kanan.
 class ProposalDetailPage extends StatelessWidget {
@@ -30,7 +31,7 @@ class ProposalDetailPage extends StatelessWidget {
     type: 'proposal',
     refId: proposalId,
     child: Scaffold(
-      appBar: RmsAppBar(title: const Text('Usulan menu')),
+      appBar: RmsAppBar(title: Text(tr('Usulan menu'))),
       body: ProposalDetailView(proposalId: proposalId),
     ),
   );
@@ -54,17 +55,17 @@ class ProposalDetailView extends ConsumerWidget {
     if (user == null) return;
     final r = await formDialog(
       context,
-      'Setujui "${p.name}"',
-      ['Harga final (Rp)', 'Catatan (opsional)'],
-      initial: ['${p.proposedPrice}', ''],
-      numeric: {0},
-      okLabel: 'Setujui',
-      hint: 'Setelah disetujui, menu terbit di semua outlet.',
+      tr('Setujui "{0}"', [p.name]),
+      [tr('Harga final (Rp)'), tr('Catatan (opsional)')],
+      initial: [rupiahInput(p.proposedPrice), ''],
+      money: {0},
+      okLabel: tr('Setujui'),
+      hint: tr('Setelah disetujui, menu terbit di semua outlet.'),
     );
     if (r == null) return;
-    final price = int.tryParse(r[0]) ?? 0;
+    final price = parseRupiah(r[0]);
     if (price <= 0) {
-      _toast(context, 'Harga final harus diisi');
+      _toast(context, tr('Harga final harus diisi'));
       return;
     }
     await ref
@@ -78,7 +79,7 @@ class ProposalDetailView extends ConsumerWidget {
             note: r[1],
           ),
         );
-    _toast(context, 'Disetujui. Menu terbit di semua outlet setelah sinkron.');
+    _toast(context, tr('Disetujui. Menu terbit di semua outlet setelah sinkron.'));
   }
 
   Future<void> _reject(
@@ -88,7 +89,7 @@ class ProposalDetailView extends ConsumerWidget {
   ) async {
     final user = ref.read(appUserProvider).value;
     if (user == null) return;
-    final reason = await askReason(context, 'Alasan penolakan');
+    final reason = await askReason(context, tr('Alasan penolakan'));
     if (reason == null) return;
     await ref
         .read(proposalRepositoryProvider)
@@ -100,7 +101,7 @@ class ProposalDetailView extends ConsumerWidget {
             note: reason,
           ),
         );
-    _toast(context, 'Usulan ditolak');
+    _toast(context, tr('Usulan ditolak'));
   }
 
   Future<void> _withdraw(
@@ -111,22 +112,22 @@ class ProposalDetailView extends ConsumerWidget {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Tarik usulan ini?'),
+        title: Text(tr('Tarik usulan ini?')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(tr('Batal')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Tarik'),
+            child: Text(tr('Tarik')),
           ),
         ],
       ),
     );
     if (ok != true) return;
     await ref.read(proposalRepositoryProvider).save(p.withdraw());
-    _toast(context, 'Usulan ditarik');
+    _toast(context, tr('Usulan ditarik'));
   }
 
   @override
@@ -235,7 +236,7 @@ class ProposalDetailView extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            p.isChange ? 'Perubahan menu / harga' : 'Menu baru',
+                            p.isChange ? tr('Perubahan menu / harga') : tr('Menu baru'),
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 13,
                               color: AppColors.muted,
@@ -250,41 +251,41 @@ class ProposalDetailView extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               SectionCard(
-                title: 'Informasi',
+                title: tr('Informasi'),
                 child: Column(
                   children: [
                     row(
-                      'Diajukan oleh',
+                      tr('Diajukan oleh'),
                       '${p.submittedByName} • ${at(p.createdAt)}',
                     ),
-                    if (p.category.isNotEmpty) row('Kategori', p.category),
+                    if (p.category.isNotEmpty) row(tr('Kategori'), p.category),
                     if (p.description.isNotEmpty)
-                      row('Deskripsi', p.description),
+                      row(tr('Deskripsi'), p.description),
                     if (live != null)
-                      row('Harga saat ini', rupiah.format(live.price)),
-                    row('Harga usulan', rupiah.format(p.proposedPrice)),
+                      row(tr('Harga saat ini'), rupiah.format(live.price)),
+                    row(tr('Harga usulan'), rupiah.format(p.proposedPrice)),
                     if (p.finalPrice != null)
-                      row('Harga final', rupiah.format(p.finalPrice)),
+                      row(tr('Harga final'), rupiah.format(p.finalPrice)),
                     if (p.decidedByName != null)
                       row(
-                        'Diputuskan oleh',
+                        tr('Diputuskan oleh'),
                         '${p.decidedByName}${p.decidedAt == null ? '' : ' • ${at(p.decidedAt!)}'}',
                       ),
                     if (p.decisionNote.isNotEmpty)
-                      row('Catatan', p.decisionNote),
+                      row(tr('Catatan'), p.decisionNote),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
               SectionCard(
-                title: 'Resep per porsi',
+                title: tr('Resep per porsi'),
                 child: p.recipe == null
                     ? Text(
                         p.noRecipe == true
-                            ? 'Menu tanpa resep: penjualan tidak memotong stok bahan.'
+                            ? tr('Menu tanpa resep: penjualan tidak memotong stok bahan.')
                             : p.isChange
-                            ? 'Resep tidak diubah pada usulan ini.'
-                            : 'Tanpa resep.',
+                            ? tr('Resep tidak diubah pada usulan ini.')
+                            : tr('Tanpa resep.'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13.5,
                           color: AppColors.muted,
@@ -304,7 +305,7 @@ class ProposalDetailView extends ConsumerWidget {
                                       children: [
                                         Text(
                                           ings[l.ingredientId]?.name ??
-                                              '(bahan dihapus)',
+                                              tr('(bahan dihapus)'),
                                           style: GoogleFonts.plusJakartaSans(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
@@ -312,7 +313,7 @@ class ProposalDetailView extends ConsumerWidget {
                                         ),
                                         if (avg[l.ingredientId] == null)
                                           Text(
-                                            'belum ada harga beli',
+                                            tr('belum ada harga beli'),
                                             style: GoogleFonts.plusJakartaSans(
                                               fontSize: 12,
                                               color: AppColors.danger,
@@ -336,7 +337,7 @@ class ProposalDetailView extends ConsumerWidget {
                             children: [
                               metric('Food cost', rupiah.format(cost!.round())),
                               metric(
-                                'Margin usulan',
+                                tr('Margin usulan'),
                                 '${marginPct(p.proposedPrice, cost)}%',
                                 color: AppColors.primary,
                               ),
@@ -372,14 +373,14 @@ class ProposalDetailView extends ConsumerWidget {
                               foregroundColor: AppColors.danger,
                             ),
                             onPressed: () => _reject(context, ref, p),
-                            child: const Text('Tolak'),
+                            child: Text(tr('Tolak')),
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: FilledButton(
                             onPressed: () => _approve(context, ref, p),
-                            child: const Text('Setujui'),
+                            child: Text(tr('Setujui')),
                           ),
                         ),
                       ],
@@ -389,7 +390,7 @@ class ProposalDetailView extends ConsumerWidget {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: () => _withdraw(context, ref, p),
-                            child: const Text('Tarik usulan'),
+                            child: Text(tr('Tarik usulan')),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -401,7 +402,7 @@ class ProposalDetailView extends ConsumerWidget {
                                 builder: (_) => ProposalEditorPage(existing: p),
                               ),
                             ),
-                            child: const Text('Edit'),
+                            child: Text(tr('Edit')),
                           ),
                         ),
                       ],

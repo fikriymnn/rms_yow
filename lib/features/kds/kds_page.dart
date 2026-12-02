@@ -13,6 +13,7 @@ import '../orders/order_models.dart';
 import '../orders/order_providers.dart';
 import '../tables/tables_providers.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 typedef _Ticket = ({Order order, List<OrderItem> items});
 
@@ -65,8 +66,8 @@ class _KdsPageState extends ConsumerState<KdsPage> {
     if (o.source.isOnline) return 'Takeaway · ${o.source.label}';
     if (o.tableId == null) return 'Takeaway';
     final name = tables[o.tableId] ?? '';
-    if (name.isEmpty) return 'Meja';
-    return name.toLowerCase().startsWith('meja') ? name : 'Meja $name';
+    if (name.isEmpty) return tr('Meja');
+    return name.toLowerCase().startsWith('meja') ? name : tr('Meja {0}', [name]);
   }
 
   @override
@@ -103,11 +104,11 @@ class _KdsPageState extends ConsumerState<KdsPage> {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Dapur'),
+        title: Text(tr('Dapur')),
         pageActions: [
           PageAction(
             icon: Icons.insights_outlined,
-            label: 'Riwayat & KPI dapur',
+            label: tr('Riwayat & KPI dapur'),
             shortLabel: 'KPI',
             onPressed: () => Navigator.push(
               context,
@@ -133,12 +134,12 @@ class _KdsPageState extends ConsumerState<KdsPage> {
               segments: [
                 ButtonSegment(
                   value: false,
-                  label: Text('Antrian  ${queue.length}'),
+                  label: Text(tr('Antrian  {0}', [queue.length])),
                 ),
                 ButtonSegment(
                   value: true,
                   label: Text(
-                    '${_foodcourt ? 'Siap diantar / diambil' : 'Siap antar'}  ${readyList.length}',
+                    '${_foodcourt ? tr('Siap diantar / diambil') : tr('Siap antar')}  ${readyList.length}',
                   ),
                 ),
               ],
@@ -154,9 +155,9 @@ class _KdsPageState extends ConsumerState<KdsPage> {
                         : Icons.soup_kitchen_outlined,
                     title: _showReady
                         ? (_foodcourt
-                              ? 'Tidak ada yang siap diantar / diambil'
-                              : 'Tidak ada yang siap diantar')
-                        : 'Tidak ada antrian',
+                              ? tr('Tidak ada yang siap diantar / diambil')
+                              : tr('Tidak ada yang siap diantar'))
+                        : tr('Tidak ada antrian'),
                   )
                 : LayoutBuilder(
                     builder: (context, c) {
@@ -268,7 +269,7 @@ class _KdsPageState extends ConsumerState<KdsPage> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '$mins mnt',
+                        tr('{0} mnt', [mins]),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -304,8 +305,8 @@ class _KdsPageState extends ConsumerState<KdsPage> {
               icon: const Icon(Icons.done_all),
               label: Text(
                 _showReady
-                    ? (_foodcourt ? 'Semua selesai' : 'Semua diantar')
-                    : 'Semua siap',
+                    ? (_foodcourt ? tr('Semua selesai') : tr('Semua diantar'))
+                    : tr('Semua siap'),
               ),
             ),
           ),
@@ -316,9 +317,9 @@ class _KdsPageState extends ConsumerState<KdsPage> {
 
   Widget _row(Order o, OrderItem it, KitchenStatus s) {
     final (label, next) = switch (s) {
-      KitchenStatus.newItem => ('Mulai', KitchenStatus.preparing),
-      KitchenStatus.preparing => ('Siap', KitchenStatus.ready),
-      _ => (_foodcourt ? 'Selesai' : 'Antar', KitchenStatus.served),
+      KitchenStatus.newItem => (tr('Mulai'), KitchenStatus.preparing),
+      KitchenStatus.preparing => (tr('Siap'), KitchenStatus.ready),
+      _ => (_foodcourt ? tr('Selesai') : tr('Antar'), KitchenStatus.served),
     };
     const btnSize = Size(84, 46);
     return Row(
@@ -344,9 +345,9 @@ class _KdsPageState extends ConsumerState<KdsPage> {
                 ),
               ),
               if (s == KitchenStatus.preparing)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 4),
-                  child: StatusPill('Diproses', tone: Tone.warning),
+                  child: StatusPill(tr('Diproses'), tone: Tone.warning),
                 ),
               if (it.note.isNotEmpty)
                 Container(

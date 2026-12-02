@@ -11,6 +11,7 @@ import 'notification_providers.dart';
 import 'notification_router.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -58,7 +59,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final async = ref.watch(notificationsListProvider);
     final fmt = DateFormat('d MMM HH:mm');
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Notifikasi')),
+      appBar: RmsAppBar(title: Text(tr('Notifikasi'))),
       body: Column(
         children: [
           const _PermissionBanner(),
@@ -84,7 +85,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                         children: [
                           Padding(
                             padding: EdgeInsets.all(32),
-                            child: Center(child: Text('Belum ada notifikasi')),
+                            child: Center(child: Text(tr('Belum ada notifikasi'))),
                           ),
                         ],
                       )
@@ -205,13 +206,13 @@ class _PermissionBanner extends StatelessWidget {
         color: Theme.of(context).colorScheme.errorContainer,
         child: ListTile(
           leading: const Icon(Icons.notifications_off_outlined),
-          title: const Text('Notifikasi dimatikan'),
-          subtitle: const Text(
-            'Aktifkan agar pesanan dan persetujuan tidak terlewat.',
+          title: Text(tr('Notifikasi dimatikan')),
+          subtitle: Text(
+            tr('Aktifkan agar pesanan dan persetujuan tidak terlewat.'),
           ),
           trailing: TextButton(
             onPressed: openAppSettings,
-            child: const Text('Buka'),
+            child: Text(tr('Buka')),
           ),
         ),
       );

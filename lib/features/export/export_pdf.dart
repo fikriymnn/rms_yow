@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/format.dart';
 import '../orders/order_models.dart';
 import 'export_builders.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Ringkasan: laba rugi, penjualan per metode bayar, biaya, menu terlaris.
 Future<Uint8List> buildSummaryPdf(ExportData d, String periodLabel) async {
@@ -18,7 +19,7 @@ Future<Uint8List> buildSummaryPdf(ExportData d, String periodLabel) async {
   final qty = <String, int>{};
   final rev = <String, int>{};
   for (final o in sold) {
-    final m = o.payMethod?.label ?? 'Lainnya';
+    final m = o.payMethod?.label ?? trBoth('Lainnya', 'Other');
     byMethod[m] = (byMethod[m] ?? 0) + o.total;
     for (final it in o.items) {
       qty[it.name] = (qty[it.name] ?? 0) + it.qty;
@@ -63,53 +64,52 @@ Future<Uint8List> buildSummaryPdf(ExportData d, String periodLabel) async {
       footer: (ctx) => pw.Align(
         alignment: pw.Alignment.centerRight,
         child: pw.Text(
-          'Halaman ${ctx.pageNumber}/${ctx.pagesCount}',
+          tr('Halaman {0}/{1}', [ctx.pageNumber, ctx.pagesCount]),
           style: const pw.TextStyle(fontSize: 9),
         ),
       ),
       build: (_) => [
         pw.Text(
-          'Laporan Ringkasan',
+          tr('Laporan Ringkasan'),
           style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
         ),
         pw.Text(periodLabel),
-        pw.Text('Sumber pesanan: ${d.sourceLabel}'),
+        pw.Text(tr('Sumber pesanan: {0}', [d.sourceLabel])),
         pw.Text(
-          'Dibuat ${DateFormat('d MMM yyyy HH:mm').format(DateTime.now())}',
+          tr('Dibuat {0}', [DateFormat('d MMM yyyy HH:mm').format(DateTime.now())]),
           style: const pw.TextStyle(fontSize: 9),
         ),
         pw.Divider(),
         if (d.bySource.length > 1 || d.source != null) ...[
-          h('Penjualan per sumber pesanan'),
+          h(tr('Penjualan per sumber pesanan')),
           for (final e in (d.bySource.entries.toList()..sort((a, b) => b.value.total.compareTo(a.value.total))))
-            kv('${e.key.label}  (${e.value.n} order)', rupiah.format(e.value.total)),
+            kv(tr('{0}  ({1} order)', [e.key.label, e.value.n]), rupiah.format(e.value.total)),
         ],
-        h('Laba rugi${d.source == null ? '' : ' (semua sumber)'}'),
-        kv('Jumlah order', '${p.orderCount}'),
-        kv('Penjualan (sebelum pajak)', rupiah.format(p.revenue)),
-        if (p.refunds > 0) kv('Refund', rupiah.format(-p.refunds)),
-        kv('Penjualan bersih', rupiah.format(p.netRevenue), bold: true),
-        kv('HPP (bahan terjual)', rupiah.format(-p.cogs)),
+        h(d.source == null ? tr('Laba rugi') : tr('Laba rugi (semua sumber)')),
+        kv(tr('Jumlah order'), '${p.orderCount}'),
+        kv(tr('Penjualan (sebelum pajak)'), rupiah.format(p.revenue)),
+        if (p.refunds > 0) kv(tr('Refund'), rupiah.format(-p.refunds)),
+        kv(tr('Penjualan bersih'), rupiah.format(p.netRevenue), bold: true),
+        kv(tr('HPP (bahan terjual)'), rupiah.format(-p.cogs)),
         kv(
-          'Laba kotor (${p.grossMarginPct.toStringAsFixed(1)}%)',
+          tr('Laba kotor ({0}%)', [p.grossMarginPct.toStringAsFixed(1)]),
           rupiah.format(p.grossProfit),
           bold: true,
         ),
-        kv('Waste & selisih stok', rupiah.format(-p.shrink)),
-        kv('Biaya operasional', rupiah.format(-p.opexTotal)),
-        for (final e in opex) kv(e.key, rupiah.format(-e.value), indent: 14),
+        kv(tr('Waste & selisih stok'), rupiah.format(-p.shrink)),
+        kv(tr('Biaya operasional'), rupiah.format(-p.opexTotal)),
+        for (final e in opex) kv(tr(e.key), rupiah.format(-e.value), indent: 14),
         pw.Divider(),
-        kv('Laba bersih', rupiah.format(p.netProfit), bold: true),
+        kv(tr('Laba bersih'), rupiah.format(p.netProfit), bold: true),
         if (byMethod.isNotEmpty)
-          h('Penjualan per metode bayar (termasuk pajak)${d.source == null ? '' : ' - ${d.sourceLabel}'}'),
+          h(d.source == null ? tr('Penjualan per metode bayar (termasuk pajak)') : '${tr('Penjualan per metode bayar (termasuk pajak)')} - ${d.sourceLabel}'),
         for (final e in byMethod.entries) kv(e.key, rupiah.format(e.value)),
-        if (top.isNotEmpty) h('Menu terlaris${d.source == null ? '' : ' - ${d.sourceLabel}'}'),
+        if (top.isNotEmpty) h(d.source == null ? tr('Menu terlaris') : '${tr('Menu terlaris')} - ${d.sourceLabel}'),
         for (final e in top)
           kv('${e.key}  (${qty[e.key]}x)', rupiah.format(e.value)),
         pw.SizedBox(height: 16),
         pw.Text(
-          'Pajak (PB1) tidak dihitung sebagai pendapatan. HPP memakai harga beli '
-          'rata-rata saat ini. Biaya dicatat sesuai tanggal input (basis kas).',
+          tr('Pajak (PB1) tidak dihitung sebagai pendapatan. HPP memakai harga beli rata-rata saat ini. Biaya dicatat sesuai tanggal input (basis kas).'),
           style: const pw.TextStyle(fontSize: 9),
         ),
       ],
@@ -144,14 +144,13 @@ Future<Uint8List> buildTransactionsPdf(ExportData d, String periodLabel) async {
       margin: const pw.EdgeInsets.all(28),
       footer: (ctx) => pw.Align(
         alignment: pw.Alignment.centerRight,
-        child: pw.Text('Halaman ${ctx.pageNumber}/${ctx.pagesCount}', style: const pw.TextStyle(fontSize: 9)),
+        child: pw.Text(tr('Halaman {0}/{1}', [ctx.pageNumber, ctx.pagesCount]), style: const pw.TextStyle(fontSize: 9)),
       ),
       build: (_) => [
-        pw.Text('Daftar Transaksi', style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
-        pw.Text('$periodLabel  |  Sumber: ${d.sourceLabel}'),
+        pw.Text(tr('Daftar Transaksi'), style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+        pw.Text(tr('{0}  |  Sumber: {1}', [periodLabel, d.sourceLabel])),
         pw.Text(
-          '${body.length} transaksi  |  Total lunas ${rupiah.format(total)}  |  '
-          'Dibuat ${DateFormat('d MMM yyyy HH:mm').format(DateTime.now())}',
+          tr('{0} transaksi  |  Total lunas {1}  |  Dibuat {2}', [body.length, rupiah.format(total), DateFormat('d MMM yyyy HH:mm').format(DateTime.now())]),
           style: const pw.TextStyle(fontSize: 9),
         ),
         pw.SizedBox(height: 10),

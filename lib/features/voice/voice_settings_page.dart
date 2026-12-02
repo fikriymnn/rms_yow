@@ -8,6 +8,7 @@ import '../../core/ui/ui_kit.dart';
 import '../auth/auth_providers.dart';
 import 'voice_picker_page.dart';
 import 'voice_service.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Pengaturan pengumuman suara untuk perangkat ini.
 class VoiceSettingsPage extends ConsumerStatefulWidget {
@@ -39,15 +40,14 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
     final voice = ref.read(voiceServiceProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifikasi suara')),
+      appBar: AppBar(title: Text(tr('Notifikasi suara'))),
       body: s == null
           ? const Center(child: AppLoader())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 Text(
-                  'Pengaturan ini hanya untuk perangkat ini. Saat aplikasi tertutup, perangkat tetap '
-                  'berbunyi lewat notifikasi lalu membacakan pesanannya (butuh internet).',
+                  tr('Pengaturan ini hanya untuk perangkat ini. Saat aplikasi tertutup, perangkat tetap berbunyi lewat notifikasi lalu membacakan pesanannya (butuh internet).'),
                   style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.45, color: AppColors.muted),
                 ),
                 const SizedBox(height: 14),
@@ -59,29 +59,27 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
-                      'Suara Bahasa Indonesia belum terpasang di perangkat ini, jadi pengucapan bisa '
-                      'terdengar aneh. Pasang di Pengaturan HP → Sistem → Bahasa → Output text-to-speech '
-                      '→ Mesin Google → Instal data suara → Bahasa Indonesia.',
+                      tr('Suara Bahasa Indonesia belum terpasang di perangkat ini, jadi pengucapan bisa terdengar aneh. Pasang di Pengaturan HP → Sistem → Bahasa → Output text-to-speech → Mesin Google → Instal data suara → Bahasa Indonesia.'),
                       style: GoogleFonts.plusJakartaSans(fontSize: 12.5, height: 1.45, color: const Color(0xFF8A5A12)),
                     ),
                   ),
                   const SizedBox(height: 14),
                 ],
                 SectionCard(
-                  title: 'Umumkan',
+                  title: tr('Umumkan'),
                   child: Column(
                     children: [
                       _switch(
-                        'Pesanan baru',
-                        '"$sampleNew" — untuk dapur',
+                        tr('Pesanan baru'),
+                        tr('"{0}" — untuk dapur', [sampleNew]),
                         s.newOrder,
                         (v) => _save(s.copyWith(newOrder: v)),
                         () => voice.say(sampleNew, chime: Chime.newOrder, once: true),
                       ),
                       const Divider(height: 1),
                       _switch(
-                        'Pesanan siap',
-                        '"$sampleReady" — untuk pelayan / kasir',
+                        tr('Pesanan siap'),
+                        tr('"{0}" — untuk pelayan / kasir', [sampleReady]),
                         s.ready,
                         (v) => _save(s.copyWith(ready: v)),
                         () => voice.say(sampleReady, chime: Chime.ready, once: true),
@@ -91,16 +89,15 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Perangkat khusus dapur / kasir',
+                  title: tr('Perangkat khusus dapur / kasir'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text('Layar tetap menyala', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                        title: Text(tr('Layar tetap menyala'), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
                         subtitle: Text(
-                          'Selama aplikasi terbuka, layar tidak mati sendiri, jadi aplikasi tidak ditutup sistem '
-                          'dan suara selalu lengkap. Pasang tablet ke charger.',
+                          tr('Selama aplikasi terbuka, layar tidak mati sendiri, jadi aplikasi tidak ditutup sistem dan suara selalu lengkap. Pasang tablet ke charger.'),
                           style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
                         ),
                         value: s.keepAwake,
@@ -108,8 +105,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Agar bunyi saat aplikasi tertutup tidak tertahan, izinkan aplikasi berjalan di latar '
-                        'belakang: Pengaturan HP → Aplikasi → RMS → Baterai → Tidak dibatasi.',
+                        tr('Agar bunyi saat aplikasi tertutup tidak tertahan, izinkan aplikasi berjalan di latar belakang: Pengaturan HP → Aplikasi → RMS → Baterai → Tidak dibatasi.'),
                         style: GoogleFonts.plusJakartaSans(fontSize: 12, height: 1.45, color: AppColors.faint),
                       ),
                     ],
@@ -117,11 +113,11 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
                 ),
                 const SizedBox(height: 12),
                 SectionCard(
-                  title: 'Suara',
+                  title: tr('Suara'),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Kecepatan bicara', style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                      Text(tr('Kecepatan bicara'), style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700)),
                       Slider(
                         value: s.rate.clamp(0.3, 0.7),
                         min: 0.3,
@@ -134,12 +130,12 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
                         },
                         onChanged: (v) => _save(s.copyWith(rate: v)),
                       ),
-                      Text('Ulangi pengumuman', style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                      Text(tr('Ulangi pengumuman'), style: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 8),
                       SegmentedButton<int>(
-                        segments: const [
-                          ButtonSegment(value: 1, label: Text('1 kali')),
-                          ButtonSegment(value: 2, label: Text('2 kali')),
+                        segments: [
+                          ButtonSegment(value: 1, label: Text(tr('1 kali'))),
+                          ButtonSegment(value: 2, label: Text(tr('2 kali'))),
                         ],
                         selected: {s.repeat},
                         onSelectionChanged: (v) => _save(s.copyWith(repeat: v.first)),
@@ -155,12 +151,12 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
                               MaterialPageRoute<void>(builder: (_) => const VoicePickerPage()),
                             ),
                             icon: const Icon(Icons.record_voice_over_outlined),
-                            label: Text(s.voiceName == null ? 'Pilih suara' : 'Ganti suara'),
+                            label: Text(s.voiceName == null ? tr('Pilih suara') : tr('Ganti suara')),
                           ),
                           OutlinedButton.icon(
                             onPressed: () => voice.say(sampleReady, chime: Chime.ready),
                             icon: const Icon(Icons.volume_up_outlined),
-                            label: const Text('Tes suara'),
+                            label: Text(tr('Tes suara')),
                           ),
                         ],
                       ),
@@ -183,7 +179,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
           onChanged: onChanged,
         ),
       ),
-      IconButton(tooltip: 'Dengarkan', onPressed: onTest, icon: const Icon(Icons.play_circle_outline)),
+      IconButton(tooltip: tr('Dengarkan'), onPressed: onTest, icon: const Icon(Icons.play_circle_outline)),
     ],
   );
 }

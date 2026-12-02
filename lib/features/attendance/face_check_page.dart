@@ -14,10 +14,11 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/theme/app_colors.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 Uint8List _prepareJpeg(Uint8List raw) {
   var im = img.decodeJpg(raw);
-  if (im == null) throw StateError('Foto tidak terbaca');
+  if (im == null) throw StateError(tr('Foto tidak terbaca'));
   im = img.bakeOrientation(im);
   if (math.max(im.width, im.height) > 480) {
     im = im.width >= im.height
@@ -43,7 +44,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
     ),
   );
 
-  String _message = 'Menyiapkan kamera...';
+  String _message = tr('Menyiapkan kamera...');
   String? _fatal;
   bool _busy = false;
   bool _capturing = false;
@@ -82,7 +83,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
       final status = await Permission.camera.request();
       if (!status.isGranted) {
         _fail(
-          'Izin kamera ditolak. Izinkan kamera di pengaturan aplikasi untuk absen.',
+          tr('Izin kamera ditolak. Izinkan kamera di pengaturan aplikasi untuk absen.'),
         );
         return;
       }
@@ -93,7 +94,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
       }
       front ??= cams.isNotEmpty ? cams.first : null;
       if (front == null) {
-        _fail('Kamera tidak ditemukan di perangkat ini.');
+        _fail(tr('Kamera tidak ditemukan di perangkat ini.'));
         return;
       }
       final c = CameraController(
@@ -112,7 +113,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
       await c.startImageStream(_onFrame);
       if (mounted) setState(() {});
     } catch (e) {
-      _fail('Kamera gagal dibuka: $e');
+      _fail(tr('Kamera gagal dibuka: {0}', [e]));
     }
   }
 
@@ -125,7 +126,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
     _armed = false;
     _sawClosed = false;
     _deadline = null;
-    _message = msg ?? 'Posisikan wajah Anda di dalam bingkai';
+    _message = msg ?? tr('Posisikan wajah Anda di dalam bingkai');
   }
 
   InputImage? _toInput(CameraImage image) {
@@ -163,14 +164,14 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
 
   void _evaluate(List<Face> faces) {
     if (faces.isEmpty) {
-      _reset('Wajah tidak terlihat');
+      _reset(tr('Wajah tidak terlihat'));
     } else if (faces.length > 1) {
-      _reset('Hanya satu wajah dalam bingkai');
+      _reset(tr('Hanya satu wajah dalam bingkai'));
     } else {
       final l = faces.first.leftEyeOpenProbability;
       final r = faces.first.rightEyeOpenProbability;
       if (l == null || r == null) {
-        _reset('Wajah belum jelas, perbaiki pencahayaan');
+        _reset(tr('Wajah belum jelas, perbaiki pencahayaan'));
       } else {
         final open = l > 0.7 && r > 0.7;
         final closed = l < 0.25 && r < 0.25;
@@ -179,12 +180,12 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
           if (_openFrames >= 5) {
             _armed = true;
             _deadline = DateTime.now().add(const Duration(seconds: 12));
-            _message = 'Sekarang kedipkan mata Anda';
+            _message = tr('Sekarang kedipkan mata Anda');
           } else {
-            _message = 'Lihat ke kamera dengan mata terbuka';
+            _message = tr('Lihat ke kamera dengan mata terbuka');
           }
         } else if (DateTime.now().isAfter(_deadline!)) {
-          _reset('Waktu habis, coba lagi');
+          _reset(tr('Waktu habis, coba lagi'));
         } else if (!_sawClosed && closed) {
           _sawClosed = true;
         } else if (_sawClosed && open) {
@@ -205,7 +206,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
   Future<void> _capture() async {
     if (_capturing) return;
     _capturing = true;
-    if (mounted) setState(() => _message = 'Mengambil foto...');
+    if (mounted) setState(() => _message = tr('Mengambil foto...'));
     final cam = _cam!;
     try {
       await cam.stopImageStream();
@@ -220,7 +221,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
       if (!ok) {
         await _safeDelete(file.path);
         _capturing = false;
-        _reset('Foto kurang jelas, ulangi');
+        _reset(tr('Foto kurang jelas, ulangi'));
         await cam.startImageStream(_onFrame);
         if (mounted) setState(() {});
         return;
@@ -231,7 +232,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
       _done = true;
       if (mounted) Navigator.pop(context, jpeg);
     } catch (e) {
-      _fail('Gagal mengambil foto: $e');
+      _fail(tr('Gagal mengambil foto: {0}', [e]));
     }
   }
 
@@ -306,7 +307,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Tutup'),
+                child: Text(tr('Tutup')),
               ),
             ],
           ),
@@ -362,13 +363,13 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _step(
-                '1  Lihat kamera',
+                tr('1  Lihat kamera'),
                 done: _armed || _capturing,
                 active: !_armed && !_capturing,
               ),
               const SizedBox(width: 8),
               _step(
-                '2  Kedipkan mata',
+                tr('2  Kedipkan mata'),
                 done: _capturing,
                 active: _armed && !_capturing,
               ),
@@ -384,7 +385,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    'Foto hanya dipakai untuk verifikasi absensi.',
+                    tr('Foto hanya dipakai untuk verifikasi absensi.'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
                       color: Colors.white54,
@@ -401,7 +402,7 @@ class _FaceCheckPageState extends State<FaceCheckPage> {
     return Scaffold(
       backgroundColor: AppColors.ink,
       appBar: RmsAppBar(
-        title: const Text('Verifikasi wajah'),
+        title: Text(tr('Verifikasi wajah')),
         backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
         systemOverlayStyle: SystemUiOverlayStyle.light,

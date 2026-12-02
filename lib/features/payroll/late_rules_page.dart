@@ -12,6 +12,7 @@ import '../auth/auth_providers.dart';
 import 'payroll_models.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Aturan potongan keterlambatan bertingkat per outlet (owner / manager).
 ///
@@ -29,7 +30,7 @@ class LateRulesPage extends ConsumerStatefulWidget {
 class _Row {
   _Row(int minutes, int amount)
     : min = TextEditingController(text: minutes == 0 ? '' : '$minutes'),
-      amount = TextEditingController(text: amount == 0 ? '' : '$amount');
+      amount = TextEditingController(text: amount == 0 ? '' : rupiahInput(amount));
   final TextEditingController min;
   final TextEditingController amount;
   void dispose() {
@@ -94,7 +95,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
           ..clear()
           ..addAll([for (final t in tiers) _Row(t.minMinutes, t.amount)]);
         final rate = (m['ot_rate_per_hour'] as num?)?.toInt() ?? 0;
-        _otRate.text = rate == 0 ? '' : '$rate';
+        _otRate.text = rate == 0 ? '' : rupiahInput(rate);
         _otMin.text = '${(m['ot_min_minutes'] as num?)?.toInt() ?? 30}';
         _otBlock.text = '${(m['ot_block_minutes'] as num?)?.toInt() ?? 30}';
         _loading = false;
@@ -109,17 +110,17 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
     }
   }
 
-  int _n(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
+  int _n(TextEditingController c) => parseRupiah(c.text);
 
   String? _validate() {
     final seen = <int>{};
     for (final r in _rows) {
       final m = _n(r.min);
-      if (m <= 0) return 'Isi batas menit di setiap tingkat';
-      if (_n(r.amount) <= 0) return 'Isi nominal potongan di setiap tingkat';
-      if (!seen.add(m)) return 'Batas menit tiap tingkat harus berbeda';
+      if (m <= 0) return tr('Isi batas menit di setiap tingkat');
+      if (_n(r.amount) <= 0) return tr('Isi nominal potongan di setiap tingkat');
+      if (!seen.add(m)) return tr('Batas menit tiap tingkat harus berbeda');
     }
-    if (_n(_otBlock) <= 0) return 'Pembulatan lembur minimal 1 menit';
+    if (_n(_otBlock) <= 0) return tr('Pembulatan lembur minimal 1 menit');
     return null;
   }
 
@@ -147,7 +148,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Aturan terlambat & lembur disimpan')),
+        SnackBar(content: Text(tr('Aturan terlambat & lembur disimpan'))),
       );
       await _load(); // tampil terurut dari server
     } catch (e) {
@@ -169,23 +170,23 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
       for (final r in _rows)
         if (_n(r.min) > 0 && _n(r.amount) > 0) LateTier(_n(r.min), _n(r.amount)),
     ]..sort((a, b) => a.minMinutes.compareTo(b.minMinutes));
-    if (tiers.isEmpty) return 'Belum ada aturan: keterlambatan tidak dipotong.';
+    if (tiers.isEmpty) return tr('Belum ada aturan: keterlambatan tidak dipotong.');
     final parts = <String>[];
     for (var i = 0; i < tiers.length; i++) {
       final t = tiers[i];
       final to = i + 1 < tiers.length ? '${tiers[i + 1].minMinutes - 1}' : null;
       final range = to == null
-          ? '${t.minMinutes} menit atau lebih'
-          : (to == '${t.minMinutes}' ? '${t.minMinutes} menit' : '${t.minMinutes}–$to menit');
-      parts.add('Terlambat $range: dipotong ${rupiah.format(t.amount)}');
+          ? tr('{0} menit atau lebih', [t.minMinutes])
+          : (to == '${t.minMinutes}' ? tr('{0} menit', [t.minMinutes]) : tr('{0}–{1} menit', [t.minMinutes, to]));
+      parts.add(tr('Terlambat {0}: dipotong {1}', [range, rupiah.format(t.amount)]));
     }
-    return '${parts.join('\n')}\n\nDihitung per kejadian terlambat.';
+    return '${parts.join('\n')}\n\n${tr('Dihitung per kejadian terlambat.')}';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Aturan terlambat & lembur')),
+      appBar: RmsAppBar(title: Text(tr('Aturan terlambat & lembur'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
@@ -193,7 +194,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
             DropdownButtonFormField<String>(
               isExpanded: true, // pilihan bernama panjang tidak overflow
               initialValue: _outletId,
-              decoration: const InputDecoration(labelText: 'Outlet', isDense: true),
+              decoration: InputDecoration(labelText: tr('Outlet'), isDense: true),
               items: [
                 for (final o in widget.outlets) DropdownMenuItem(value: o.id, child: Text(o.name)),
               ],
@@ -205,9 +206,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
             const SizedBox(height: 12),
           ],
           Text(
-            'Atur potongan berdasarkan lama keterlambatan dari jadwal masuk outlet. '
-            'Satu kali terlambat dikenai tingkat tertinggi yang terlewati. '
-            'Berlaku untuk karyawan yang "Potongan keterlambatan"-nya aktif.',
+            tr('Atur potongan berdasarkan lama keterlambatan dari jadwal masuk outlet. Satu kali terlambat dikenai tingkat tertinggi yang terlewati. Berlaku untuk karyawan yang "Potongan keterlambatan"-nya aktif.'),
             style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted, height: 1.4),
           ),
           const SizedBox(height: 16),
@@ -230,9 +229,9 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
                         keyboardType: TextInputType.number,
                         inputFormatters: _digits,
                         onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(
-                          labelText: 'Terlambat minimal',
-                          suffixText: 'menit',
+                        decoration: InputDecoration(
+                          labelText: tr('Terlambat minimal'),
+                          suffixText: tr('menit'),
                           isDense: true,
                         ),
                       ),
@@ -243,17 +242,17 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
                       child: TextField(
                         controller: _rows[i].amount,
                         keyboardType: TextInputType.number,
-                        inputFormatters: _digits,
+                        inputFormatters: const [ThousandsInputFormatter()],
                         onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(
-                          labelText: 'Potongan',
-                          prefixText: 'Rp ',
+                        decoration: InputDecoration(
+                          labelText: tr('Potongan'),
+                          prefixText: tr('Rp '),
                           isDense: true,
                         ),
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Hapus tingkat',
+                      tooltip: tr('Hapus tingkat'),
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => setState(() => _rows.removeAt(i).dispose()),
                     ),
@@ -266,31 +265,29 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
                 child: OutlinedButton.icon(
                   onPressed: _add,
                   icon: const Icon(Icons.add),
-                  label: const Text('Tambah tingkat'),
+                  label: Text(tr('Tambah tingkat')),
                 ),
               ),
             const SizedBox(height: 16),
             SectionCard(
-              title: 'Tarif lembur',
+              title: tr('Tarif lembur'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Lembur dihitung dari jam pulang yang melewati jadwal, lalu ditinjau manager/owner. '
-                    'Saat disetujui, bonus otomatis = tarif per jam × menit lembur (dibulatkan ke bawah). '
-                    'Peninjau masih bisa mengubah nominalnya.',
+                    tr('Lembur dihitung dari jam pulang yang melewati jadwal, lalu ditinjau manager/owner. Saat disetujui, bonus otomatis = tarif per jam × menit lembur (dibulatkan ke bawah). Peninjau masih bisa mengubah nominalnya.'),
                     style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted, height: 1.4),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _otRate,
                     keyboardType: TextInputType.number,
-                    inputFormatters: _digits,
+                    inputFormatters: const [ThousandsInputFormatter()],
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Tarif lembur per jam',
-                      prefixText: 'Rp ',
-                      helperText: 'Kosong / 0 = bonus diisi manual saat meninjau',
+                    decoration: InputDecoration(
+                      labelText: tr('Tarif lembur per jam'),
+                      prefixText: tr('Rp '),
+                      helperText: tr('Kosong / 0 = bonus diisi manual saat meninjau'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -303,9 +300,9 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
                           keyboardType: TextInputType.number,
                           inputFormatters: _digits,
                           onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Minimal dihitung',
-                            suffixText: 'menit',
+                          decoration: InputDecoration(
+                            labelText: tr('Minimal dihitung'),
+                            suffixText: tr('menit'),
                           ),
                         ),
                       ),
@@ -316,9 +313,9 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
                           keyboardType: TextInputType.number,
                           inputFormatters: _digits,
                           onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Bulatkan per',
-                            suffixText: 'menit',
+                          decoration: InputDecoration(
+                            labelText: tr('Bulatkan per'),
+                            suffixText: tr('menit'),
                           ),
                         ),
                       ),
@@ -327,8 +324,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
                   if (_n(_otRate) > 0) ...[
                     const SizedBox(height: 10),
                     Text(
-                      'Contoh: lembur 1 jam 40 menit = '
-                      '${rupiah.format((_n(_otRate) * (100 ~/ (_n(_otBlock) <= 0 ? 1 : _n(_otBlock)) * (_n(_otBlock) <= 0 ? 1 : _n(_otBlock))) / 60).round())}',
+                      tr('Contoh: lembur 1 jam 40 menit = {0}', [rupiah.format((_n(_otRate) * (100 ~/ (_n(_otBlock) <= 0 ? 1 : _n(_otBlock)) * (_n(_otBlock) <= 0 ? 1 : _n(_otBlock))) / 60).round())]),
                       style: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600),
                     ),
                   ],
@@ -337,7 +333,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
             ),
             const SizedBox(height: 16),
             SectionCard(
-              title: 'Ringkasan',
+              title: tr('Ringkasan'),
               child: Text(_preview(), style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.5)),
             ),
             if (_error != null) ...[
@@ -347,7 +343,7 @@ class _LateRulesPageState extends ConsumerState<LateRulesPage> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _saving || _outletId == null ? null : _save,
-              child: Text(_saving ? 'Menyimpan…' : 'Simpan aturan'),
+              child: Text(_saving ? tr('Menyimpan…') : tr('Simpan aturan')),
             ),
           ],
         ],

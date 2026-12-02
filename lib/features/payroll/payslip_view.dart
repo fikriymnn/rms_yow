@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pdf/pdf.dart';
@@ -8,11 +9,12 @@ import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../attendance/attendance_models.dart';
 import 'payroll_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Keterangan baris: dari server ("26 hari kerja", "Target tercapai"), atau dihitung (slip lama).
 String lineDetail(PayLine l) => l.detail.isNotEmpty ? l.detail : _qty(l);
 
-const kSectionTitles = {'hak': 'Hak karyawan', 'benefit': 'Benefit', 'deduction': 'Potongan'};
+Map<String, String> get kSectionTitles => {'hak': tr('Hak karyawan'), 'benefit': tr('Benefit'), 'deduction': tr('Potongan')};
 
 String _qty(PayLine l) {
   final q = l.qty;
@@ -20,8 +22,8 @@ String _qty(PayLine l) {
   final qs = q == q.roundToDouble() ? q.toInt().toString() : q.toStringAsFixed(2).replaceAll('.', ',');
   if (l.rate != null) return '$qs × ${rupiah.format(l.rate)}';
   return switch (l.id) {
-    'auto_overtime' => '$qs jam disetujui', // bonus lembur: nominal dari persetujuan absensi
-    'auto_late' => '${qs}x terlambat',
+    'auto_overtime' => tr('{0} jam disetujui', [qs]), // bonus lembur: nominal dari persetujuan absensi
+    'auto_late' => tr('{0}x terlambat', [qs]),
     _ => '',
   };
 }
@@ -84,7 +86,7 @@ class PayslipView extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Total ${kSectionTitles[key]!.toLowerCase()}',
+                child: Text(tr('Total {0}', [kSectionTitles[key]!.toLowerCase()]),
                     style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
               ),
               Text(
@@ -131,7 +133,7 @@ class PayslipView extends StatelessWidget {
           ),
           if (period != null) ...[
             const SizedBox(height: 2),
-            Text('Periode $period', style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted)),
+            Text(tr('Periode {0}', [period]), style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted)),
           ],
           if (info.isNotEmpty)
             Text(info.join(' • '), style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted)),
@@ -140,14 +142,14 @@ class PayslipView extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              chip('${s.days} hari hadir'),
+              chip(tr('{0} hari hadir', [s.days])),
               chip(durationText(s.minutes)),
-              if (s.lateCount > 0) chip('${s.lateCount}× terlambat'),
-              if (s.leaveDays > 0) chip('${s.leaveDays} hari izin'),
-              if (s.sickDays > 0) chip('${s.sickDays} hari sakit'),
-              if (s.alphaDays > 0) chip('${s.alphaDays} hari alpa'),
-              if (s.anomalyCount > 0) chip('${s.anomalyCount}× absen di luar jam kerja'),
-              if (s.overtimeMinutes > 0) chip('Lembur ${durationText(s.overtimeMinutes)}'),
+              if (s.lateCount > 0) chip(tr('{0}× terlambat', [s.lateCount])),
+              if (s.leaveDays > 0) chip(tr('{0} hari izin', [s.leaveDays])),
+              if (s.sickDays > 0) chip(tr('{0} hari sakit', [s.sickDays])),
+              if (s.alphaDays > 0) chip(tr('{0} hari alpa', [s.alphaDays])),
+              if (s.anomalyCount > 0) chip(tr('{0}× absen di luar jam kerja', [s.anomalyCount])),
+              if (s.overtimeMinutes > 0) chip(tr('Lembur {0}', [durationText(s.overtimeMinutes)])),
             ],
           ),
           for (final k in const ['hak', 'benefit', 'deduction'])
@@ -162,7 +164,7 @@ class PayslipView extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Gaji diterima', style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700)),
+                  child: Text(tr('Gaji diterima'), style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700)),
                 ),
                 Text(
                   rupiah.format(s.net),
@@ -173,7 +175,7 @@ class PayslipView extends StatelessWidget {
           ),
           if (s.note.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text('Catatan: ${s.note}', style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted)),
+            Text(tr('Catatan: {0}', [s.note]), style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted)),
           ],
         ],
       ),
@@ -185,16 +187,11 @@ class PayslipView extends StatelessWidget {
 Future<void> sharePayslipPdf(Payslip s, {String? period, String? outlet}) =>
     sharePayslipsPdf([s], period: period, outlet: outlet, periodStart: s.periodStart);
 
-const _bulanPanjang = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-];
-
 /// "2026-07-01" -> "01/Juli/2026" (seperti slip kertas)
 String _joinText(String? iso) {
   final d = DateTime.tryParse(iso ?? '');
   if (d == null) return '-';
-  return '${d.day.toString().padLeft(2, '0')}/${_bulanPanjang[d.month - 1]}/${d.year}';
+  return DateFormat('dd/MMMM/y').format(d); // ikut bahasa aplikasi
 }
 
 /// PDF slip gaji (satu halaman A4 per karyawan), tata letak seperti slip kertas klien:
@@ -228,7 +225,7 @@ Future<void> sharePayslipsPdf(
         decoration: const pw.BoxDecoration(color: blue),
         children: [
           cell('ITEM', style: b, align: pw.TextAlign.center),
-          cell('DETAIL/KETERANGAN', style: b, align: pw.TextAlign.center),
+          cell(tr('DETAIL/KETERANGAN'), style: b, align: pw.TextAlign.center),
           cell('', style: b),
           cell('TOTAL', style: b, align: pw.TextAlign.center),
         ],
@@ -266,7 +263,7 @@ Future<void> sharePayslipsPdf(
     rows.add(
       pw.TableRow(
         children: [
-          cell('TOTAL GAJI DITERIMA', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold), bg: yellow),
+          cell(tr('TOTAL GAJI DITERIMA'), style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold), bg: yellow),
           cell('', bg: yellow),
           cell('', bg: yellow),
           cell(rp(s.net), style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
@@ -291,17 +288,17 @@ Future<void> sharePayslipsPdf(
               color: green,
               padding: const pw.EdgeInsets.symmetric(vertical: 8),
               alignment: pw.Alignment.center,
-              child: pw.Text('DOKUMEN PRIBADI DAN RAHASIA',
+              child: pw.Text(tr('DOKUMEN PRIBADI DAN RAHASIA'),
                   style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
             ),
             pw.SizedBox(height: 14),
-            info('SLIP GAJI', (outlet ?? '').toUpperCase()),
-            info('PERIODE :', (period ?? '').toUpperCase()),
+            info(tr('SLIP GAJI'), (outlet ?? '').toUpperCase()),
+            info(tr('PERIODE :'), (period ?? '').toUpperCase()),
             pw.SizedBox(height: 12),
-            info('NAMA', s.userName.toUpperCase()),
-            info('JABATAN', s.position.isEmpty ? '-' : s.position.toUpperCase()),
-            info('TANGGAL JOIN', _joinText(s.joinDate)),
-            info('NO REKENING',
+            info(tr('NAMA'), s.userName.toUpperCase()),
+            info(tr('JABATAN'), s.position.isEmpty ? '-' : s.position.toUpperCase()),
+            info(tr('TANGGAL JOIN'), _joinText(s.joinDate)),
+            info(tr('NO REKENING'),
                 s.bankAccount.isEmpty ? '-' : [s.bankName, s.bankAccount].where((x) => x.isNotEmpty).join(' ').toUpperCase()),
             pw.SizedBox(height: 14),
             pw.Table(
@@ -316,17 +313,19 @@ Future<void> sharePayslipsPdf(
             ),
             pw.SizedBox(height: 10),
             pw.Text(
-              'Kehadiran: ${s.days} hari hadir'
-              '${s.lateCount > 0 ? ', ${s.lateCount}x terlambat' : ''}'
-              '${s.leaveDays > 0 ? ', ${s.leaveDays} hari izin' : ''}'
-              '${s.sickDays > 0 ? ', ${s.sickDays} hari sakit' : ''}'
-              '${s.alphaDays > 0 ? ', ${s.alphaDays} hari alpa' : ''}'
-              '${s.overtimeMinutes > 0 ? ', lembur ${durationText(s.overtimeMinutes)}' : ''}',
+              [
+                tr('Kehadiran: {0} hari hadir', [s.days]),
+                if (s.lateCount > 0) tr('{0}x terlambat', [s.lateCount]),
+                if (s.leaveDays > 0) tr('{0} hari izin', [s.leaveDays]),
+                if (s.sickDays > 0) tr('{0} hari sakit', [s.sickDays]),
+                if (s.alphaDays > 0) tr('{0} hari alpa', [s.alphaDays]),
+                if (s.overtimeMinutes > 0) tr('lembur {0}', [durationText(s.overtimeMinutes)]),
+              ].join(', '),
               style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
             ),
             if (s.note.isNotEmpty) ...[
               pw.SizedBox(height: 6),
-              pw.Text('Catatan: ${s.note}', style: n),
+              pw.Text(tr('Catatan: {0}', [s.note]), style: n),
             ],
           ],
         ),

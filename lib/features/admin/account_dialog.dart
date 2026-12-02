@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/ui/motion.dart';
 import '../roles/role_models.dart';
 import 'employee_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 Future<List<RoleOption>> _assignableRoles(WidgetRef ref) async {
   final raw = await ref.read(apiClientProvider).get('/users/role-options') as List<dynamic>;
@@ -45,7 +46,7 @@ Future<bool> showCreateAccountDialog(
   if (!context.mounted) return false;
   if (roles.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Anda tidak punya role yang boleh diberikan.')),
+      SnackBar(content: Text(tr('Anda tidak punya role yang boleh diberikan.'))),
     );
     return false;
   }
@@ -53,13 +54,12 @@ Future<bool> showCreateAccountDialog(
     await showAppDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Belum ada data karyawan'),
-        content: const Text(
-          'Akun login dibuat dari data karyawan. Tambahkan dulu karyawannya di '
-          'Data Master → Karyawan, lalu buat akunnya.',
+        title: Text(tr('Belum ada data karyawan')),
+        content: Text(
+          tr('Akun login dibuat dari data karyawan. Tambahkan dulu karyawannya di Data Master → Karyawan, lalu buat akunnya.'),
         ),
         actions: [
-          FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Mengerti')),
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Mengerti'))),
         ],
       ),
     );
@@ -104,7 +104,7 @@ Future<bool> showCreateAccountDialog(
         }
 
         return AlertDialog(
-          title: const Text('Buat akun login'),
+          title: Text(tr('Buat akun login')),
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
@@ -113,14 +113,13 @@ Future<bool> showCreateAccountDialog(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Akun dipakai karyawan untuk login aplikasi. Nama, jabatan, dan outlet '
-                    'mengikuti data karyawan.',
+                    tr('Akun dipakai karyawan untuk login aplikasi. Nama, jabatan, dan outlet mengikuti data karyawan.'),
                     style: GoogleFonts.plusJakartaSans(fontSize: 13, height: 1.4, color: AppColors.muted),
                   ),
                   const SizedBox(height: 14),
                   if (preset != null)
                     InputDecorator(
-                      decoration: const InputDecoration(labelText: 'Karyawan'),
+                      decoration: InputDecoration(labelText: tr('Karyawan')),
                       child: Text(
                         preset.name,
                         style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700),
@@ -130,8 +129,8 @@ Future<bool> showCreateAccountDialog(
                     DropdownButtonFormField<String>(
                       initialValue: employeeId,
                       isExpanded: true,
-                      hint: const Text('Pilih data karyawan'),
-                      decoration: const InputDecoration(labelText: 'Karyawan'),
+                      hint: Text(tr('Pilih data karyawan')),
+                      decoration: InputDecoration(labelText: tr('Karyawan')),
                       items: [
                         for (final e in candidates)
                           DropdownMenuItem(
@@ -148,16 +147,16 @@ Future<bool> showCreateAccountDialog(
                   TextField(
                     controller: username,
                     autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'Username (huruf, angka, . _ -)'),
+                    decoration: InputDecoration(labelText: tr('Username (huruf, angka, . _ -)')),
                     onChanged: (_) => setS(() {}),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: password,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password awal (min. 8)',
-                      helperText: 'Karyawan wajib menggantinya saat login pertama',
+                    decoration: InputDecoration(
+                      labelText: tr('Password awal (min. 8)'),
+                      helperText: tr('Karyawan wajib menggantinya saat login pertama'),
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
@@ -165,7 +164,7 @@ Future<bool> showCreateAccountDialog(
                   DropdownButtonFormField<String>(
                     isExpanded: true, // pilihan bernama panjang tidak overflow
                     initialValue: role,
-                    decoration: const InputDecoration(labelText: 'Role (hak akses)'),
+                    decoration: InputDecoration(labelText: tr('Role (hak akses)')),
                     items: [
                       for (final r in roles) DropdownMenuItem(value: r.key, child: Text(r.name)),
                     ],
@@ -183,10 +182,10 @@ Future<bool> showCreateAccountDialog(
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
             FilledButton(
               onPressed: valid && !saving ? save : null,
-              child: Text(saving ? 'Menyimpan…' : 'Buat akun'),
+              child: Text(saving ? tr('Menyimpan…') : tr('Buat akun')),
             ),
           ],
         );

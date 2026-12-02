@@ -35,6 +35,7 @@ ProfitLoss computeProfitLoss({
   required List<StockMove> moves,
   required Map<String, double> avgCost,
   required List<Expense> expenses,
+  int payroll = 0, // beban gaji slip terbit (server); 0 bila modul Penggajian mati / offline
   required int start,
   required int end,
 }) {
@@ -73,9 +74,11 @@ ProfitLoss computeProfitLoss({
 
   final opex = <String, int>{};
   for (final e in expenses) {
-    if (!inRange(e.at) || e.category == kPurchaseCategory) continue;
+    // pembelian bahan sudah di HPP; pembayaran gaji slip sudah dihitung sebagai beban dari slip
+    if (!inRange(e.at) || e.category == kPurchaseCategory || e.category == kSalaryPayCategory) continue;
     opex[e.category] = (opex[e.category] ?? 0) + e.amount;
   }
+  if (payroll > 0) opex[kPayrollCostLabel] = (opex[kPayrollCostLabel] ?? 0) + payroll;
 
   return ProfitLoss(
     revenue: revenue,

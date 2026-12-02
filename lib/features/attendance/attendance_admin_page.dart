@@ -19,6 +19,7 @@ import '../export/period_chips.dart';
 import 'attendance_models.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class _SummaryRow {
   _SummaryRow.fromJson(Map<String, dynamic> m)
@@ -45,8 +46,8 @@ class _SummaryRow {
 
 String _statusLabel(String s) => switch (s) {
   'ok' => 'OK',
-  'suspicious' => 'Mencurigakan',
-  _ => 'Belum ditinjau',
+  'suspicious' => tr('Mencurigakan'),
+  _ => tr('Belum ditinjau'),
 };
 
 Tone _reviewTone(String s) => switch (s) {
@@ -74,10 +75,10 @@ class AttendanceAdminPage extends ConsumerStatefulWidget {
 
 class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
   static const _page = 100;
-  static final _hm = DateFormat('HH:mm');
-  static final _day = DateFormat('EEE, d MMM');
-  static final _ymd = DateFormat('yyyy-MM-dd');
-  static final _stamp = DateFormat('yyyyMMdd');
+  static DateFormat get _hm => DateFormat('HH:mm');
+  static DateFormat get _day => DateFormat('EEE, d MMM');
+  static DateFormat get _ymd => DateFormat('yyyy-MM-dd');
+  static DateFormat get _stamp => DateFormat('yyyyMMdd');
 
   DateTimeRange _range = PeriodChips.thisMonth();
   String? _status; // null | pending | ok | suspicious
@@ -205,7 +206,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
   Future<void> _review(AttendanceRecord r, String status) async {
     var note = '';
     if (status == 'suspicious') {
-      final reason = await askReason(context, 'Alasan menandai mencurigakan');
+      final reason = await askReason(context, tr('Alasan menandai mencurigakan'));
       if (reason == null) return;
       note = reason;
     }
@@ -217,7 +218,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
             '/attendance/${r.id}/review',
             data: {'status': status, 'note': note},
           ),
-      ok: 'Tinjauan disimpan',
+      ok: tr('Tinjauan disimpan'),
     );
   }
 
@@ -288,8 +289,8 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
           final valid = out == null || out.isAfter(inAt);
           final mins = out == null ? null : out.difference(inAt).inMinutes;
           return AlertDialog(
-            title: Text('Koreksi ${r.userName}'),
-            content: SingleChildScrollView(
+            title: Text(tr('Koreksi {0}', [r.userName])),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
               child: SizedBox(
                 width: 400,
@@ -297,15 +298,15 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _timeTile(Icons.login, 'Masuk', fmt.format(inAt), () async {
+                    _timeTile(Icons.login, tr('Masuk'), fmt.format(inAt), () async {
                       final v = await _pickDateTime(ctx, inAt);
                       if (v != null) setS(() => inAt = v);
                     }),
                     const SizedBox(height: 8),
                     _timeTile(
                       Icons.logout,
-                      'Pulang',
-                      out == null ? 'belum diisi' : fmt.format(out),
+                      tr('Pulang'),
+                      out == null ? tr('belum diisi') : fmt.format(out),
                       () async {
                         final v = await _pickDateTime(ctx, out ?? inAt);
                         if (v != null) setS(() => outAt = v);
@@ -314,10 +315,10 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                     const SizedBox(height: 12),
                     Text(
                       !valid
-                          ? 'Waktu pulang harus setelah waktu masuk.'
+                          ? tr('Waktu pulang harus setelah waktu masuk.')
                           : mins == null
-                          ? 'Belum ada waktu pulang.'
-                          : 'Durasi kerja: ${durationText(mins)}',
+                          ? tr('Belum ada waktu pulang.')
+                          : tr('Durasi kerja: {0}', [durationText(mins)]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -327,15 +328,15 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                   ],
                 ),
               ),
-            ),
+            )),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Batal'),
+                child: Text(tr('Batal')),
               ),
               FilledButton(
                 onPressed: valid ? () => Navigator.pop(ctx, true) : null,
-                child: const Text('Lanjut'),
+                child: Text(tr('Lanjut')),
               ),
             ],
           );
@@ -343,7 +344,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       ),
     );
     if (ok != true || !mounted) return;
-    final reason = await askReason(context, 'Alasan koreksi');
+    final reason = await askReason(context, tr('Alasan koreksi'));
     if (reason == null) return;
 
     final body = <String, dynamic>{'reason': reason};
@@ -355,14 +356,14 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       body['clock_out_at'] = out.millisecondsSinceEpoch;
     }
     if (body.length == 1) {
-      _toast('Tidak ada perubahan');
+      _toast(tr('Tidak ada perubahan'));
       return;
     }
     await _run(
       () => ref
           .read(apiClientProvider)
           .request('PATCH', '/attendance/${r.id}', data: body),
-      ok: 'Koreksi disimpan',
+      ok: tr('Koreksi disimpan'),
     );
   }
 
@@ -385,7 +386,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
     final initMin = approved ? r.overtimeApprovedMin : r.overtimeMin;
     final minC = TextEditingController(text: initMin > 0 ? '$initMin' : '');
     final bonusC = TextEditingController(
-      text: approved && (r.overtimeBonus ?? 0) > 0 ? '${r.overtimeBonus}' : '',
+      text: approved && (r.overtimeBonus ?? 0) > 0 ? rupiahInput(r.overtimeBonus!) : '',
     );
     final noteC = TextEditingController(text: approved ? r.overtimeNote : '');
     final ok = await showAppDialog<bool>(
@@ -395,11 +396,11 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
           final mins = int.tryParse(minC.text.trim()) ?? 0;
           final worked = r.minutes ?? 0;
           final err = mins <= 0
-              ? 'Isi menit lembur yang disetujui'
-              : (mins > worked ? 'Melebihi lama kerja (${durationText(worked)})' : null);
+              ? tr('Isi menit lembur yang disetujui')
+              : (mins > worked ? tr('Melebihi lama kerja ({0})', [durationText(worked)]) : null);
           return AlertDialog(
-            title: Text('Setujui lembur ${r.userName}'),
-            content: SingleChildScrollView(
+            title: Text(tr('Setujui lembur {0}', [r.userName])),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
               child: SizedBox(
                 width: 400,
@@ -409,9 +410,8 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                   children: [
                     Text(
                       r.overtimeMin > 0
-                          ? 'Terhitung lembur ${durationText(r.overtimeMin)} dari jadwal pulang. '
-                                'Anda bisa menyetujui sebagian saja.'
-                          : 'Tidak ada lembur terhitung dari jadwal. Isi menit lembur secara manual.',
+                          ? tr('Terhitung lembur {0} dari jadwal pulang. Anda bisa menyetujui sebagian saja.', [durationText(r.overtimeMin)])
+                          : tr('Tidak ada lembur terhitung dari jadwal. Isi menit lembur secara manual.'),
                       style: GoogleFonts.plusJakartaSans(fontSize: 13, color: AppColors.muted, height: 1.4),
                     ),
                     const SizedBox(height: 12),
@@ -420,8 +420,8 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                       keyboardType: TextInputType.number,
                       onChanged: (_) => setS(() {}),
                       decoration: InputDecoration(
-                        labelText: 'Menit lembur disetujui',
-                        suffixText: 'menit',
+                        labelText: tr('Menit lembur disetujui'),
+                        suffixText: tr('menit'),
                         helperText: mins > 0 ? '= ${durationText(mins)}' : null,
                         errorText: minC.text.isEmpty ? null : err,
                       ),
@@ -430,34 +430,35 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                     TextField(
                       controller: bonusC,
                       keyboardType: TextInputType.number,
+                      inputFormatters: const [ThousandsInputFormatter()],
                       onChanged: (_) => setS(() {}),
                       decoration: InputDecoration(
-                        labelText: 'Bonus lembur',
-                        prefixText: 'Rp ',
+                        labelText: tr('Bonus lembur'),
+                        prefixText: tr('Rp '),
                         helperMaxLines: 3,
                         helperText: ((rule?['rate_per_hour'] as num?) ?? 0) > 0
-                            ? 'Kosongkan = otomatis ${rupiah.format(suggest(mins))} '
-                                  '(tarif ${rupiah.format((rule?['rate_per_hour'] as num).toInt())}/jam). '
-                                  'Masuk ke slip gaji bila "Bonus lembur" karyawan aktif.'
-                            : 'Tarif lembur belum diatur (Penggajian → Aturan terlambat & lembur). '
-                                  'Masuk ke slip gaji bila "Bonus lembur" karyawan aktif.',
+                            ? tr('Kosongkan = otomatis {0} (tarif {1}/jam). Masuk ke slip gaji bila "Bonus lembur" karyawan aktif.', [
+                                rupiah.format(suggest(mins)),
+                                rupiah.format((rule?['rate_per_hour'] as num).toInt()),
+                              ])
+                            : tr('Tarif lembur belum diatur (Penggajian → Aturan terlambat & lembur). Masuk ke slip gaji bila "Bonus lembur" karyawan aktif.'),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: noteC,
                       maxLength: 255,
-                      decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
+                      decoration: InputDecoration(labelText: tr('Catatan (opsional)')),
                     ),
                   ],
                 ),
               ),
-            ),
+            )),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
               FilledButton(
                 onPressed: err == null ? () => Navigator.pop(ctx, true) : null,
-                child: const Text('Setujui'),
+                child: Text(tr('Setujui')),
               ),
             ],
           );
@@ -476,14 +477,14 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
         '/attendance/${r.id}/overtime',
         data: {'approve': true, 'minutes': mins, 'bonus': bonus, 'note': note},
       ),
-      ok: 'Lembur disetujui',
+      ok: tr('Lembur disetujui'),
     );
   }
 
   Future<void> _decideOvertime(AttendanceRecord r, bool? approve) async {
     var note = '';
     if (approve == false) {
-      final reason = await askReason(context, 'Alasan menolak lembur');
+      final reason = await askReason(context, tr('Alasan menolak lembur'));
       if (reason == null) return;
       note = reason;
     }
@@ -493,7 +494,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
         '/attendance/${r.id}/overtime',
         data: {'approve': approve, 'note': note},
       ),
-      ok: approve == false ? 'Lembur ditolak' : 'Keputusan lembur dibatalkan',
+      ok: approve == false ? tr('Lembur ditolak') : tr('Keputusan lembur dibatalkan'),
     );
   }
 
@@ -540,14 +541,14 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       if (summary) {
         rows = [
           [
-            'Karyawan',
-            'Jumlah catatan',
-            'Total jam',
-            'Belum pulang',
-            'Terlambat (kali)',
-            'Terlambat (menit)',
-            'Pulang cepat (kali)',
-            'Lembur (menit)',
+            tr('Karyawan'),
+            tr('Jumlah catatan'),
+            tr('Total jam'),
+            tr('Belum pulang'),
+            tr('Terlambat (kali)'),
+            tr('Terlambat (menit)'),
+            tr('Pulang cepat (kali)'),
+            tr('Lembur (menit)'),
           ],
           for (final s in _summary)
             [
@@ -584,19 +585,19 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
             'Tanggal',
             'Masuk',
             'Pulang',
-            'Durasi (jam)',
+            tr('Durasi (jam)'),
             'Jarak masuk (m)',
             'Jarak pulang (m)',
             'Tanda',
             'Status tinjauan',
             'Catatan tinjauan',
-            'Dikoreksi',
+            tr('Dikoreksi'),
             'Sumber',
             'Jadwal masuk',
-            'Terlambat (menit)',
+            tr('Terlambat (menit)'),
             'Jadwal pulang',
-            'Pulang cepat (menit)',
-            'Lembur (menit)',
+            tr('Pulang cepat (menit)'),
+            tr('Lembur (menit)'),
           ],
           for (final r in all)
             [
@@ -635,7 +636,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
         ];
       }
       if (rows.length <= 1) {
-        _toast('Tidak ada data pada periode ini');
+        _toast(tr('Tidak ada data pada periode ini'));
         return;
       }
       await shareBytes(
@@ -656,7 +657,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       children: [
         Text(errorText(_error!)),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _reload, child: const Text('Coba lagi')),
+        FilledButton(onPressed: _reload, child: Text(tr('Coba lagi'))),
       ],
     ),
   );
@@ -698,7 +699,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
     final flags = [
       ...r.inFlags,
       ...r.outFlags,
-    ].map((f) => f == 'late_sync' ? 'dikirim terlambat' : f).join(', ');
+    ].map((f) => f == 'late_sync' ? tr('dikirim terlambat') : f).join(', ');
     return [
       Container(
         padding: const EdgeInsets.all(14),
@@ -752,7 +753,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                 ),
                 if (r.stale) ...[
                   const SizedBox(height: 4),
-                  const StatusPill('Lupa pulang', tone: Tone.danger),
+                  StatusPill(tr('Lupa pulang'), tone: Tone.danger),
                 ],
               ],
             ),
@@ -761,7 +762,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: 'Foto verifikasi',
+        title: tr('Foto verifikasi'),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -770,7 +771,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                 recordId: r.id,
                 kind: 'in',
                 available: r.hasInPhoto,
-                label: 'Masuk ${_hm.format(inDt)}',
+                label: tr('Masuk {0}', [_hm.format(inDt)]),
               ),
             ),
             const SizedBox(width: 12),
@@ -779,7 +780,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                 recordId: r.id,
                 kind: 'out',
                 available: r.hasOutPhoto,
-                label: outDt == null ? 'Pulang' : 'Pulang ${_hm.format(outDt)}',
+                label: outDt == null ? tr('Pulang') : tr('Pulang {0}', [_hm.format(outDt)]),
               ),
             ),
           ],
@@ -787,60 +788,61 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       ),
       const SizedBox(height: 12),
       SectionCard(
-        title: 'Rincian',
+        title: tr('Rincian'),
         child: Column(
           children: [
-            if (r.minutes != null) _info('Durasi', durationText(r.minutes!)),
+            if (r.minutes != null) _info(tr('Durasi'), durationText(r.minutes!)),
             if (r.schedInAt != null)
               _info(
-                'Jadwal',
+                tr('Jadwal'),
                 '${_hm.format(DateTime.fromMillisecondsSinceEpoch(r.schedInAt!))}'
                     ' - ${r.schedOutAt == null ? '...' : _hm.format(DateTime.fromMillisecondsSinceEpoch(r.schedOutAt!))}',
               ),
             if (r.inStatus != null)
               _info(
-                'Masuk',
+                tr('Masuk'),
                 punctualityText(r, out: false) ?? '-',
                 color: r.inStatus == 'late' ? AppColors.danger : null,
               ),
             if (r.outStatus != null)
               _info(
-                'Pulang',
+                tr('Pulang'),
                 punctualityText(r, out: true) ?? '-',
                 color: r.outStatus == 'early' ? AppColors.danger : null,
               ),
             _info(
-              'Jarak masuk',
+              tr('Jarak masuk'),
               r.inDistanceM == null
                   ? '-'
-                  : '±${r.inDistanceM} m dari titik outlet',
+                  : tr('±{0} m dari titik outlet', [r.inDistanceM]),
             ),
             if (r.outDistanceM != null)
-              _info('Jarak pulang', '±${r.outDistanceM} m dari titik outlet'),
-            if (flags.isNotEmpty) _info('Tanda', flags),
+              _info(tr('Jarak pulang'), tr('±{0} m dari titik outlet', [r.outDistanceM])),
+            if (flags.isNotEmpty) _info(tr('Tanda'), flags),
             if (r.stale)
               _info(
-                'Peringatan',
-                'Belum absen pulang lebih dari 16 jam',
+                tr('Peringatan'),
+                tr('Belum absen pulang lebih dari 16 jam'),
                 color: AppColors.danger,
               ),
-            if (r.edited) _info('Riwayat', 'Pernah dikoreksi manager'),
-            if (r.viaKiosk) _info('Sumber', 'Tablet kiosk (absen bersama)'),
+            if (r.edited) _info(tr('Riwayat'), tr('Pernah dikoreksi manager')),
+            if (r.viaKiosk) _info(tr('Sumber'), tr('Tablet kiosk (absen bersama)')),
             if (r.overtimeStatus == 'approved')
               _info(
-                'Lembur',
-                'Disetujui ${durationText(r.overtimeApprovedMin)}'
-                    '${(r.overtimeBonus ?? 0) > 0 ? ' • bonus ${rupiah.format(r.overtimeBonus ?? 0)}' : ''}',
+                tr('Lembur'),
+                (r.overtimeBonus ?? 0) > 0
+                    ? tr('Disetujui {0} • bonus {1}', [durationText(r.overtimeApprovedMin), rupiah.format(r.overtimeBonus ?? 0)])
+                    : tr('Disetujui {0}', [durationText(r.overtimeApprovedMin)]),
                 color: AppColors.success,
               )
             else if (r.overtimeStatus == 'rejected')
-              _info('Lembur', 'Ditolak', color: AppColors.danger)
+              _info(tr('Lembur'), tr('Ditolak'), color: AppColors.danger)
             else if (r.overtimeMin > 0)
-              _info('Lembur', 'Menunggu persetujuan'),
+              _info(tr('Lembur'), tr('Menunggu persetujuan')),
             if (r.overtimeStatus != null && r.overtimeNote.isNotEmpty)
-              _info('Catatan lembur', r.overtimeNote),
-            _info('Tinjauan', _statusLabel(r.reviewStatus)),
-            if (r.reviewNote.isNotEmpty) _info('Catatan', r.reviewNote),
+              _info(tr('Catatan lembur'), r.overtimeNote),
+            _info(tr('Tinjauan'), _statusLabel(r.reviewStatus)),
+            if (r.reviewNote.isNotEmpty) _info(tr('Catatan'), r.reviewNote),
           ],
         ),
       ),
@@ -852,31 +854,31 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
           if (r.reviewStatus != 'ok')
             FilledButton.tonalIcon(
               icon: const Icon(Icons.check_circle_outline),
-              label: const Text('Tandai OK'),
+              label: Text(tr('Tandai OK')),
               onPressed: () => onAction('ok'),
             ),
           if (r.reviewStatus != 'suspicious')
             FilledButton.tonalIcon(
               style: FilledButton.styleFrom(foregroundColor: AppColors.danger),
               icon: const Icon(Icons.report_outlined),
-              label: const Text('Mencurigakan'),
+              label: Text(tr('Mencurigakan')),
               onPressed: () => onAction('suspicious'),
             ),
           if (r.reviewStatus != 'pending')
             OutlinedButton(
               onPressed: () => onAction('pending'),
-              child: const Text('Reset tinjauan'),
+              child: Text(tr('Reset tinjauan')),
             ),
           OutlinedButton.icon(
             icon: const Icon(Icons.edit_outlined),
-            label: const Text('Koreksi jam'),
+            label: Text(tr('Koreksi jam')),
             onPressed: () => onAction('correct'),
           ),
         ],
       ),
       if (r.clockOutAt != null) ...[
         const SizedBox(height: 16),
-        Text('Lembur', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+        Text(tr('Lembur'), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -884,20 +886,20 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
           children: [
             FilledButton.tonalIcon(
               icon: const Icon(Icons.more_time),
-              label: Text(r.overtimeStatus == 'approved' ? 'Ubah lembur' : 'Setujui lembur'),
+              label: Text(r.overtimeStatus == 'approved' ? tr('Ubah lembur') : tr('Setujui lembur')),
               onPressed: () => onAction('ot_approve'),
             ),
             if (r.overtimeStatus != 'rejected' && (r.overtimeMin > 0 || r.overtimeStatus == 'approved'))
               FilledButton.tonalIcon(
                 style: FilledButton.styleFrom(foregroundColor: AppColors.danger),
                 icon: const Icon(Icons.block),
-                label: const Text('Tolak lembur'),
+                label: Text(tr('Tolak lembur')),
                 onPressed: () => onAction('ot_reject'),
               ),
             if (r.overtimeStatus != null)
               OutlinedButton(
                 onPressed: () => onAction('ot_reset'),
-                child: const Text('Batalkan keputusan lembur'),
+                child: Text(tr('Batalkan keputusan lembur')),
               ),
           ],
         ),
@@ -986,41 +988,41 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                       runSpacing: 4,
                       children: [
                         if (r.stale)
-                          const StatusPill(
-                            'Lupa absen pulang',
+                          StatusPill(
+                            tr('Lupa absen pulang'),
                             tone: Tone.danger,
                           ),
                         if (r.edited)
-                          const StatusPill('Dikoreksi', tone: Tone.info),
-                        if (r.viaKiosk) const StatusPill('Via kiosk'),
+                          StatusPill(tr('Dikoreksi'), tone: Tone.info),
+                        if (r.viaKiosk) StatusPill(tr('Via kiosk')),
                         // di luar jam kerja: tinjau sebelum menerbitkan slip gaji
                         for (final a in r.anomalyLabels)
-                          if (a != 'Pulang sebelum jam kerja selesai')
-                            StatusPill('Anomali: $a', tone: Tone.danger),
+                          if (a != tr('Pulang sebelum jam kerja selesai'))
+                            StatusPill(tr('Anomali: {0}', [a]), tone: Tone.danger),
                         if (r.inStatus == 'late')
                           StatusPill(
-                            'Terlambat ${minText(r.lateMin)}',
+                            tr('Terlambat {0}', [minText(r.lateMin)]),
                             tone: Tone.warning,
                           ),
                         if (r.outStatus == 'early')
                           StatusPill(
-                            'Pulang cepat ${minText(r.earlyOutMin)}',
+                            tr('Pulang cepat {0}', [minText(r.earlyOutMin)]),
                             tone: Tone.warning,
                           ),
                         if (r.outStatus == 'overtime')
                           StatusPill(
-                            'Lembur ${minText(r.overtimeMin)}',
+                            tr('Lembur {0}', [minText(r.overtimeMin)]),
                             tone: Tone.info,
                           ),
                         if (late)
-                          const StatusPill(
-                            'Dikirim terlambat',
+                          StatusPill(
+                            tr('Dikirim terlambat'),
                             tone: Tone.warning,
                           ),
                         if (r.inDistanceM != null)
-                          StatusPill('Masuk ±${r.inDistanceM} m'),
+                          StatusPill(tr('Masuk ±{0} m', [r.inDistanceM])),
                         if (r.outDistanceM != null)
-                          StatusPill('Pulang ±${r.outDistanceM} m'),
+                          StatusPill(tr('Pulang ±{0} m', [r.outDistanceM])),
                       ],
                     ),
                   ],
@@ -1054,18 +1056,18 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                 children: [
                   StatTile(
                     icon: Icons.fact_check_outlined,
-                    label: 'Catatan',
+                    label: tr('Catatan'),
                     value: '${_items.length}',
                   ),
                   StatTile(
                     icon: Icons.hourglass_top,
-                    label: 'Perlu ditinjau',
+                    label: tr('Perlu ditinjau'),
                     value: '$pending',
                     tone: pending > 0 ? Tone.warning : Tone.success,
                   ),
                   StatTile(
                     icon: Icons.warning_amber_rounded,
-                    label: 'Lupa pulang',
+                    label: tr('Lupa pulang'),
                     value: '$stale',
                     tone: stale > 0 ? Tone.danger : Tone.success,
                   ),
@@ -1077,9 +1079,9 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                 runSpacing: 4,
                 children: [
                   for (final (label, value) in [
-                    ('Semua', null),
-                    ('Perlu ditinjau', 'pending'),
-                    ('Mencurigakan', 'suspicious'),
+                    (tr('Semua'), null),
+                    (tr('Perlu ditinjau'), 'pending'),
+                    (tr('Mencurigakan'), 'suspicious'),
                     ('OK', 'ok'),
                   ])
                     ChoiceChip(
@@ -1096,9 +1098,9 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
               ),
               const SizedBox(height: 12),
               if (_items.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: Icons.fact_check_outlined,
-                  title: 'Tidak ada catatan pada periode ini',
+                  title: tr('Tidak ada catatan pada periode ini'),
                 ),
               for (final r in _items)
                 Padding(
@@ -1121,7 +1123,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                   child: OutlinedButton(
                     onPressed: _loadingMore ? null : _more,
                     child: Text(
-                      _loadingMore ? 'Memuat...' : 'Muat lebih banyak',
+                      _loadingMore ? tr('Memuat...') : tr('Muat lebih banyak'),
                     ),
                   ),
                 ),
@@ -1138,10 +1140,10 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
             const VerticalDivider(width: 1),
             Expanded(
               child: sel == null
-                  ? const EmptyState(
+                  ? EmptyState(
                       icon: Icons.touch_app_outlined,
-                      title: 'Pilih catatan',
-                      message: 'Foto dan rinciannya tampil di sini',
+                      title: tr('Pilih catatan'),
+                      message: tr('Foto dan rinciannya tampil di sini'),
                     )
                   : ListView(
                       key: ValueKey(sel.id),
@@ -1173,24 +1175,24 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
             children: [
               StatTile(
                 icon: Icons.groups_outlined,
-                label: 'Karyawan',
+                label: tr('Karyawan'),
                 value: '${_summary.length}',
               ),
               StatTile(
                 icon: Icons.schedule,
-                label: 'Total jam kerja',
+                label: tr('Total jam kerja'),
                 value: durationText(totalMin),
                 tone: Tone.success,
               ),
               StatTile(
                 icon: Icons.warning_amber_rounded,
-                label: 'Belum pulang',
+                label: tr('Belum pulang'),
                 value: '$openAll',
                 tone: openAll > 0 ? Tone.danger : Tone.success,
               ),
               StatTile(
                 icon: Icons.alarm,
-                label: 'Terlambat',
+                label: tr('Terlambat'),
                 value: '$lateAll',
                 tone: lateAll > 0 ? Tone.warning : Tone.success,
               ),
@@ -1198,9 +1200,9 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
           ),
           const SizedBox(height: 12),
           if (_summary.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.groups_outlined,
-              title: 'Belum ada absensi pada periode ini',
+              title: tr('Belum ada absensi pada periode ini'),
             )
           else
             AdaptiveGrid(
@@ -1244,7 +1246,7 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                                 ),
                               ),
                               Text(
-                                '${s.records} catatan',
+                                tr('{0} catatan', [s.records]),
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 12.5,
                                   color: AppColors.muted,
@@ -1258,22 +1260,22 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
                                   children: [
                                     if (s.openCount > 0)
                                       StatusPill(
-                                        '${s.openCount} belum pulang',
+                                        tr('{0} belum pulang', [s.openCount]),
                                         tone: Tone.danger,
                                       ),
                                     if (s.lateCount > 0)
                                       StatusPill(
-                                        'Terlambat ${s.lateCount}× • ${minText(s.lateMinutes)}',
+                                        tr('Terlambat {0}× • {1}', [s.lateCount, minText(s.lateMinutes)]),
                                         tone: Tone.warning,
                                       ),
                                     if (s.earlyOutCount > 0)
                                       StatusPill(
-                                        'Pulang cepat ${s.earlyOutCount}×',
+                                        tr('Pulang cepat {0}×', [s.earlyOutCount]),
                                         tone: Tone.warning,
                                       ),
                                     if (s.overtimeMinutes > 0)
                                       StatusPill(
-                                        'Lembur ${minText(s.overtimeMinutes)}',
+                                        tr('Lembur {0}', [minText(s.overtimeMinutes)]),
                                         tone: Tone.info,
                                       ),
                                   ],
@@ -1307,12 +1309,12 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
       length: 2,
       child: Scaffold(
         appBar: RmsAppBar(
-          title: Text('Absensi${outlet == null ? '' : ' • ${outlet.name}'}'),
+          title: Text(outlet == null ? tr('Absensi') : '${tr('Absensi')} • ${outlet.name}'),
           pageActions: [
             if (ref.watch(appUserProvider).value?.can('attendance.schedule') ?? false) PageAction(
               icon: Icons.calendar_month_outlined,
-              label: 'Jadwal buka-tutup',
-              shortLabel: 'Jadwal',
+              label: tr('Jadwal buka-tutup'),
+              shortLabel: tr('Jadwal'),
               onPressed: () {
                   final id = ref.read(activeOutletIdProvider);
                   if (id == null) return;
@@ -1329,24 +1331,24 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
             ),
             PageAction(
               icon: Icons.ios_share,
-              label: 'Ekspor Excel',
-              shortLabel: 'Ekspor',
+              label: tr('Ekspor Excel'),
+              shortLabel: tr('Ekspor'),
               onPressed: () async {
                 final summary = await showChoiceSheet<bool>(
                   context: context,
-                  title: 'Ekspor ke Excel',
-                  choices: const [
+                  title: tr('Ekspor ke Excel'),
+                  choices: [
                     SheetChoice(
                       value: false,
                       icon: Icons.list_alt_rounded,
-                      label: 'Ekspor catatan',
-                      subtitle: 'Setiap absen masuk & pulang',
+                      label: tr('Ekspor catatan'),
+                      subtitle: tr('Setiap absen masuk & pulang'),
                     ),
                     SheetChoice(
                       value: true,
                       icon: Icons.summarize_outlined,
-                      label: 'Ekspor rekap',
-                      subtitle: 'Ringkasan per karyawan',
+                      label: tr('Ekspor rekap'),
+                      subtitle: tr('Ringkasan per karyawan'),
                     ),
                   ],
                 );
@@ -1354,10 +1356,10 @@ class _AttendanceAdminPageState extends ConsumerState<AttendanceAdminPage> {
               },
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Catatan'),
-              Tab(text: 'Rekap'),
+              Tab(text: tr('Catatan')),
+              Tab(text: tr('Rekap')),
             ],
           ),
         ),
@@ -1444,7 +1446,7 @@ class _PhotoBoxState extends ConsumerState<_PhotoBox> {
   Widget build(BuildContext context) {
     final Widget body;
     if (_future == null) {
-      body = _placeholder(Icons.no_photography_outlined, 'Tidak ada foto');
+      body = _placeholder(Icons.no_photography_outlined, tr('Tidak ada foto'));
     } else {
       body = FutureBuilder<Uint8List>(
         future: _future,
@@ -1455,7 +1457,7 @@ class _PhotoBoxState extends ConsumerState<_PhotoBox> {
           if (snap.hasError) {
             return _placeholder(
               Icons.hide_image_outlined,
-              'Foto tidak tersedia (foto disimpan 2 hari, lalu dihapus otomatis)',
+              tr('Foto tidak tersedia (foto disimpan 2 hari, lalu dihapus otomatis)'),
             );
           }
           final bytes = snap.data!;

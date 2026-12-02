@@ -12,6 +12,7 @@ import '../../core/ui/ui_kit.dart';
 import '../../shell/app_bar.dart';
 import '../auth/auth_providers.dart';
 import 'payroll_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 int _money(String s) => int.tryParse(s.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
@@ -60,7 +61,7 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
           .read(apiClientProvider)
           .put('/payroll/components', data: {'components': [for (final c in _list!) c.toJson()]});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Komponen gaji disimpan')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Komponen gaji disimpan'))));
       setState(() => _dirty = false);
       await _load();
     } catch (e) {
@@ -73,7 +74,7 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
   Future<void> _edit([int? index]) async {
     final cur = index == null ? null : _list![index];
     final name = TextEditingController(text: cur?.name ?? '');
-    final amount = TextEditingController(text: (cur?.amount ?? 0) == 0 ? '' : '${cur!.amount}');
+    final amount = TextEditingController(text: (cur?.amount ?? 0) == 0 ? '' : rupiahInput(cur!.amount));
     final minDays = TextEditingController(text: (cur?.minDays ?? 0) == 0 ? '' : '${cur!.minDays}');
     var group = cur?.group ?? 'benefit';
     var basis = cur?.basis ?? 'fixed';
@@ -95,21 +96,21 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) {
           final isDed = basis == 'absence' || group == 'deduction';
-          final err = name.text.trim().isEmpty ? 'Isi nama komponen' : null;
+          final err = name.text.trim().isEmpty ? tr('Isi nama komponen') : null;
           String helper() => switch (basis) {
-            'per_day' => 'Nominal × jumlah hari hadir dari absensi.',
+            'per_day' => tr('Nominal × jumlah hari hadir dari absensi.'),
             'sales_target' =>
-              'Diberikan bila omzet outlet dalam periode gaji mencapai target. Target diatur di tiap periode gaji.',
+              tr('Diberikan bila omzet outlet dalam periode gaji mencapai target. Target diatur di tiap periode gaji.'),
             'absence' => switch (absence) {
-              'alpha' => 'Nominal × hari alpa: ada shift di Jadwal yang sudah terbit, tetapi tidak absen.',
-              'sick' => 'Nominal × hari sakit: pengajuan "Sakit" di Jadwal yang disetujui owner. Isi 0 bila tidak dipotong.',
-              _ => 'Nominal × hari izin: pengajuan "Izin" di Jadwal yang disetujui owner. Isi 0 bila tidak dipotong.',
+              'alpha' => tr('Nominal × hari alpa: ada shift di Jadwal yang sudah terbit, tetapi tidak absen.'),
+              'sick' => tr('Nominal × hari sakit: pengajuan "Sakit" di Jadwal yang disetujui owner. Isi 0 bila tidak dipotong.'),
+              _ => tr('Nominal × hari izin: pengajuan "Izin" di Jadwal yang disetujui owner. Isi 0 bila tidak dipotong.'),
             },
-            _ => 'Nominal tetap tiap periode gaji.',
+            _ => tr('Nominal tetap tiap periode gaji.'),
           };
           return AlertDialog(
-            title: Text(cur == null ? 'Komponen baru' : 'Ubah komponen'),
-            content: SingleChildScrollView(
+            title: Text(cur == null ? tr('Komponen baru') : tr('Ubah komponen')),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               child: SizedBox(
                 width: 420,
                 child: Column(
@@ -140,13 +141,13 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                       maxLength: 40,
                       textCapitalization: TextCapitalization.sentences,
                       onChanged: (_) => setS(() {}),
-                      decoration: const InputDecoration(labelText: 'Nama di slip', counterText: ''),
+                      decoration: InputDecoration(labelText: tr('Nama di slip'), counterText: ''),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: basis,
-                      decoration: const InputDecoration(labelText: 'Cara hitung'),
+                      decoration: InputDecoration(labelText: tr('Cara hitung')),
                       items: [
                         for (final e in kBasisLabels.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
                       ],
@@ -161,7 +162,7 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: absence,
-                        decoration: const InputDecoration(labelText: 'Dihitung dari'),
+                        decoration: InputDecoration(labelText: tr('Dihitung dari')),
                         items: [
                           for (final e in kAbsenceLabels.entries)
                             DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -172,9 +173,9 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                     if (basis == 'per_day' || basis == 'fixed') ...[
                       const SizedBox(height: 12),
                       SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'benefit', label: Text('Penerimaan')),
-                          ButtonSegment(value: 'deduction', label: Text('Potongan')),
+                        segments: [
+                          ButtonSegment(value: 'benefit', label: Text(tr('Penerimaan'))),
+                          ButtonSegment(value: 'deduction', label: Text(tr('Potongan'))),
                         ],
                         selected: {group},
                         onSelectionChanged: (v) => setS(() => group = v.first),
@@ -184,10 +185,10 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                     TextField(
                       controller: amount,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      inputFormatters: const [ThousandsInputFormatter()],
                       decoration: InputDecoration(
-                        labelText: 'Nominal bawaan',
-                        prefixText: 'Rp ',
+                        labelText: tr('Nominal bawaan'),
+                        prefixText: tr('Rp '),
                         helperText: helper(),
                         helperMaxLines: 3,
                       ),
@@ -195,7 +196,7 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                     if (!isDed) ...[
                       const SizedBox(height: 12),
                       Text(
-                        'Syarat (opsional)',
+                        tr('Syarat (opsional)'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -206,16 +207,16 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                         controller: minDays,
                         keyboardType: TextInputType.number,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                        decoration: const InputDecoration(
-                          labelText: 'Minimal hari hadir',
-                          helperText: 'Kosong = tanpa syarat. Kurang dari ini = tidak diberikan.',
+                        decoration: InputDecoration(
+                          labelText: tr('Minimal hari hadir'),
+                          helperText: tr('Kosong = tanpa syarat. Kurang dari ini = tidak diberikan.'),
                         ),
                       ),
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         value: noAlpha,
-                        title: const Text('Batal bila ada alpa'),
-                        subtitle: const Text('Ada shift di jadwal terbit tetapi tidak absen'),
+                        title: Text(tr('Batal bila ada alpa')),
+                        subtitle: Text(tr('Ada shift di jadwal terbit tetapi tidak absen')),
                         onChanged: (v) => setS(() => noAlpha = v ?? false),
                       ),
                     ],
@@ -224,10 +225,10 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                   ],
                 ),
               ),
-            ),
+            )),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-              FilledButton(onPressed: err == null ? () => Navigator.pop(ctx, true) : null, child: const Text('Simpan')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+              FilledButton(onPressed: err == null ? () => Navigator.pop(ctx, true) : null, child: Text(tr('Simpan'))),
             ],
           );
         },
@@ -276,12 +277,12 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
     final owner = ref.watch(sessionProvider).value?.user.isOwner ?? false;
     final list = _list;
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Komponen gaji')),
+      appBar: RmsAppBar(title: Text(tr('Komponen gaji'))),
       floatingActionButton: owner && list != null
           ? FloatingActionButton.extended(
               onPressed: () => _edit(),
               icon: const Icon(Icons.add_rounded),
-              label: const Text('Tambah komponen'),
+              label: Text(tr('Tambah komponen')),
             )
           : null,
       bottomNavigationBar: _dirty
@@ -290,7 +291,7 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                 FilledButton.icon(
                   onPressed: _saving ? null : _save,
                   icon: const Icon(Icons.save_outlined),
-                  label: Text(_saving ? 'Menyimpan…' : 'Simpan perubahan'),
+                  label: Text(_saving ? tr('Menyimpan…') : tr('Simpan perubahan')),
                 ),
               ],
             )
@@ -299,9 +300,9 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
           ? (_error != null
                 ? EmptyState(
                     icon: Icons.cloud_off_rounded,
-                    title: 'Gagal memuat',
+                    title: tr('Gagal memuat'),
                     message: _error,
-                    actionLabel: 'Coba lagi',
+                    actionLabel: tr('Coba lagi'),
                     actionIcon: Icons.refresh_rounded,
                     onAction: _load,
                   )
@@ -311,20 +312,17 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
               children: [
                 InfoBanner(
                   owner
-                      ? 'Komponen tampil di slip sesuai urutan di sini. Centang komponen yang berlaku untuk tiap '
-                            'karyawan di tab Gaji karyawan (nominalnya bisa beda per orang). Menghapus komponen tidak '
-                            'mengubah slip yang sudah terbit.'
-                      : 'Daftar komponen gaji klien. Hanya owner yang bisa mengubahnya.',
+                      ? tr('Komponen tampil di slip sesuai urutan di sini. Centang komponen yang berlaku untuk tiap karyawan di tab Gaji karyawan (nominalnya bisa beda per orang). Menghapus komponen tidak mengubah slip yang sudah terbit.')
+                      : tr('Daftar komponen gaji klien. Hanya owner yang bisa mengubahnya.'),
                 ),
                 const SizedBox(height: 12),
                 if (list.isEmpty)
                   EmptyState(
                     icon: Icons.category_outlined,
-                    title: 'Belum ada komponen',
+                    title: tr('Belum ada komponen'),
                     message: owner
-                        ? 'Contoh: Uang makan per hari hadir, Bonus bulanan, Tunjangan jabatan, Bonus target '
-                              'penjualan, Potongan izin.'
-                        : 'Owner belum menambahkan komponen gaji.',
+                        ? tr('Contoh: Uang makan per hari hadir, Bonus bulanan, Tunjangan jabatan, Bonus target penjualan, Potongan izin.')
+                        : tr('Owner belum menambahkan komponen gaji.'),
                   ),
                 for (var i = 0; i < list.length; i++)
                   Padding(
@@ -347,7 +345,7 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                           [
                             list[i].basisText,
                             if (list[i].amount > 0) '${rupiah.format(list[i].amount)}${list[i].rateSuffix}',
-                            if (list[i].conditions.isNotEmpty) 'syarat: ${list[i].conditions.join(', ')}',
+                            if (list[i].conditions.isNotEmpty) tr('syarat: {0}', [list[i].conditions.join(', ')]),
                           ].join(' • '),
                         ),
                         trailing: !owner
@@ -356,12 +354,12 @@ class _PayComponentsPageState extends ConsumerState<PayComponentsPage> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
-                                    tooltip: 'Naikkan',
+                                    tooltip: tr('Naikkan'),
                                     icon: const Icon(Icons.arrow_upward_rounded, size: 20),
                                     onPressed: i == 0 ? null : () => _move(i, -1),
                                   ),
                                   IconButton(
-                                    tooltip: 'Hapus',
+                                    tooltip: tr('Hapus'),
                                     icon: Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                                     onPressed: () => setState(() {
                                       _list = [...list]..removeAt(i);

@@ -19,6 +19,7 @@ import 'menu_proposal.dart';
 import 'proposal_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class ProposalEditorPage extends ConsumerStatefulWidget {
   const ProposalEditorPage({super.key, this.existing});
@@ -34,7 +35,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
   late final _cat = TextEditingController(text: widget.existing?.category);
   late final _desc = TextEditingController(text: widget.existing?.description);
   late final _price = TextEditingController(
-    text: widget.existing == null ? '' : '${widget.existing!.proposedPrice}',
+    text: widget.existing == null ? '' : rupiahInput(widget.existing!.proposedPrice),
   );
   late bool _withRecipe =
       widget.existing == null || widget.existing!.recipe != null;
@@ -68,7 +69,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
       _name.text = m.name;
       _cat.text = m.category;
       _desc.text = m.description;
-      _price.text = '${m.price}';
+      _price.text = rupiahInput(m.price);
       if (_withRecipe && _lines.isEmpty) {
         _lines = [...?ref.read(recipesProvider).value?[m.id]?.lines];
       }
@@ -80,13 +81,13 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
         .where((i) => !_lines.any((l) => l.ingredientId == i.id))
         .toList();
     if (avail.isEmpty) {
-      _toast('Tidak ada bahan lain. Tambahkan di Stok → Bahan.');
+      _toast(tr('Tidak ada bahan lain. Tambahkan di Stok → Bahan.'));
       return;
     }
     final ing = await showAppDialog<Ingredient>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Pilih bahan'),
+        title: Text(tr('Pilih bahan')),
         children: [
           for (final i in avail)
             SimpleDialogOption(
@@ -100,8 +101,9 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
     final r = await formDialog(
       context,
       ing.name,
-      ['Takaran per porsi (${ing.unit})'],
+      [tr('Takaran per porsi')],
       numeric: {0},
+      suffixes: {0: ing.unit},
     );
     final q = r == null ? null : parseNum(r[0]);
     if (q == null || q <= 0) return;
@@ -112,8 +114,8 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
     final l = _lines[i];
     final r = await formDialog(
       context,
-      ings[l.ingredientId]?.name ?? 'Takaran',
-      ['Takaran per porsi'],
+      ings[l.ingredientId]?.name ?? tr('Takaran'),
+      [tr('Takaran per porsi')],
       initial: [qtyPlain(l.qty)],
       numeric: {0},
     );
@@ -127,23 +129,23 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
   Future<void> _submit(MenuItem? target) async {
     final user = ref.read(appUserProvider).value;
     if (user == null) return;
-    final price = int.tryParse(_price.text.trim()) ?? 0;
+    final price = parseRupiah(_price.text);
     if (_kind == 'change' && target == null) {
-      _toast('Pilih menu yang ingin diubah');
+      _toast(tr('Pilih menu yang ingin diubah'));
       return;
     }
     if (_name.text.trim().isEmpty) {
-      _toast('Nama menu wajib diisi');
+      _toast(tr('Nama menu wajib diisi'));
       return;
     }
     if (price <= 0) {
-      _toast('Harga usulan harus diisi');
+      _toast(tr('Harga usulan harus diisi'));
       return;
     }
     final withRecipe = _sendsRecipe;
     if (_kind == 'new' && withRecipe && _lines.isEmpty) {
       _toast(
-        'Isi resep untuk menghitung food cost, atau nyalakan "Menu ini tanpa resep"',
+        tr('Isi resep untuk menghitung food cost, atau nyalakan "Menu ini tanpa resep"'),
       );
       return;
     }
@@ -167,7 +169,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
                 existing?.createdAt ?? DateTime.now().millisecondsSinceEpoch,
           ),
         );
-    _toast('Usulan dikirim ke owner');
+    _toast(tr('Usulan dikirim ke owner'));
     if (mounted) Navigator.pop(context);
   }
 
@@ -188,7 +190,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
     final recipesOn = ref.watch(moduleEnabledProvider('recipes'));
     final showRecipe = _sendsRecipe;
     final cost = foodCostOf(_lines, avg);
-    final price = int.tryParse(_price.text.trim()) ?? 0;
+    final price = parseRupiah(_price.text);
     final missingPrice = _lines.any((l) => avg[l.ingredientId] == null);
     final pct = price > 0 && _lines.isNotEmpty ? marginPct(price, cost) : null;
     final marginTone = toneColors(
@@ -201,12 +203,12 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
 
     final kindCard = SectionCard(
-      title: 'Jenis usulan',
+      title: tr('Jenis usulan'),
       child: SegmentedButton<String>(
         showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: 'new', label: Text('Menu baru')),
-          ButtonSegment(value: 'change', label: Text('Ubah menu/harga')),
+        segments: [
+          ButtonSegment(value: 'new', label: Text(tr('Menu baru'))),
+          ButtonSegment(value: 'change', label: Text(tr('Ubah menu/harga'))),
         ],
         selected: {_kind},
         onSelectionChanged: widget.existing != null
@@ -216,14 +218,14 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
     );
 
     final infoCard = SectionCard(
-      title: 'Informasi menu',
+      title: tr('Informasi menu'),
       child: Column(
         children: [
           if (_kind == 'change') ...[
             DropdownButtonFormField<String>(
               initialValue: target?.id,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Menu yang diubah'),
+              decoration: InputDecoration(labelText: tr('Menu yang diubah')),
               items: [
                 for (final m in master)
                   DropdownMenuItem(
@@ -242,7 +244,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
           ],
           TextField(
             controller: _name,
-            decoration: const InputDecoration(labelText: 'Nama menu'),
+            decoration: InputDecoration(labelText: tr('Nama menu')),
           ),
           const SizedBox(height: 12),
           CategoryField(
@@ -253,16 +255,17 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
           TextField(
             controller: _desc,
             maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Deskripsi'),
+            decoration: InputDecoration(labelText: tr('Deskripsi')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _price,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Harga usulan (Rp)',
-              prefixText: 'Rp ',
-              helperText: 'Harga final ditetapkan owner saat menyetujui',
+            inputFormatters: const [ThousandsInputFormatter()],
+            decoration: InputDecoration(
+              labelText: tr('Harga usulan (Rp)'),
+              prefixText: tr('Rp '),
+              helperText: tr('Harga final ditetapkan owner saat menyetujui'),
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -271,12 +274,12 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
     );
 
     final recipeCard = SectionCard(
-      title: 'Resep per porsi',
+      title: tr('Resep per porsi'),
       trailing: showRecipe
           ? TextButton.icon(
               onPressed: () => _addLine(ings),
               icon: const Icon(Icons.add, size: 18),
-              label: const Text('Tambah bahan'),
+              label: Text(tr('Tambah bahan')),
             )
           : null,
       child: Column(
@@ -285,9 +288,9 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
           if (_kind == 'new')
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Menu ini tanpa resep'),
-              subtitle: const Text(
-                'Mis. minuman kemasan: penjualan tidak memotong stok bahan.',
+              title: Text(tr('Menu ini tanpa resep')),
+              subtitle: Text(
+                tr('Mis. minuman kemasan: penjualan tidak memotong stok bahan.'),
               ),
               value: _noRecipe,
               onChanged: (v) => setState(() => _noRecipe = v),
@@ -295,7 +298,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
           if (_kind == 'change')
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Ikut ubah resep'),
+              title: Text(tr('Ikut ubah resep')),
               value: _withRecipe,
               onChanged: (v) => setState(() {
                 _withRecipe = v;
@@ -308,10 +311,10 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
             ),
           if (showRecipe) ...[
             if (_lines.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.menu_book_outlined,
-                title: 'Belum ada bahan',
-                message: 'Ketuk "Tambah bahan"',
+                title: tr('Belum ada bahan'),
+                message: tr('Ketuk "Tambah bahan"'),
               ),
             for (var i = 0; i < _lines.length; i++)
               Container(
@@ -334,7 +337,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
                             children: [
                               Text(
                                 ingMap[_lines[i].ingredientId]?.name ??
-                                    '(bahan dihapus)',
+                                    tr('(bahan dihapus)'),
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -342,7 +345,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
                               ),
                               if (avg[_lines[i].ingredientId] == null)
                                 Text(
-                                  'belum ada harga beli',
+                                  tr('belum ada harga beli'),
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 12,
                                     color: AppColors.danger,
@@ -359,7 +362,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Hapus',
+                          tooltip: tr('Hapus'),
                           icon: const Icon(Icons.close, size: 20),
                           onPressed: () => setState(() => _lines.removeAt(i)),
                         ),
@@ -392,7 +395,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              'Sebagian bahan belum punya harga beli, food cost bisa lebih rendah dari sebenarnya.',
+              tr('Sebagian bahan belum punya harga beli, food cost bisa lebih rendah dari sebenarnya.'),
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 12,
                 color: AppColors.primary,
@@ -421,7 +424,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
               child: Column(
                 children: [
                   Text(
-                    'Margin pada harga usulan',
+                    tr('Margin pada harga usulan'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       color: AppColors.muted,
@@ -440,14 +443,14 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
             ),
           if (showRecipe) ...[
             const SizedBox(height: 10),
-            KvRow('Food cost per porsi', rupiah.format(cost.round())),
+            KvRow(tr('Food cost per porsi'), rupiah.format(cost.round())),
           ],
-          KvRow('Harga usulan', price > 0 ? rupiah.format(price) : '-'),
+          KvRow(tr('Harga usulan'), price > 0 ? rupiah.format(price) : '-'),
           warning,
           const SizedBox(height: 14),
           FilledButton(
             onPressed: () => _submit(target),
-            child: const Text('Kirim ke owner'),
+            child: Text(tr('Kirim ke owner')),
           ),
         ],
       ),
@@ -470,14 +473,14 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Food cost ${rupiah.format(cost.round())}',
+                      tr('Food cost {0}', [rupiah.format(cost.round())]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 13,
                         color: AppColors.muted,
                       ),
                     ),
                     Text(
-                      pct == null ? 'Margin -' : 'Margin $pct%',
+                      pct == null ? tr('Margin -') : tr('Margin {0}%', [pct]),
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -492,7 +495,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(160, 48)),
               onPressed: () => _submit(target),
-              child: const Text('Kirim ke owner'),
+              child: Text(tr('Kirim ke owner')),
             ),
           ],
         ),
@@ -501,7 +504,7 @@ class _ProposalEditorPageState extends ConsumerState<ProposalEditorPage> {
 
     return Scaffold(
       appBar: RmsAppBar(
-        title: Text(widget.existing == null ? 'Usulan baru' : 'Edit usulan'),
+        title: Text(widget.existing == null ? tr('Usulan baru') : tr('Edit usulan')),
       ),
       body: wide
           ? Row(

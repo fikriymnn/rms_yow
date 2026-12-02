@@ -14,6 +14,7 @@ import '../features/auth/auth_providers.dart';
 import '../features/notifications/notification_providers.dart';
 import '../features/notifications/notification_router.dart';
 import '../features/notifications/notifications_page.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Penanda bahwa sebuah halaman adalah tab utama di dalam cangkang aplikasi.
 /// [RmsAppBar] memakai ini untuk menampilkan lonceng notifikasi hanya di halaman utama
@@ -101,9 +102,10 @@ class RmsAppBar extends StatelessWidget implements PreferredSizeWidget {
     final acts = pageActions ?? const <PageAction>[];
     final width = MediaQuery.sizeOf(context).width;
     final wide = width >= kTabletMin;
-    // HP: berapa tombol ringkas (~64 dp) yang muat tanpa menghimpit judul (sisakan ~120 dp)
+    // HP: berapa tombol ringkas (~64 dp) yang muat tanpa menghimpit judul (sisakan ~150 dp agar judul
+    // seperti "Penggajian" tidak terpotong jadi "Penggaj...")
     final back = leading != null || (automaticallyImplyLeading && (Navigator.maybeOf(context)?.canPop() ?? false));
-    final room = width - 16 - (bell ? 52 : 0) - (back ? 56 : 0) - 120 - (actions?.length ?? 0) * 60;
+    final room = width - 16 - (bell ? 52 : 0) - (back ? 56 : 0) - 150 - (actions?.length ?? 0) * 60;
     final slots = math.max(1, (room / 64).floor());
     final List<Widget> built = acts.isEmpty
         ? const <Widget>[]
@@ -285,12 +287,12 @@ class _MoreActions extends StatelessWidget {
   Widget build(BuildContext context) => _CompactAction(
     PageAction(
       icon: Icons.more_horiz_rounded,
-      label: 'Lainnya',
+      label: tr('Lainnya'),
       badge: actions.fold<int>(0, (s, a) => s + a.badge),
       onPressed: () async {
         final i = await showChoiceSheet<int>(
           context: context,
-          title: 'Pilihan lainnya',
+          title: tr('Pilihan lainnya'),
           choices: [
             for (var k = 0; k < actions.length; k++)
               SheetChoice<int>(
@@ -343,12 +345,12 @@ class _NotificationBellState extends ConsumerState<NotificationBell>
     final user = ref.watch(appUserProvider).value;
     if (user == null || !user.can('notifications.read')) return const SizedBox.shrink();
     final n = ref.watch(unreadNotificationsProvider);
-    final label = n == 0 ? 'Notifikasi' : 'Notifikasi, $n belum dibaca';
+    final label = n == 0 ? tr('Notifikasi') : tr('Notifikasi, {0} belum dibaca', [n]);
     return Semantics(
       button: true,
       label: label,
       child: Tooltip(
-        message: 'Notifikasi',
+        message: tr('Notifikasi'),
         child: Pressable(
           onTap: () => showNotificationPanel(context),
           child: Container(
@@ -536,7 +538,7 @@ class _NotificationPanelState extends ConsumerState<_NotificationPanel> {
               children: [
                 Expanded(
                   child: Text(
-                    'Notifikasi',
+                    tr('Notifikasi'),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -545,7 +547,7 @@ class _NotificationPanelState extends ConsumerState<_NotificationPanel> {
                   ),
                 ),
                 IconButton.filled(
-                  tooltip: 'Tutup',
+                  tooltip: tr('Tutup'),
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.ink,
                     foregroundColor: Colors.white,
@@ -567,7 +569,7 @@ class _NotificationPanelState extends ConsumerState<_NotificationPanel> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: _FilterPill(
-                      label: f.$2,
+                      label: tr(f.$2), // kunci filter tetap bahasa Indonesia
                       selected: _filter == f.$1,
                       onTap: () => setState(() => _filter = f.$1),
                     ),
@@ -578,16 +580,16 @@ class _NotificationPanelState extends ConsumerState<_NotificationPanel> {
           Flexible(
             child: async.when(
               loading: () => const SizedBox(height: 260, child: SkeletonList(count: 4)),
-              error: (_, _) => const _PanelMessage(
+              error: (_, _) => _PanelMessage(
                 icon: Icons.cloud_off_rounded,
-                text: 'Notifikasi tidak bisa dimuat. Periksa koneksi lalu coba lagi.',
+                text: tr('Notifikasi tidak bisa dimuat. Periksa koneksi lalu coba lagi.'),
               ),
               data: (all) {
                 final list = all.where(_match).take(20).toList();
                 if (list.isEmpty) {
-                  return const _PanelMessage(
+                  return _PanelMessage(
                     icon: Icons.notifications_off_outlined,
-                    text: 'Belum ada notifikasi di sini.',
+                    text: tr('Belum ada notifikasi di sini.'),
                   );
                 }
                 final fresh = [for (final n in list) if (_fresh.contains(n.id)) n];
@@ -600,7 +602,7 @@ class _NotificationPanelState extends ConsumerState<_NotificationPanel> {
                     if (fresh.isNotEmpty) const _GroupLabel('BARU'),
                     for (final n in fresh)
                       Entrance(index: i++, child: _NotifRow(n: n, fresh: true, onTap: () => _open(n))),
-                    if (old.isNotEmpty) _GroupLabel(fresh.isEmpty ? 'TERAKHIR' : 'SEBELUMNYA'),
+                    if (old.isNotEmpty) _GroupLabel(fresh.isEmpty ? tr('TERAKHIR') : tr('SEBELUMNYA')),
                     for (final n in old)
                       Entrance(index: i++, child: _NotifRow(n: n, fresh: false, onTap: () => _open(n))),
                   ],
@@ -610,7 +612,7 @@ class _NotificationPanelState extends ConsumerState<_NotificationPanel> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-            child: OutlinedButton(onPressed: _all, child: const Text('Lihat semua notifikasi')),
+            child: OutlinedButton(onPressed: _all, child: Text(tr('Lihat semua notifikasi'))),
           ),
           if (widget.phone)
             Center(
@@ -712,10 +714,10 @@ class _PanelMessage extends StatelessWidget {
 
 String notificationAgo(int ms) {
   final d = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(ms));
-  if (d.inMinutes < 1) return 'Baru saja';
-  if (d.inMinutes < 60) return '${d.inMinutes} mnt';
-  if (d.inHours < 24) return '${d.inHours} jam';
-  if (d.inDays == 1) return 'Kemarin';
+  if (d.inMinutes < 1) return tr('Baru saja');
+  if (d.inMinutes < 60) return tr('{0} mnt', [d.inMinutes]);
+  if (d.inHours < 24) return tr('{0} jam', [d.inHours]);
+  if (d.inDays == 1) return tr('Kemarin');
   return DateFormat('d MMM').format(DateTime.fromMillisecondsSinceEpoch(ms));
 }
 

@@ -14,6 +14,7 @@ import 'menu_item.dart';
 import 'menu_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
 import 'package:rms_yow/shell/app_bar.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 class MenuPage extends ConsumerStatefulWidget {
   const MenuPage({super.key});
@@ -37,12 +38,12 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     final availRepo = ref.read(availabilityRepositoryProvider);
 
     return Scaffold(
-      appBar: RmsAppBar(title: const Text('Menu')),
+      appBar: RmsAppBar(title: Text(tr('Menu'))),
       floatingActionButton: isOwner
           ? FloatingActionButton.extended(
               onPressed: () => _edit(context, repo, null),
               icon: const Icon(Icons.add),
-              label: const Text('Tambah menu'),
+              label: Text(tr('Tambah menu')),
             )
           : null,
       body: items.when(
@@ -50,9 +51,9 @@ class _MenuPageState extends ConsumerState<MenuPage> {
         error: (e, _) => Center(child: Text('$e')),
         data: (list) {
           if (list.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.restaurant_menu,
-              title: 'Belum ada menu',
+              title: tr('Belum ada menu'),
             );
           }
           final cats = [
@@ -124,8 +125,8 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                                   ),
                                 ),
                                 if (!on)
-                                  const StatusPill(
-                                    'Habis di outlet ini',
+                                  StatusPill(
+                                    tr('Habis di outlet ini'),
                                     tone: Tone.danger,
                                   ),
                               ],
@@ -171,8 +172,8 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                       Expanded(
                         child: Text(
                           (user?.can('proposals.create') ?? false)
-                              ? 'Menu aktif hanya diubah owner. Untuk menu baru atau perubahan harga, ajukan lewat tab Usulan. Anda bisa menandai item habis/tersedia (86) di outlet ini.'
-                              : 'Menu dikelola owner. Anda bisa menandai item habis/tersedia di outlet ini.',
+                              ? tr('Menu aktif hanya diubah owner. Untuk menu baru atau perubahan harga, ajukan lewat tab Usulan. Anda bisa menandai item habis/tersedia (86) di outlet ini.')
+                              : tr('Menu dikelola owner. Anda bisa menandai item habis/tersedia di outlet ini.'),
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 12.5,
                             color: AppColors.ink,
@@ -184,17 +185,17 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 ),
               Row(
                 children: [
-                  StatusPill('${list.length} menu', tone: Tone.info),
+                  StatusPill(tr('{0} menu', [list.length]), tone: Tone.info),
                   const SizedBox(width: 8),
-                  if (off > 0) StatusPill('$off habis', tone: Tone.danger),
+                  if (off > 0) StatusPill(tr('{0} habis', [off]), tone: Tone.danger),
                 ],
               ),
               const SizedBox(height: 12),
               TextField(
                 onChanged: (v) =>
                     setState(() => _query = v.trim().toLowerCase()),
-                decoration: const InputDecoration(
-                  hintText: 'Cari menu',
+                decoration: InputDecoration(
+                  hintText: tr('Cari menu'),
                   isDense: true,
                   prefixIcon: Icon(Icons.search),
                 ),
@@ -209,7 +210,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          label: Text(c),
+                          label: Text(c == 'Semua' ? tr('Semua') : c),
                           selected: _category == c,
                           onSelected: (_) => setState(() => _category = c),
                         ),
@@ -218,9 +219,9 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 ),
               ),
               if (shown.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: Icons.search_off,
-                  title: 'Menu tidak ditemukan',
+                  title: tr('Menu tidak ditemukan'),
                 )
               else
                 AdaptiveGrid(
@@ -242,7 +243,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
   ) async {
     final name = TextEditingController(text: existing?.name);
     final cat = TextEditingController(text: existing?.category);
-    final price = TextEditingController(text: existing?.price.toString());
+    final price = TextEditingController(text: existing == null ? null : rupiahInput(existing.price));
     final recipesOn = ref.read(moduleEnabledProvider('recipes'));
     final categories = ref.read(menuCategoriesProvider);
     var useRecipe = !(existing?.noRecipe ?? false);
@@ -250,8 +251,8 @@ class _MenuPageState extends ConsumerState<MenuPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-        title: Text(existing == null ? 'Menu baru' : 'Edit menu'),
-        content: SingleChildScrollView(
+        title: Text(existing == null ? tr('Menu baru') : tr('Edit menu')),
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           // HP kecil / keyboard terbuka: isi dialog bisa digulir, tidak overflow
           child: SizedBox(
             width: 380,
@@ -260,7 +261,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
               children: [
                 TextField(
                   controller: name,
-                  decoration: const InputDecoration(labelText: 'Nama'),
+                  decoration: InputDecoration(labelText: tr('Nama')),
                 ),
                 const SizedBox(height: 12),
                 CategoryField(controller: cat, categories: categories),
@@ -268,20 +269,21 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 TextField(
                   controller: price,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Harga (Rp)',
-                    prefixText: 'Rp ',
+                  inputFormatters: const [ThousandsInputFormatter()],
+                  decoration: InputDecoration(
+                    labelText: tr('Harga (Rp)'),
+                    prefixText: tr('Rp '),
                   ),
                 ),
                 if (recipesOn) ...[
                   const SizedBox(height: 8),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Pakai resep'),
+                    title: Text(tr('Pakai resep')),
                     subtitle: Text(
                       useRecipe
-                          ? 'Stok bahan dipotong sesuai resep dan HPP dihitung.'
-                          : 'Tanpa resep: tidak memotong stok bahan (mis. minuman kemasan).',
+                          ? tr('Stok bahan dipotong sesuai resep dan HPP dihitung.')
+                          : tr('Tanpa resep: tidak memotong stok bahan (mis. minuman kemasan).'),
                     ),
                     value: useRecipe,
                     onChanged: (v) => setLocal(() => useRecipe = v),
@@ -290,16 +292,34 @@ class _MenuPageState extends ConsumerState<MenuPage> {
               ],
             ),
           ),
-        ),
+        )),
         actions: [
           if (existing != null)
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              onPressed: () {
+              onPressed: () async {
+                final ok = await showAppDialog<bool>(
+                  context: ctx,
+                  builder: (c) => AlertDialog(
+                    title: Text(tr('Hapus {0}?', [existing.name])),
+                    content: Text(
+                      tr('Menu hilang dari kasir. Riwayat penjualan lama tetap tersimpan. Kalau hanya sedang habis, cukup matikan sakelar di daftar menu.'),
+                    ),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Batal'))),
+                      FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                        onPressed: () => Navigator.pop(c, true),
+                        child: Text(tr('Hapus')),
+                      ),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
                 repo.remove(existing.id);
-                Navigator.pop(ctx);
+                if (ctx.mounted) Navigator.pop(ctx);
               },
-              child: const Text('Hapus'),
+              child: Text(tr('Hapus')),
             ),
           FilledButton(
             onPressed: () {
@@ -315,13 +335,13 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                       .copyWith(
                         name: name.text.trim(),
                         category: normalizeCategory(cat.text, categories),
-                        price: int.tryParse(price.text) ?? 0,
+                        price: parseRupiah(price.text),
                         noRecipe: recipesOn ? !useRecipe : null,
                       );
               repo.save(item);
               Navigator.pop(ctx);
             },
-            child: const Text('Simpan'),
+            child: Text(tr('Simpan')),
           ),
         ],
       ),

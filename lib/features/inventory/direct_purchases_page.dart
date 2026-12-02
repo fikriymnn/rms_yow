@@ -11,8 +11,9 @@ import '../auth/auth_providers.dart';
 import 'direct_purchase.dart';
 import 'direct_purchase_page.dart';
 import '../../core/sync/sync_controller.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
-final _dateFmt = DateFormat('d MMM yyyy', 'id_ID');
+DateFormat get _dateFmt => DateFormat('d MMM yyyy');
 
 enum _Period {
   week('7 hari', 7),
@@ -20,8 +21,9 @@ enum _Period {
   quarter('90 hari', 90),
   all('Semua', 0);
 
-  const _Period(this.label, this.days);
-  final String label;
+  const _Period(this._label, this.days);
+  final String _label;
+  String get label => tr(_label); // teks tersimpan tetap Indonesia; tampil sesuai bahasa
   final int days;
 }
 
@@ -90,7 +92,7 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
           const Divider(height: 20),
           Row(
             children: [
-              Text('Total', style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w800)),
+              Text(tr('Total'), style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w800)),
               const Spacer(),
               Text(
                 rupiah.format(p.total),
@@ -100,7 +102,7 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Belanja yang sudah dicatat tidak bisa diubah. Salah jumlah? Koreksi lewat Waste atau Stok opname.',
+            tr('Belanja yang sudah dicatat tidak bisa diubah. Salah jumlah? Koreksi lewat Waste atau Stok opname.'),
             style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.faint, height: 1.4),
           ),
         ],
@@ -134,7 +136,7 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
     };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Belanja langsung')),
+      appBar: AppBar(title: Text(tr('Belanja langsung'))),
       floatingActionButton: canBuy
           ? FloatingActionButton.extended(
               onPressed: () => Navigator.push(
@@ -142,7 +144,7 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
                 MaterialPageRoute<void>(builder: (_) => const DirectPurchasePage()),
               ),
               icon: const Icon(Icons.add_shopping_cart_rounded),
-              label: const Text('Belanja baru'),
+              label: Text(tr('Belanja baru')),
             )
           : null,
       body: ListView(
@@ -167,8 +169,8 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
           const SizedBox(height: 10),
           TextField(
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
-            decoration: const InputDecoration(
-              hintText: 'Cari tempat, nomor, atau bahan',
+            decoration: InputDecoration(
+              hintText: tr('Cari tempat, nomor, atau bahan'),
               isDense: true,
               prefixIcon: Icon(Icons.search),
             ),
@@ -178,16 +180,16 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
             minTileWidth: 200,
             maxColumns: 2,
             children: [
-              StatTile(icon: Icons.shopping_bag_outlined, label: 'Jumlah belanja', value: '${shown.length}'),
-              StatTile(icon: Icons.payments_outlined, label: 'Total belanja', value: rupiah.format(total)),
+              StatTile(icon: Icons.shopping_bag_outlined, label: tr('Jumlah belanja'), value: '${shown.length}'),
+              StatTile(icon: Icons.payments_outlined, label: tr('Total belanja'), value: rupiah.format(total)),
             ],
           ),
           const SizedBox(height: 12),
           if (shown.isEmpty)
             EmptyState(
               icon: Icons.shopping_cart_outlined,
-              title: all.isEmpty ? 'Belum ada belanja' : 'Tidak ada yang cocok',
-              message: all.isEmpty && canBuy ? 'Catat belanja ke pasar / toko tanpa PO di sini.' : null,
+              title: all.isEmpty ? tr('Belum ada belanja') : tr('Tidak ada yang cocok'),
+              message: all.isEmpty && canBuy ? tr('Catat belanja ke pasar / toko tanpa PO di sini.') : null,
             )
           else
             for (var i = 0; i < shown.length; i++)
@@ -215,7 +217,7 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
                               ),
                               Text(
                                 '${_dateFmt.format(DateTime.fromMillisecondsSinceEpoch(shown[i].at))} · '
-                                '${shown[i].lines.length} bahan'
+                                '${tr('{0} bahan', [shown[i].lines.length])}'
                                 '${shown[i].place.isEmpty ? '' : ' · ${shown[i].number}'}',
                                 style: GoogleFonts.plusJakartaSans(fontSize: 12.5, color: AppColors.muted),
                               ),
@@ -223,8 +225,8 @@ class _DirectPurchasesPageState extends ConsumerState<DirectPurchasesPage> {
                                 const SizedBox(height: 4),
                                 Text(
                                   rejected[shown[i].id] != null
-                                      ? 'Ditolak server: ${rejected[shown[i].id]}'
-                                      : 'Belum terkirim ke server — stok belum bertambah',
+                                      ? tr('Ditolak server: {0}', [rejected[shown[i].id]])
+                                      : tr('Belum terkirim ke server — stok belum bertambah'),
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,

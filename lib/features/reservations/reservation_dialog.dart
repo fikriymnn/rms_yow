@@ -9,6 +9,7 @@ import '../tables/dining_table.dart';
 import 'reservation.dart';
 import 'reservation_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 TimeOfDay _defaultTime() {
   final n = DateTime.now().add(const Duration(hours: 1));
@@ -48,21 +49,21 @@ Future<void> showReservationDialog(
         final cap = tables.where((t) => t.id == tableId).firstOrNull?.capacity;
         final valid = name.text.trim().isNotEmpty && paxN > 0;
         return AlertDialog(
-          title: Text(existing == null ? 'Reservasi baru' : 'Edit reservasi'),
-          content: SingleChildScrollView(
+          title: Text(existing == null ? tr('Reservasi baru') : tr('Edit reservasi')),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: name,
                   autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Nama'),
+                  decoration: InputDecoration(labelText: tr('Nama')),
                   onChanged: (_) => setS(() {}),
                 ),
                 TextField(
                   controller: phone,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Telepon'),
+                  decoration: InputDecoration(labelText: tr('Telepon')),
                 ),
                 Row(
                   children: [
@@ -70,8 +71,8 @@ Future<void> showReservationDialog(
                       child: TextField(
                         controller: pax,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Jumlah tamu',
+                        decoration: InputDecoration(
+                          labelText: tr('Jumlah tamu'),
                         ),
                         onChanged: (_) => setS(() {}),
                       ),
@@ -81,10 +82,10 @@ Future<void> showReservationDialog(
                       child: DropdownButtonFormField<int>(
                         isExpanded: true, // pilihan bernama panjang tidak overflow
                         initialValue: duration,
-                        decoration: const InputDecoration(labelText: 'Durasi'),
+                        decoration: InputDecoration(labelText: tr('Durasi')),
                         items: [
                           for (final d in [60, 90, 120, 180])
-                            DropdownMenuItem(value: d, child: Text('$d menit')),
+                            DropdownMenuItem(value: d, child: Text(tr('{0} menit', [d]))),
                         ],
                         onChanged: (v) => setS(() => duration = v ?? duration),
                       ),
@@ -130,18 +131,18 @@ Future<void> showReservationDialog(
                 DropdownButtonFormField<String?>(
                   initialValue: tableId,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Meja (opsional)',
+                  decoration: InputDecoration(
+                    labelText: tr('Meja (opsional)'),
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Belum dipilih'),
+                      child: Text(tr('Belum dipilih')),
                     ),
                     for (final t in tables)
                       DropdownMenuItem<String?>(
                         value: t.id,
-                        child: Text('${t.name} (${t.capacity} kursi)'),
+                        child: Text(tr('{0} ({1} kursi)', [t.name, t.capacity])),
                       ),
                   ],
                   onChanged: (v) => setS(() => tableId = v),
@@ -152,7 +153,7 @@ Future<void> showReservationDialog(
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Melebihi kapasitas meja ($cap kursi)',
+                        tr('Melebihi kapasitas meja ({0} kursi)', [cap]),
                         style: TextStyle(
                           color: Theme.of(ctx).colorScheme.error,
                           fontSize: 12,
@@ -162,19 +163,19 @@ Future<void> showReservationDialog(
                   ),
                 TextField(
                   controller: note,
-                  decoration: const InputDecoration(labelText: 'Catatan'),
+                  decoration: InputDecoration(labelText: tr('Catatan')),
                 ),
               ],
             ),
-          ),
+          )),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: valid ? () => Navigator.pop(ctx, true) : null,
-              child: const Text('Simpan'),
+              child: Text(tr('Simpan')),
             ),
           ],
         );
@@ -217,20 +218,21 @@ Future<void> showReservationDialog(
       final go = await showAppDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Meja bentrok'),
+          title: Text(tr('Meja bentrok')),
           content: Text(
-            'Meja ini sudah dipesan ${clash.name} pukul '
-            '${DateFormat('HH:mm').format(DateTime.fromMillisecondsSinceEpoch(clash.at))}. '
-            'Tetap simpan?',
+            tr('Meja ini sudah dipesan {0} pukul {1}. Tetap simpan?', [
+              clash.name,
+              DateFormat('HH:mm').format(DateTime.fromMillisecondsSinceEpoch(clash.at)),
+            ]),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Tetap simpan'),
+              child: Text(tr('Tetap simpan')),
             ),
           ],
         ),

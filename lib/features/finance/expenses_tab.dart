@@ -12,10 +12,12 @@ import '../../core/ui/ui_kit.dart';
 import '../audit/audit_log.dart';
 import '../audit/audit_providers.dart';
 import '../auth/auth_providers.dart';
+import '../client/client_providers.dart';
 import '../shifts/shift_providers.dart';
 import 'expense.dart';
 import 'finance_providers.dart';
 import 'package:rms_yow/core/ui/motion.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Dialog catat biaya. [drawerOnly] = khusus pengeluaran kas laci (dari tab Kas).
 Future<void> showExpenseDialog(
@@ -25,7 +27,9 @@ Future<void> showExpenseDialog(
 }) async {
   final shift = await resolveCurrentShift(ref);
   final user = ref.read(appUserProvider).value;
-  var category = kExpenseCategories.first;
+  final payroll = ref.read(moduleEnabledProvider('payroll'));
+  final categories = expenseCategoriesFor(payroll: payroll);
+  var category = categories.first;
   var date = DateTime.now();
   var fromDrawer = drawerOnly;
   final amount = TextEditingController();
@@ -38,10 +42,10 @@ Future<void> showExpenseDialog(
       builder: (ctx, setS) {
         final isToday = DateUtils.isSameDay(date, DateTime.now());
         final canDrawer = shift != null && isToday;
-        final amt = int.tryParse(amount.text) ?? 0;
+        final amt = parseRupiah(amount.text);
         final valid = amt > 0 && (!fromDrawer || canDrawer);
         return AlertDialog(
-          title: Text(drawerOnly ? 'Pengeluaran kas laci' : 'Catat biaya'),
+          title: Text(drawerOnly ? tr('Pengeluaran kas laci') : tr('Catat biaya')),
           content: SizedBox(
             width: 400,
             child: SingleChildScrollView(
@@ -52,34 +56,43 @@ Future<void> showExpenseDialog(
                   DropdownButtonFormField<String>(
                     initialValue: category,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Kategori'),
+                    decoration: InputDecoration(labelText: tr('Kategori')),
                     items: [
-                      for (final c in kExpenseCategories)
-                        DropdownMenuItem(value: c, child: Text(c)),
+                      for (final c in categories)
+                        DropdownMenuItem(value: c, child: Text(tr(c))),
                     ],
                     onChanged: (v) => setS(() => category = v ?? category),
                   ),
+                  if (category == kSalaryPayCategory)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        tr('Untuk membayar gaji dari slip yang sudah diterbitkan. Biaya gaji sudah dihitung dari slip, jadi catatan ini hanya mengurangi kas (dan utang gaji), tidak menambah biaya lagi.'),
+                        style: Theme.of(ctx).textTheme.bodySmall,
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: amount,
                     autofocus: true,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Jumlah (Rp)',
-                      prefixText: 'Rp ',
+                    inputFormatters: const [ThousandsInputFormatter()],
+                    decoration: InputDecoration(
+                      labelText: tr('Jumlah (Rp)'),
+                      prefixText: tr('Rp '),
                     ),
                     onChanged: (_) => setS(() {}),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: note,
-                    decoration: const InputDecoration(labelText: 'Catatan'),
+                    decoration: InputDecoration(labelText: tr('Catatan')),
                   ),
                   if (!drawerOnly) ...[
                     const SizedBox(height: 4),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Tanggal'),
+                      title: Text(tr('Tanggal')),
                       subtitle: Text(DateFormat('d MMM yyyy').format(date)),
                       trailing: const Icon(Icons.edit_calendar),
                       onTap: () async {
@@ -101,11 +114,11 @@ Future<void> showExpenseDialog(
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Dibayar dari kas laci'),
+                      title: Text(tr('Dibayar dari kas laci')),
                       subtitle: Text(
                         shift == null
-                            ? 'Tidak ada shift aktif'
-                            : 'Mengurangi kas shift berjalan',
+                            ? tr('Tidak ada shift aktif')
+                            : tr('Mengurangi kas shift berjalan'),
                       ),
                       value: fromDrawer,
                       onChanged: canDrawer
@@ -122,7 +135,7 @@ Future<void> showExpenseDialog(
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        'Buka shift dulu di tab Kas.',
+                        tr('Buka shift dulu di tab Kas.'),
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 13,
                           color: AppColors.primary,
@@ -136,11 +149,11 @@ Future<void> showExpenseDialog(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Batal'),
+              child: Text(tr('Batal')),
             ),
             FilledButton(
               onPressed: valid ? () => Navigator.pop(ctx, true) : null,
-              child: const Text('Simpan'),
+              child: Text(tr('Simpan')),
             ),
           ],
         );
@@ -159,7 +172,7 @@ Future<void> showExpenseDialog(
         Expense(
           id: const Uuid().v4(),
           category: category,
-          amount: int.parse(amount.text),
+          amount: parseRupiah(amount.text),
           at: at,
           note: note.text.trim(),
           fromDrawer: fromDrawer,
@@ -177,8 +190,8 @@ class ExpensesTab extends ConsumerStatefulWidget {
 
 class _ExpensesTabState extends ConsumerState<ExpensesTab> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
-  static final _dayFmt = DateFormat('d MMM');
-  static final _monthFmt = DateFormat('MMM yyyy');
+  static DateFormat get _dayFmt => DateFormat('d MMM');
+  static DateFormat get _monthFmt => DateFormat('MMM yyyy');
 
   void _move(int d) =>
       setState(() => _month = DateTime(_month.year, _month.month + d));
@@ -189,7 +202,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
       initialDate: _month,
       firstDate: DateTime(2024),
       lastDate: DateTime.now(),
-      helpText: 'Pilih tanggal di bulan yang diinginkan',
+      helpText: tr('Pilih tanggal di bulan yang diinginkan'),
     );
     if (d != null) setState(() => _month = DateTime(d.year, d.month));
   }
@@ -197,7 +210,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
   Future<void> _delete(Expense e) async {
     final user = ref.read(appUserProvider).value;
     if (!(user?.can('expenses.delete') ?? false)) return;
-    final reason = await askReason(context, 'Hapus biaya ${e.category}');
+    final reason = await askReason(context, tr('Hapus biaya {0}', [e.category]));
     if (reason == null) return;
     await ref.read(expenseRepositoryProvider).remove(e.id);
     await ref
@@ -205,7 +218,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
         .record(
           AuditAction.expenseDelete,
           reason: reason,
-          detail: '${e.category}${e.note.isEmpty ? '' : ' • ${e.note}'}',
+          detail: '${tr(e.category)}${e.note.isEmpty ? '' : ' • ${e.note}'}',
           amount: e.amount,
         );
   }
@@ -239,13 +252,13 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
           children: [
             StatTile(
               icon: Icons.payments_outlined,
-              label: 'Total biaya',
+              label: tr('Total biaya'),
               value: rupiah.format(total),
               tone: Tone.danger,
             ),
             StatTile(
               icon: Icons.receipt_long_outlined,
-              label: 'Jumlah catatan',
+              label: tr('Jumlah catatan'),
               value: '${list.length}',
             ),
           ],
@@ -253,7 +266,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
         if (cats.isNotEmpty) ...[
           const SizedBox(height: 12),
           SectionCard(
-            title: 'Per kategori',
+            title: tr('Per kategori'),
             child: Column(
               children: [
                 for (final e in cats)
@@ -266,7 +279,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
                           children: [
                             Expanded(
                               child: Text(
-                                e.key,
+                                tr(e.key),
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
@@ -346,7 +359,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
                       children: [
                         Flexible(
                           child: Text(
-                            e.category,
+                            tr(e.category),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.plusJakartaSans(
@@ -357,7 +370,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
                         ),
                         if (e.fromDrawer) ...[
                           const SizedBox(width: 6),
-                          const StatusPill('Kas laci', tone: Tone.info),
+                          StatusPill(tr('Kas laci'), tone: Tone.info),
                         ],
                       ],
                     ),
@@ -383,7 +396,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
               ),
               if (isManager)
                 IconButton(
-                  tooltip: 'Hapus',
+                  tooltip: tr('Hapus'),
                   icon: const Icon(Icons.delete_outline, size: 20),
                   onPressed: () => _delete(e),
                 ),
@@ -394,17 +407,16 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
     );
 
     final listView = list.isEmpty
-        ? const EmptyState(
+        ? EmptyState(
             icon: Icons.receipt_long_outlined,
-            title: 'Belum ada biaya',
+            title: tr('Belum ada biaya'),
           )
         : Column(children: [for (final e in list) tile(e)]);
 
     final footnote = Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Text(
-        'Hapus biaya: manager, alasan wajib. Kategori "Pembelian bahan (sudah di Stok)" '
-        'tidak masuk laba rugi karena biayanya sudah dihitung lewat HPP.',
+        tr('Hapus biaya: manager, alasan wajib. Kategori "Pembelian bahan (sudah di Stok)" tidak masuk laba rugi karena biayanya sudah dihitung lewat HPP.'),
         style: GoogleFonts.plusJakartaSans(fontSize: 12, color: AppColors.muted),
       ),
     );
@@ -414,7 +426,7 @@ class _ExpensesTabState extends ConsumerState<ExpensesTab> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showExpenseDialog(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('Catat biaya'),
+        label: Text(tr('Catat biaya')),
       ),
       body: LayoutBuilder(
         builder: (context, c) {

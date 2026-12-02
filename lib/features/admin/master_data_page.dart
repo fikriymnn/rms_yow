@@ -14,6 +14,7 @@ import '../roles/roles_admin_page.dart';
 import 'employees_page.dart';
 import 'outlets_admin_page.dart';
 import 'users_admin_page.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 /// Izin yang membuka menu Data Master (owner selalu bisa).
 const kMasterDataPerms = ['users.read', 'attendance.read_all', 'payroll.manage'];
@@ -39,53 +40,53 @@ class MasterDataPage extends ConsumerWidget {
 
     final groups = <(String, List<_Entry>)>[
       (
-        'Outlet & akses',
+        tr('Outlet & akses'),
         [
           if (u.isOwner)
-            const _Entry(
+            _Entry(
               Icons.store_mall_directory_outlined,
-              'Outlet',
-              'Alamat, lokasi, dan radius absensi',
+              tr('Outlet'),
+              tr('Alamat, lokasi, dan radius absensi'),
               OutletsAdminPage(),
             ),
           if (u.isOwner)
-            const _Entry(
+            _Entry(
               Icons.admin_panel_settings_outlined,
-              'Role & hak akses',
-              'Buat role dan atur akses tiap fitur',
+              tr('Role & hak akses'),
+              tr('Buat role dan atur akses tiap fitur'),
               RolesAdminPage(),
             ),
           if (u.can('users.read'))
-            const _Entry(
+            _Entry(
               Icons.badge_outlined,
-              'Karyawan',
-              'Data karyawan, outlet, dan PIN absensi',
+              tr('Karyawan'),
+              tr('Data karyawan, outlet, dan PIN absensi'),
               EmployeesPage(),
             ),
           if (u.can('users.read'))
-            const _Entry(
+            _Entry(
               Icons.key_outlined,
-              'Akun login',
-              'Buat akun dari data karyawan, atur role',
+              tr('Akun login'),
+              tr('Buat akun dari data karyawan, atur role'),
               UsersAdminPage(),
             ),
         ],
       ),
       (
-        'Tim',
+        tr('Tim'),
         [
           if (u.can('payroll.manage'))
-            const _Entry(
+            _Entry(
               Icons.payments_outlined,
-              'Penggajian',
-              'Atur gaji karyawan dan terbitkan slip',
+              tr('Penggajian'),
+              tr('Atur gaji karyawan dan terbitkan slip'),
               PayrollPage(),
             ),
           if (u.can('attendance.read_all'))
-            const _Entry(
+            _Entry(
               Icons.fact_check_outlined,
-              'Tinjauan absensi',
-              'Foto, jarak, koreksi, lembur, rekap jam',
+              tr('Tinjauan absensi'),
+              tr('Foto, jarak, koreksi, lembur, rekap jam'),
               AttendanceAdminPage(),
             ),
         ],
@@ -95,11 +96,11 @@ class MasterDataPage extends ConsumerWidget {
     var k = 0;
     return Scaffold(
       appBar: RmsAppBar(
-        title: const Text('Data Master'),
+        title: Text(tr('Data Master')),
         pageActions: [
           PageAction(
             icon: Icons.menu_book_outlined,
-            label: 'Panduan',
+            label: tr('Panduan'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute<void>(builder: (_) => const HelpPage()),

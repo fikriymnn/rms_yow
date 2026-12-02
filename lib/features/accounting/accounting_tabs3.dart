@@ -13,6 +13,7 @@ import '../auth/auth_providers.dart';
 import 'accounting_api.dart';
 import 'accounting_forms.dart';
 import 'accounting_models.dart';
+import 'package:rms_yow/core/l10n/l10n.dart';
 
 // Tahap 3: Utang supplier (umur utang, bayar), Piutang QRIS/EDC/online (pencairan), Bank (rekonsiliasi).
 
@@ -24,12 +25,13 @@ final _digits = [FilteringTextInputFormatter.digitsOnly];
 void _toast(BuildContext context, String m) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-const kAgeBuckets = {
-  'current': 'Belum jatuh tempo',
-  'd30': '1–30 hari',
-  'd60': '31–60 hari',
-  'd90': '61–90 hari',
-  'over': '> 90 hari',
+/// Label tampilan (ikut bahasa aplikasi); kuncinya nilai yang tersimpan.
+Map<String, String> get kAgeBuckets => {
+  'current': tr('Belum jatuh tempo'),
+  'd30': tr('1–30 hari'),
+  'd60': tr('31–60 hari'),
+  'd90': tr('61–90 hari'),
+  'over': tr('> 90 hari'),
 };
 
 Map<String, int> _buckets(Object? v) => {for (final e in (v as Map? ?? const {}).entries) '${e.key}': _i(e.value)};
@@ -46,7 +48,7 @@ Widget _bucketChips(Map<String, int> b, {bool receivable = false}) => Wrap(
     for (final e in kAgeBuckets.entries)
       if ((b[e.key] ?? 0) != 0)
         StatusPill(
-          '${receivable && e.key == 'current' ? '≤ 1 hari' : e.value}: ${rupiah.format(b[e.key])}',
+          '${receivable && e.key == 'current' ? tr('≤ 1 hari') : e.value}: ${rupiah.format(b[e.key])}',
           tone: switch (e.key) {
             'current' => Tone.success,
             'd30' => Tone.warning,
@@ -102,17 +104,17 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
     final v = await showAppDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(supplierId == '*' ? 'Termin bawaan' : 'Termin $name'),
+        title: Text(supplierId == '*' ? tr('Termin bawaan') : tr('Termin {0}', [name])),
         content: TextField(
           controller: c,
           autofocus: true,
           keyboardType: TextInputType.number,
           inputFormatters: _digits,
-          decoration: const InputDecoration(labelText: 'Jatuh tempo (hari setelah barang diterima)', suffixText: 'hari'),
+          decoration: InputDecoration(labelText: tr('Jatuh tempo (hari setelah barang diterima)'), suffixText: tr('hari')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, _money(c.text)), child: const Text('Simpan')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, _money(c.text)), child: Text(tr('Simpan'))),
         ],
       ),
     );
@@ -129,7 +131,7 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
   Future<void> _pay(Map<String, dynamic> s) async {
     final cash = await _cashAccounts(ref);
     if (!mounted) return;
-    final amount = TextEditingController(text: '${_i(s['total']) > 0 ? _i(s['total']) : ''}');
+    final amount = TextEditingController(text: _i(s['total']) > 0 ? rupiahInput(_i(s['total'])) : '');
     final note = TextEditingController();
     String? account = cash.where((a) => a.code.startsWith('1-13')).firstOrNull?.id ?? cash.firstOrNull?.id;
     String? outlet = widget.outletId ??
@@ -141,30 +143,30 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text('Bayar ${s['name']}'),
-          content: SingleChildScrollView(
+          title: Text(tr('Bayar {0}', [s['name']])),
+          content: SizedBox(width: 420, child: SingleChildScrollView(
             child: SizedBox(
               width: 400,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Sisa utang ${rupiah.format(_i(s['total']))}. Pembayaran dialokasikan ke tagihan terlama.', style: _muted),
+                  Text(tr('Sisa utang {0}. Pembayaran dialokasikan ke tagihan terlama.', [rupiah.format(_i(s['total']))]), style: _muted),
                   const SizedBox(height: 12),
                   TextField(
                     controller: amount,
                     keyboardType: TextInputType.number,
-                    inputFormatters: _digits,
-                    decoration: const InputDecoration(labelText: 'Jumlah dibayar', prefixText: 'Rp '),
+                    inputFormatters: const [ThousandsInputFormatter()],
+                    decoration: InputDecoration(labelText: tr('Jumlah dibayar'), prefixText: tr('Rp ')),
                   ),
                   const SizedBox(height: 12),
-                  AccountPicker(accounts: cash, value: account, label: 'Dibayar dari', onChanged: (v) => setS(() => account = v)),
+                  AccountPicker(accounts: cash, value: account, label: tr('Dibayar dari'), onChanged: (v) => setS(() => account = v)),
                   if (widget.outlets.length > 1) ...[
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: widget.outlets.any((o) => o.id == outlet) ? outlet : null,
-                      decoration: const InputDecoration(labelText: 'Outlet'),
+                      decoration: InputDecoration(labelText: tr('Outlet')),
                       items: [for (final o in widget.outlets) DropdownMenuItem(value: o.id, child: Text(o.name))],
                       onChanged: (v) => setS(() => outlet = v),
                     ),
@@ -181,17 +183,17 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
                       if (d != null) setS(() => day = d);
                     },
                     icon: const Icon(Icons.event_outlined, size: 18),
-                    label: Text('Tanggal ${accDate(accIso(day))}'),
+                    label: Text(tr('Tanggal {0}', [accDate(accIso(day))])),
                   ),
                   const SizedBox(height: 12),
-                  TextField(controller: note, maxLength: 200, decoration: const InputDecoration(labelText: 'Catatan', counterText: '')),
+                  TextField(controller: note, maxLength: 200, decoration: InputDecoration(labelText: tr('Catatan'), counterText: '')),
                 ],
               ),
             ),
-          ),
+          )),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Bayar')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Bayar'))),
           ],
         ),
       ),
@@ -200,7 +202,7 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
     disposeAfterClose([amount, note]);
     if (ok != true || !mounted) return;
     if (amt <= 0 || account == null) {
-      _toast(context, 'Isi jumlah dan akun kas/bank');
+      _toast(context, tr('Isi jumlah dan akun kas/bank'));
       return;
     }
     try {
@@ -212,7 +214,7 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
         'outlet_id': outlet,
         'note': noteV,
       });
-      if (mounted) _toast(context, 'Pembayaran dicatat');
+      if (mounted) _toast(context, tr('Pembayaran dicatat'));
       _reload();
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
@@ -228,7 +230,7 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
       future: _future,
       builder: (context, snap) {
         if (snap.hasError) {
-          return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+          return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
         }
         if (snap.connectionState != ConnectionState.done) return const Center(child: AppLoader());
         final d = snap.data!;
@@ -244,11 +246,11 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
                   children: [
                     Row(
                       children: [
-                        Expanded(child: Text('Total utang supplier per ${accDate(widget.at)}', style: _muted)),
+                        Expanded(child: Text(tr('Total utang supplier per {0}', [accDate(widget.at)]), style: _muted)),
                         if (manage)
                           TextButton(
                             onPressed: () => _terms('*', '', _i(d['default_terms'])),
-                            child: Text('Termin bawaan ${_i(d['default_terms'])} hari'),
+                            child: Text(tr('Termin bawaan {0} hari', [_i(d['default_terms'])])),
                           ),
                       ],
                     ),
@@ -260,7 +262,7 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
                 ),
               ),
               if (sups.isEmpty)
-                const EmptyState(icon: Icons.local_shipping_outlined, title: 'Tidak ada utang supplier')
+                EmptyState(icon: Icons.local_shipping_outlined, title: tr('Tidak ada utang supplier'))
               else
                 for (final s in sups)
                   _cardBox(
@@ -274,7 +276,7 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text('${s['name']}', style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700)),
-                                  Text('Termin ${_i(s['terms'])} hari • sudah dibayar ${rupiah.format(_i(s['paid']))}', style: _muted),
+                                  Text(tr('Termin {0} hari • sudah dibayar {1}', [_i(s['terms']), rupiah.format(_i(s['paid']))]), style: _muted),
                                 ],
                               ),
                             ),
@@ -294,9 +296,9 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
                                   child: Text(
                                     [
                                       '${b['number']}',
-                                      if ('${b['invoice_no']}'.isNotEmpty) 'faktur ${b['invoice_no']}',
-                                      'jatuh tempo ${accDate('${b['due']}')}',
-                                      if (_i(b['days_over']) > 0) 'lewat ${_i(b['days_over'])} hari',
+                                      if ('${b['invoice_no']}'.isNotEmpty) tr('faktur {0}', [b['invoice_no']]),
+                                      tr('jatuh tempo {0}', [accDate('${b['due']}')]),
+                                      if (_i(b['days_over']) > 0) tr('lewat {0} hari', [_i(b['days_over'])]),
                                     ].join(' • '),
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 12.5,
@@ -318,12 +320,12 @@ class _AccPayablesTabState extends ConsumerState<AccPayablesTab> {
                                   FilledButton.tonalIcon(
                                     onPressed: () => _pay(s),
                                     icon: const Icon(Icons.payments_outlined, size: 18),
-                                    label: const Text('Bayar'),
+                                    label: Text(tr('Bayar')),
                                   ),
                                 if (manage)
                                   TextButton(
                                     onPressed: () => _terms('${s['supplier_id']}', '${s['name']}', _i(s['terms'])),
-                                    child: const Text('Ubah termin'),
+                                    child: Text(tr('Ubah termin')),
                                   ),
                               ],
                             ),
@@ -385,43 +387,43 @@ class _AccReceivablesTabState extends ConsumerState<AccReceivablesTab> {
         builder: (ctx, setS) {
           final gross = _money(received.text) + _money(fee.text);
           return AlertDialog(
-            title: Text('Pencairan ${c['label']}'),
-            content: SingleChildScrollView(
+            title: Text(tr('Pencairan {0}', [c['label']])),
+            content: SizedBox(width: 420, child: SingleChildScrollView(
               child: SizedBox(
                 width: 400,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Belum cair ${rupiah.format(_i(c['outstanding']))}. Lihat laporan pencairan / mutasi rekening.', style: _muted),
+                    Text(tr('Belum cair {0}. Lihat laporan pencairan / mutasi rekening.', [rupiah.format(_i(c['outstanding']))]), style: _muted),
                     const SizedBox(height: 12),
                     TextField(
                       controller: received,
                       keyboardType: TextInputType.number,
-                      inputFormatters: _digits,
+                      inputFormatters: const [ThousandsInputFormatter()],
                       onChanged: (_) => setS(() {}),
-                      decoration: const InputDecoration(labelText: 'Dana masuk ke rekening', prefixText: 'Rp '),
+                      decoration: InputDecoration(labelText: tr('Dana masuk ke rekening'), prefixText: tr('Rp ')),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: fee,
                       keyboardType: TextInputType.number,
-                      inputFormatters: _digits,
+                      inputFormatters: const [ThousandsInputFormatter()],
                       onChanged: (_) => setS(() {}),
                       decoration: InputDecoration(
-                        labelText: online ? 'Potongan komisi platform' : 'Potongan MDR',
-                        prefixText: 'Rp ',
-                        helperText: 'Piutang berkurang ${rupiah.format(gross)} (dana masuk + potongan)',
+                        labelText: online ? tr('Potongan komisi platform') : tr('Potongan MDR'),
+                        prefixText: tr('Rp '),
+                        helperText: tr('Piutang berkurang {0} (dana masuk + potongan)', [rupiah.format(gross)]),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    AccountPicker(accounts: cash, value: bank, label: 'Masuk ke', onChanged: (v) => setS(() => bank = v)),
+                    AccountPicker(accounts: cash, value: bank, label: tr('Masuk ke'), onChanged: (v) => setS(() => bank = v)),
                     if (widget.outlets.length > 1) ...[
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: widget.outlets.any((o) => o.id == outlet) ? outlet : null,
-                        decoration: const InputDecoration(labelText: 'Outlet'),
+                        decoration: InputDecoration(labelText: tr('Outlet')),
                         items: [for (final o in widget.outlets) DropdownMenuItem(value: o.id, child: Text(o.name))],
                         onChanged: (v) => setS(() => outlet = v),
                       ),
@@ -438,17 +440,17 @@ class _AccReceivablesTabState extends ConsumerState<AccReceivablesTab> {
                         if (d != null) setS(() => day = d);
                       },
                       icon: const Icon(Icons.event_outlined, size: 18),
-                      label: Text('Tanggal dana masuk ${accDate(accIso(day))}'),
+                      label: Text(tr('Tanggal dana masuk {0}', [accDate(accIso(day))])),
                     ),
                     const SizedBox(height: 12),
-                    TextField(controller: note, maxLength: 200, decoration: const InputDecoration(labelText: 'Catatan', counterText: '')),
+                    TextField(controller: note, maxLength: 200, decoration: InputDecoration(labelText: tr('Catatan'), counterText: '')),
                   ],
                 ),
               ),
-            ),
+            )),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-              FilledButton(onPressed: gross > 0 ? () => Navigator.pop(ctx, true) : null, child: const Text('Simpan')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+              FilledButton(onPressed: gross > 0 ? () => Navigator.pop(ctx, true) : null, child: Text(tr('Simpan'))),
             ],
           );
         },
@@ -467,7 +469,7 @@ class _AccReceivablesTabState extends ConsumerState<AccReceivablesTab> {
         'bank_account_id': bank,
         'note': n,
       });
-      if (mounted) _toast(context, 'Pencairan dicatat');
+      if (mounted) _toast(context, tr('Pencairan dicatat'));
       _reload();
     } catch (e) {
       if (mounted) _toast(context, errorText(e));
@@ -481,7 +483,7 @@ class _AccReceivablesTabState extends ConsumerState<AccReceivablesTab> {
       future: _future,
       builder: (context, snap) {
         if (snap.hasError) {
-          return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+          return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
         }
         if (snap.connectionState != ConnectionState.done) return const Center(child: AppLoader());
         final d = snap.data!;
@@ -495,16 +497,16 @@ class _AccReceivablesTabState extends ConsumerState<AccReceivablesTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Dana belum cair per ${accDate(widget.at)}', style: _muted),
+                    Text(tr('Dana belum cair per {0}', [accDate(widget.at)]), style: _muted),
                     Text(rupiah.format(_i(d['total'])),
                         style: GoogleFonts.plusJakartaSans(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.primary)),
                     const SizedBox(height: 4),
-                    Text('Penjualan QRIS/EDC & GoFood/GrabFood/ShopeeFood menjadi piutang sampai dana masuk ke rekening.', style: _muted),
+                    Text(tr('Penjualan QRIS/EDC & GoFood/GrabFood/ShopeeFood menjadi piutang sampai dana masuk ke rekening.'), style: _muted),
                   ],
                 ),
               ),
               if (chans.isEmpty)
-                const EmptyState(icon: Icons.qr_code_2_rounded, title: 'Tidak ada piutang')
+                EmptyState(icon: Icons.qr_code_2_rounded, title: tr('Tidak ada piutang'))
               else
                 for (final c in chans)
                   _cardBox(
@@ -519,8 +521,8 @@ class _AccReceivablesTabState extends ConsumerState<AccReceivablesTab> {
                                 children: [
                                   Text('${c['label']}', style: GoogleFonts.plusJakartaSans(fontSize: 15, fontWeight: FontWeight.w700)),
                                   Text(
-                                    'Penjualan ${rupiah.format(_i(c['sales']))} • cair ${rupiah.format(_i(c['settled']))}'
-                                    '${c['oldest'] != null ? ' • tertua ${accDate('${c['oldest']}')}' : ''}',
+                                    tr('Penjualan {0} • cair {1}', [rupiah.format(_i(c['sales'])), rupiah.format(_i(c['settled']))]) +
+                                        (c['oldest'] != null ? ' • ${tr('tertua {0}', [accDate('${c['oldest']}')])}' : ''),
                                     style: _muted,
                                   ),
                                 ],
@@ -539,7 +541,7 @@ class _AccReceivablesTabState extends ConsumerState<AccReceivablesTab> {
                               child: FilledButton.tonalIcon(
                                 onPressed: () => _settle(c),
                                 icon: const Icon(Icons.account_balance_outlined, size: 18),
-                                label: const Text('Catat pencairan'),
+                                label: Text(tr('Catat pencairan')),
                               ),
                             ),
                           ),
@@ -618,8 +620,8 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Impor mutasi rekening'),
-        content: SingleChildScrollView(
+        title: Text(tr('Impor mutasi rekening')),
+        content: SizedBox(width: 420, child: SingleChildScrollView(
           child: SizedBox(
             width: 480,
             child: Column(
@@ -627,8 +629,7 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Unduh mutasi rekening (CSV) dari internet banking, buka, lalu salin seluruh isinya ke sini. '
-                  'Perlu kolom tanggal, keterangan, dan jumlah (atau debit & kredit). Mutasi yang sama tidak diimpor dua kali.',
+                  tr('Unduh mutasi rekening (CSV) dari internet banking, buka, lalu salin seluruh isinya ke sini. Perlu kolom tanggal, keterangan, dan jumlah (atau debit & kredit). Mutasi yang sama tidak diimpor dua kali.'),
                   style: _muted,
                 ),
                 const SizedBox(height: 12),
@@ -637,22 +638,22 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
                   minLines: 6,
                   maxLines: 12,
                   style: GoogleFonts.robotoMono(fontSize: 12),
-                  decoration: const InputDecoration(hintText: 'Tanggal,Keterangan,Jumlah\n03/11/2026,TRSF QRIS,99300'),
+                  decoration: InputDecoration(hintText: tr('Tanggal,Keterangan,Jumlah\n03/11/2026,TRSF QRIS,99300')),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: year,
                   keyboardType: TextInputType.number,
                   inputFormatters: _digits,
-                  decoration: const InputDecoration(labelText: 'Tahun (untuk tanggal tanpa tahun, mis. 03/11)'),
+                  decoration: InputDecoration(labelText: tr('Tahun (untuk tanggal tanpa tahun, mis. 03/11)')),
                 ),
               ],
             ),
           ),
-        ),
+        )),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Impor')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Impor'))),
         ],
       ),
     );
@@ -662,8 +663,8 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
     try {
       final r = _m(await ref.read(apiClientProvider).post('/accounting/bank/$_account/import', data: {'text': text, 'year': ?y}));
       if (mounted) {
-        _toast(context, '${_i(r['imported'])} mutasi diimpor, ${_i(r['matched'])} otomatis cocok'
-            '${_i(r['duplicates']) > 0 ? ', ${_i(r['duplicates'])} sudah ada' : ''}');
+        _toast(context, tr('{0} mutasi diimpor, {1} otomatis cocok', [_i(r['imported']), _i(r['matched'])]) +
+            (_i(r['duplicates']) > 0 ? ', ${tr('{0} sudah ada', [_i(r['duplicates'])])}' : ''));
       }
       _reload();
     } catch (e) {
@@ -677,8 +678,8 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
       final v = await showChoiceSheet<String>(
         context: context,
         title: '${line['description']}',
-        subtitle: 'Cocok dengan: ${line['matched_memo']}',
-        choices: const [SheetChoice(value: 'unmatch', icon: Icons.link_off_rounded, label: 'Lepas pasangan')],
+        subtitle: tr('Cocok dengan: {0}', [line['matched_memo']]),
+        choices: [SheetChoice(value: 'unmatch', icon: Icons.link_off_rounded, label: tr('Lepas pasangan'))],
       );
       if (v == 'unmatch') await _run(() => api.post('/accounting/bank/lines/${line['id']}/unmatch'));
       return;
@@ -694,16 +695,16 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
           SheetChoice(
             value: 'm:${b['line_id']}',
             icon: Icons.link_rounded,
-            label: 'Cocokkan: ${b['memo']}',
+            label: tr('Cocokkan: {0}', [b['memo']]),
             subtitle: '${accDate('${b['date']}')} • ${rupiah.format(_i(b['amount']))}',
           ),
-        const SheetChoice(value: 'journal', icon: Icons.post_add_rounded, label: 'Buat jurnal', subtitle: 'Biaya admin, bunga, transfer masuk, dll.'),
-        const SheetChoice(value: 'delete', icon: Icons.delete_outline_rounded, label: 'Hapus baris impor', destructive: true),
+        SheetChoice(value: 'journal', icon: Icons.post_add_rounded, label: tr('Buat jurnal'), subtitle: tr('Biaya admin, bunga, transfer masuk, dll.')),
+        SheetChoice(value: 'delete', icon: Icons.delete_outline_rounded, label: tr('Hapus baris impor'), destructive: true),
       ],
     );
     if (v == null) return;
     if (v.startsWith('m:')) {
-      await _run(() => api.post('/accounting/bank/match', data: {'bank_line_id': line['id'], 'line_id': v.substring(2)}), 'Dicocokkan');
+      await _run(() => api.post('/accounting/bank/match', data: {'bank_line_id': line['id'], 'line_id': v.substring(2)}), tr('Dicocokkan'));
     } else if (v == 'delete') {
       await _run(() => api.request('DELETE', '/accounting/bank/lines/${line['id']}'));
     } else if (v == 'journal' && mounted) {
@@ -715,7 +716,7 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setS) => AlertDialog(
-            title: const Text('Jurnal dari mutasi bank'),
+            title: Text(tr('Jurnal dari mutasi bank')),
             content: SizedBox(
               width: 420,
               child: Column(
@@ -724,15 +725,15 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
                 children: [
                   Text('${amt < 0 ? 'Keluar' : 'Masuk'} ${rupiah.format(amt.abs())} • ${accDate('${line['date']}')}', style: _muted),
                   const SizedBox(height: 12),
-                  AccountPicker(accounts: accs, value: counter, label: 'Akun lawan', onChanged: (x) => setS(() => counter = x)),
+                  AccountPicker(accounts: accs, value: counter, label: tr('Akun lawan'), onChanged: (x) => setS(() => counter = x)),
                   const SizedBox(height: 12),
-                  TextField(controller: memo, decoration: const InputDecoration(labelText: 'Keterangan')),
+                  TextField(controller: memo, decoration: InputDecoration(labelText: tr('Keterangan'))),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Simpan')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Batal'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Simpan'))),
             ],
           ),
         ),
@@ -743,7 +744,7 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
         await _run(
           () => api.post('/accounting/bank/lines/${line['id']}/journal',
               data: {'counter_account_id': counter, 'memo': memoV, 'outlet_id': widget.outletId}),
-          'Jurnal dibuat & dicocokkan',
+          tr('Jurnal dibuat & dicocokkan'),
         );
       }
     }
@@ -755,7 +756,7 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
     final canEdit = ref.watch(appUserProvider).value?.can('accounting.journal') ?? false;
     if (cash == null) return const Center(child: AppLoader());
     if (cash.isEmpty) {
-      return const EmptyState(icon: Icons.account_balance_outlined, title: 'Belum ada akun kas / bank');
+      return EmptyState(icon: Icons.account_balance_outlined, title: tr('Belum ada akun kas / bank'));
     }
     return Column(
       children: [
@@ -767,7 +768,7 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
                 child: AccountPicker(
                   accounts: cash,
                   value: _account,
-                  label: 'Rekening',
+                  label: tr('Rekening'),
                   onChanged: (v) {
                     _account = v;
                     _reload();
@@ -776,10 +777,10 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
               ),
               if (canEdit) ...[
                 const SizedBox(width: 8),
-                IconButton.filledTonal(tooltip: 'Impor mutasi', onPressed: _import, icon: const Icon(Icons.upload_file_rounded)),
+                IconButton.filledTonal(tooltip: tr('Impor mutasi'), onPressed: _import, icon: const Icon(Icons.upload_file_rounded)),
                 IconButton(
-                  tooltip: 'Cocokkan otomatis',
-                  onPressed: () => _run(() => ref.read(apiClientProvider).post('/accounting/bank/$_account/auto-match'), 'Dicocokkan otomatis'),
+                  tooltip: tr('Cocokkan otomatis'),
+                  onPressed: () => _run(() => ref.read(apiClientProvider).post('/accounting/bank/${_account}/auto-match'), tr('Dicocokkan otomatis')),
                   icon: const Icon(Icons.auto_fix_high_rounded),
                 ),
               ],
@@ -791,7 +792,7 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
             future: _future,
             builder: (context, snap) {
               if (snap.hasError) {
-                return EmptyState(icon: Icons.error_outline, title: 'Gagal memuat', message: errorText(snap.error!));
+                return EmptyState(icon: Icons.error_outline, title: tr('Gagal memuat'), message: errorText(snap.error!));
               }
               if (snap.connectionState != ConnectionState.done || snap.data == null) {
                 return const Center(child: AppLoader());
@@ -810,17 +811,17 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Row(children: [
-                            Expanded(child: Text('Mutasi rekening koran', style: _muted)),
+                            Expanded(child: Text(tr('Mutasi rekening koran'), style: _muted)),
                             Text(rupiah.format(_i(d['statement_total']))),
                           ]),
                           Row(children: [
-                            Expanded(child: Text('Mutasi di buku', style: _muted)),
+                            Expanded(child: Text(tr('Mutasi di buku'), style: _muted)),
                             Text(rupiah.format(_i(d['book_total']))),
                           ]),
                           const Divider(),
                           Row(children: [
                             Expanded(
-                              child: Text('Selisih', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
+                              child: Text(tr('Selisih'), style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700)),
                             ),
                             Text(rupiah.format(diff),
                                 style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800,
@@ -828,19 +829,19 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
                           ]),
                           const SizedBox(height: 8),
                           Wrap(spacing: 6, children: [
-                            StatusPill('${_i(d['matched'])} cocok', tone: Tone.success),
+                            StatusPill(tr('{0} cocok', [_i(d['matched'])]), tone: Tone.success),
                             if (_i(d['unmatched_statement']) > 0)
-                              StatusPill('${_i(d['unmatched_statement'])} mutasi belum cocok', tone: Tone.warning),
-                            if (book.isNotEmpty) StatusPill('${book.length} catatan buku belum ada di rekening', tone: Tone.warning),
+                              StatusPill(tr('{0} mutasi belum cocok', [_i(d['unmatched_statement'])]), tone: Tone.warning),
+                            if (book.isNotEmpty) StatusPill(tr('{0} catatan buku belum ada di rekening', [book.length]), tone: Tone.warning),
                           ]),
                         ],
                       ),
                     ),
                     if (stmt.isEmpty)
-                      const EmptyState(
+                      EmptyState(
                         icon: Icons.upload_file_rounded,
-                        title: 'Belum ada mutasi rekening periode ini',
-                        message: 'Impor mutasi dari internet banking dengan tombol unggah di atas.',
+                        title: tr('Belum ada mutasi rekening periode ini'),
+                        message: tr('Impor mutasi dari internet banking dengan tombol unggah di atas.'),
                       ),
                     for (final s in stmt)
                       ListTile(
@@ -862,7 +863,7 @@ class _AccBankTabState extends ConsumerState<AccBankTab> {
                       ),
                     if (book.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text('CATATAN BUKU BELUM ADA DI REKENING',
+                      Text(tr('CATATAN BUKU BELUM ADA DI REKENING'),
                           style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.muted)),
                       for (final b in book)
                         ListTile(
